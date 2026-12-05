@@ -9,6 +9,7 @@ import io.vidocq.tools.dashboard.forge.ForgePull;
 import io.vidocq.tools.dashboard.forge.ForgeRepo;
 import io.vidocq.tools.dashboard.forge.ForgeRun;
 import io.vidocq.tools.dashboard.forge.ForgeRunner;
+import io.vidocq.tools.dashboard.forge.ForgeTask;
 import io.vidocq.tools.dashboard.forge.ForgeUnavailableException;
 import io.vidocq.tools.dashboard.forge.NextPage;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -33,6 +34,8 @@ public class CyranoForgeApi implements ForgeApi {
 
     static final int LIMIT = 50;
     static final int LOG_HEAD_BYTES = 4096;
+    /** The recent tasks read for the last build of main: enough for its runs on a busy repository. */
+    static final int TASKS = 20;
     private static final int MAX_PAGES = 200;
 
     private final Semaphore permits = new Semaphore(4, true);
@@ -175,6 +178,11 @@ public class CyranoForgeApi implements ForgeApi {
         } catch (ForgeNotFoundException absent) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public List<ForgeTask> listRecentTasks(String owner, String repo) {
+        return ForgejoJson.toTasks(get("tasks of " + owner + "/" + repo, () -> api.tasks(owner, repo, TASKS)).body());
     }
 
     @Override

@@ -7,7 +7,11 @@ ajoute depuis l'interface). Un onglet par org, quatre vues :
   vertes/rouges/en cours, et à part les brouillons (titre qui commence par `WIP` ou `[WIP]`), en gris : un brouillon rouge
   ne compte pas en rouge. Un clic sur une PR montre ses jobs et le runner qui les exécute. Les projets en
   erreur d'abord (`main` rouge, PR prête rouge, gate en échec), puis ceux qui ont une PR prête ouverte, puis
-  les autres ; dans chaque groupe, le mieux couvert d'abord.
+  les autres ; dans chaque groupe, le mieux couvert d'abord. Un clic sur la pastille de `main` ouvre dans un nouvel
+  onglet la page CodeFloe du job qui explique son état (un job en échec si elle est rouge, sinon un job en cours,
+  sinon le premier). Sur un écran large, la colonne « Build » donne la durée du dernier build de `main` (le plus long
+  des workflows lancés pour son dernier commit, la CI plutôt que les notifications), ou depuis combien de temps il
+  tourne ; la couverture et les LOC ouvrent leur page de mesures sur Sonar quand le projet a une clé Sonar.
 - **PR** : toutes les PR ouvertes de l'org, les rouges prêtes d'abord, puis les autres prêtes, puis les
   brouillons ; état, dépôt, auteur, gate Sonar, dernière mise à jour et avancement du build en cours. Les tags de
   composant en tête du titre, après un éventuel `WIP` ou `[WIP]` (`[VAUBAN][CASSINI] refactor(spi): …`), passent en
@@ -21,6 +25,11 @@ ajoute depuis l'interface). Un onglet par org, quatre vues :
   message, SHA réécrit par l'import) ne compte qu'une fois.
 
 La vue choisie, la période, la dernière org et la langue sont mémorisées par utilisateur.
+
+Pour les vues Projets et PR, le bouton « Rescanner » de l'en-tête relit tout de suite les PR et les branches `main`
+de l'org affichée, sans attendre le prochain passage (jusqu'à 90 s). Tout utilisateur connecté peut s'en servir ; le
+bouton reste grisé 30 s après un clic, et la collecte n'accepte qu'un rescan par org toutes les 30 s, aucun pendant
+un passage de la boucle des PR, ni pendant l'attente qu'impose une limite de débit de CodeFloe.
 
 Sur un téléphone (fenêtre de moins de 720 px de large), le choix de la vue passe sous les onglets et les
 tableaux gardent l'essentiel : repo, `main`, gate et PR pour les projets ; état, repo et PR pour les PR ;
@@ -52,7 +61,10 @@ de l'anglais. Pour ajouter une langue : son fichier, et son entrée dans `Messag
 - **Connexion** : OpenID Connect avec CodeFloe (code + PKCE). L'`id_token` est vérifié par Cervantes. Les
   groupes CodeFloe (`org:team`) filtrent l'accès et donnent les droits d'administration.
 - **Données** : collecte périodique de l'API CodeFloe (Forgejo 17) et de Sonar, stockée dans PostgreSQL.
-  Cadences : runners 15 s, PR 90 s, repos 5 min, Sonar 15 min, commits 1 h.
+  Cadences : runners 15 s, PR 90 s, repos 5 min, Sonar 15 min, commits 1 h. La boucle des PR lit aussi, par
+  repo, les 20 dernières tâches Actions (`GET /repos/{owner}/{repo}/actions/tasks?limit=20`) pour la durée du
+  dernier build de `main`, seulement quand le dernier commit de `main` change ou tant que son build tourne : un
+  build fini n'est pas relu. Le bouton « Rescanner » lance un passage de cette boucle pour une org, hors cadence.
 
 ## Prérequis
 

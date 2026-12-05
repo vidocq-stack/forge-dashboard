@@ -9,6 +9,7 @@ import io.vidocq.tools.dashboard.forge.ForgeNotFoundException;
 import io.vidocq.tools.dashboard.forge.ForgeUnavailableException;
 import io.vidocq.tools.dashboard.forge.ForgePull;
 import io.vidocq.tools.dashboard.forge.ForgeRepo;
+import io.vidocq.tools.dashboard.forge.ForgeTask;
 import io.vidocq.tools.dashboard.forge.RateLimitedException;
 import io.vidocq.tools.dashboard.forge.StatusContext;
 import io.vidocq.tools.dashboard.live.ChangeBus;
@@ -25,11 +26,13 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -109,6 +112,90 @@ class PullsLoopIntegrationTest {
         assertEquals(T0, live.snapshot(ORG).updatedAt());
     }
 
+    /** The main dot links to the job that explains its state: a failing one when red. */
+    @Test
+    void mainCarriesTheJobBehindItsState() {
+        forge.statuses.put("Vidocq/vauban@main", new CombinedStatus(CiState.FAILURE, List.of(
+                new StatusContext("ci / governance", CiState.SUCCESS, "https://codefloe.com/Vidocq/vauban/actions/runs/7/jobs/0"),
+                new StatusContext("ci / build", CiState.FAILURE, "https://codefloe.com/Vidocq/vauban/actions/runs/7/jobs/1"))));
+
+        loop().tick(ORG);
+
+        assertEquals("https://codefloe.com/Vidocq/vauban/actions/runs/7/jobs/1", view("vauban").mainJobUrl());
+    }
+
+    /** The Sonar key of a project, for its links: the override when set, else the default of the org. */
+    @Test
+    void reposCarryTheirSonarKey() {
+        forge.repos.get(ORG).add(repo(2, "foy", false));
+        forge.statuses.put("Vidocq/foy@main", status(CiState.SUCCESS));
+        loop().tick(ORG);
+        RepoRow foy = repos.findById(2L).orElseThrow();
+        foy.setSonarKeyOverride("foy-by-hand");
+        repos.save(foy);
+
+        loop().tick(ORG);
+
+        assertEquals("vidocq-vauban", view("vauban").sonarKey());
+        assertEquals("foy-by-hand", view("foy").sonarKey());
+        live = new LiveState(new ChangeBus());
+        loop().restore(ORG);
+        assertEquals("foy-by-hand", view("foy").sonarKey(), "restored with its key");
+    }
+
+    static ForgeTask task(long run, String name, String sha, String status, long startMin, long endMin) {
+        Instant start = T0.minus(Duration.ofMinutes(30)).plus(Duration.ofMinutes(startMin));
+        return new ForgeTask(run * 10, name, "main", sha, run, "push", status, name + ".yml", start, start,
+                T0.minus(Duration.ofMinutes(30)).plus(Duration.ofMinutes(endMin)));
+    }
+
+    /** The last build of main: the longest run of its head commit, here the CI next to a short docs run. */
+    @Test
+    void mainCarriesItsLastBuild() {
+        forge.tasks.put("Vidocq/vauban", List.of(task(12, "docs", "c0ffee", "success", 0, 1),
+                task(11, "ci", "c0ffee", "success", 0, 8), task(10, "ci", "older", "success", 0, 20)));
+
+        loop().tick(ORG);
+
+        assertEquals(Duration.ofMinutes(8), view("vauban").mainBuild().duration(T0));
+    }
+
+    /** The tasks are read again only for a new head of main, or while its build runs: the API has a rate limit. */
+    @Test
+    void theTasksAreReadAgainOnlyForANewHeadOrARunningBuild() {
+        PullsLoop loop = loop();
+        forge.tasks.put("Vidocq/vauban", List.of(task(11, "ci", "c0ffee", "success", 0, 8)));
+        loop.tick(ORG);
+        loop.tick(ORG);
+        assertEquals(1, forge.calls.get("listRecentTasks"), "a finished build is not read again");
+
+        forge.commits.put("Vidocq/vauban", List.of(commit("beef", "feat: next")));
+        forge.statuses.put("Vidocq/vauban@main", status(CiState.PENDING));
+        forge.tasks.put("Vidocq/vauban", List.of(task(12, "ci", "beef", "running", 0, 5)));
+        loop.tick(ORG);
+        assertEquals(2, forge.calls.get("listRecentTasks"), "a new head");
+        assertTrue(view("vauban").mainBuild().running());
+
+        loop.tick(ORG);
+        assertEquals(3, forge.calls.get("listRecentTasks"), "a running build");
+    }
+
+    /** CodeFloe cannot list the tasks now: the main state stands, without a build, and they are read again. */
+    @Test
+    void unreadableTasksLeaveNoBuild() {
+        PullsLoop loop = loop();
+        forge.failAlways("listRecentTasks", "Vidocq/vauban", new ForgeUnavailableException("500", null));
+
+        loop.tick(ORG);
+
+        assertEquals(CiState.SUCCESS, view("vauban").mainState());
+        assertNull(view("vauban").mainBuild());
+        forge.recover();
+        forge.tasks.put("Vidocq/vauban", List.of(task(11, "ci", "c0ffee", "success", 0, 8)));
+        loop.tick(ORG);
+        assertEquals(Duration.ofMinutes(8), view("vauban").mainBuild().duration(T0));
+    }
+
     @Test
     void notFoundRepoDoesNotStopOthers() {
         forge.repos.get(ORG).add(repo(2, "ghost", false));   // no status: the fake answers not found
@@ -165,6 +252,7 @@ class PullsLoopIntegrationTest {
         assertEquals(List.of(298), view("vauban").pulls().stream().map(p -> p.number()).toList());
         assertEquals(CiState.PENDING, view("vauban").pulls().getFirst().state());
         assertEquals(CiState.NONE, view("vauban").mainState());   // not stored: unknown until the first pass
+        assertNull(view("vauban").mainJobUrl(), "no job to link to before the first pass");
     }
 
     @Test

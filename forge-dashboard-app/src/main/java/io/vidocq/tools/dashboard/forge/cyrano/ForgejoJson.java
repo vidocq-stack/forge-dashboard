@@ -8,6 +8,7 @@ import io.vidocq.tools.dashboard.forge.ForgePull;
 import io.vidocq.tools.dashboard.forge.ForgeRepo;
 import io.vidocq.tools.dashboard.forge.ForgeRun;
 import io.vidocq.tools.dashboard.forge.ForgeRunner;
+import io.vidocq.tools.dashboard.forge.ForgeTask;
 import io.vidocq.tools.dashboard.forge.StatusContext;
 import jakarta.json.bind.Jsonb;
 import jakarta.json.bind.JsonbBuilder;
@@ -72,6 +73,17 @@ public final class ForgejoJson {
     public record RawCombinedStatus(String state, List<RawStatus> statuses) {
     }
 
+    public record RawTask(long id, String name, @JsonbProperty("head_branch") String headBranch,
+                          @JsonbProperty("head_sha") String headSha, @JsonbProperty("run_number") long runNumber,
+                          String event, String status, @JsonbProperty("workflow_id") String workflowId,
+                          @JsonbProperty("created_at") String createdAt,
+                          @JsonbProperty("run_started_at") String runStartedAt,
+                          @JsonbProperty("updated_at") String updatedAt) {
+    }
+
+    public record RawTasks(@JsonbProperty("workflow_runs") List<RawTask> workflowRuns) {
+    }
+
     public record RawGitPerson(String name, String email, String date) {
     }
 
@@ -112,6 +124,19 @@ public final class ForgejoJson {
         var r = one(json, RawRun.class);
         return new ForgeRun(r.id(), r.event(), r.prettyref(), r.commitSha(), r.title(), r.status(),
                 instant(r.started()), instant(r.stopped()), r.htmlUrl());
+    }
+
+    /** The tasks of {@code /actions/tasks}, in its order (newest first); none when it lists none. */
+    public static List<ForgeTask> toTasks(String json) {
+        var tasks = one(json, RawTasks.class);
+        if (tasks == null || tasks.workflowRuns() == null) {
+            return List.of();
+        }
+        return tasks.workflowRuns().stream().filter(Objects::nonNull)
+                .map(t -> new ForgeTask(t.id(), t.name(), t.headBranch(), t.headSha(), t.runNumber(), t.event(),
+                        t.status(), t.workflowId(), instant(t.createdAt()), instant(t.runStartedAt()),
+                        instant(t.updatedAt())))
+                .toList();
     }
 
     public static List<ForgePull> toPulls(String json) {

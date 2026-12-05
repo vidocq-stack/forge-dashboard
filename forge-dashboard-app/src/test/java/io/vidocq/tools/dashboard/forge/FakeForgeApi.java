@@ -41,6 +41,8 @@ public class FakeForgeApi implements ForgeApi {
     public final Map<String, List<RawCommit>> commits = new HashMap<>();
     /** "owner/repo@sha" → pull author login. */
     public final Map<String, String> pullAuthors = new HashMap<>();
+    /** "owner/repo" → its recent Actions tasks, newest first. */
+    public final Map<String, List<ForgeTask>> tasks = new HashMap<>();
     /** orgs whose runners the token may not read. */
     public final List<String> runnersForbidden = new ArrayList<>();
     /** Method name → number of calls. */
@@ -178,6 +180,12 @@ public class FakeForgeApi implements ForgeApi {
     public Optional<String> pullAuthorForCommit(String owner, String repo, String sha) {
         enter("pullAuthorForCommit");
         return Optional.ofNullable(pullAuthors.get(owner + "/" + repo + "@" + sha));
+    }
+
+    @Override
+    public List<ForgeTask> listRecentTasks(String owner, String repo) {
+        enter("listRecentTasks", owner, repo);
+        return List.copyOf(tasks.getOrDefault(owner + "/" + repo, List.of()));
     }
 
     @Override

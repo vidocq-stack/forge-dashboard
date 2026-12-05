@@ -12,9 +12,11 @@ import io.vidocq.tools.dashboard.forge.ForgeRepo;
 import io.vidocq.tools.dashboard.forge.ForgeUnavailableException;
 import io.vidocq.tools.dashboard.live.ChangeEvent;
 import io.vidocq.tools.dashboard.live.LiveState;
+import io.vidocq.tools.dashboard.live.MainBuild;
 import io.vidocq.tools.dashboard.live.OrgSnapshot;
 import io.vidocq.tools.dashboard.live.PullView;
 import io.vidocq.tools.dashboard.live.RepoView;
+import io.vidocq.tools.dashboard.sonar.SonarKeys;
 import io.vidocq.tools.dashboard.store.PullRequestState;
 import io.vidocq.tools.dashboard.store.PullRequestStateRepository;
 import io.vidocq.tools.dashboard.store.RepoRow;
@@ -63,11 +65,17 @@ public class PullsLoop {
     private final Map<String, KnownMap> maps = new ConcurrentHashMap<>();
     /** "org/repo#n" → the changed files of the pull request, read for the head it carries. */
     private final Map<String, KnownFiles> files = new ConcurrentHashMap<>();
+    /** "org/repo" → the last build of main, read for the main branch commit it carries. */
+    private final Map<String, KnownBuild> builds = new ConcurrentHashMap<>();
 
     private record KnownMap(String mainSha, ComponentMap map) {
     }
 
     private record KnownFiles(String headSha, List<String> paths) {
+    }
+
+    /** The last build of main read for a head of main; {@code build} null when none was found. */
+    private record KnownBuild(String mainSha, MainBuild build) {
     }
 
     @Inject
@@ -112,7 +120,8 @@ public class PullsLoop {
         for (RepoRow row : repos.findByOrgOrderByNameAsc(org)) {
             if (!Boolean.TRUE.equals(row.getArchived()) && !Boolean.TRUE.equals(row.getEmptyRepo())) {
                 views.add(new RepoView(row.getName(), CiState.NONE, null, null, null, null,
-                        pulls.getOrDefault(row.getName(), List.of()), links.repo(org, row.getName())));
+                        pulls.getOrDefault(row.getName(), List.of()), links.repo(org, row.getName()))
+                        .withSonarKey(sonarKey(org, row)));
             }
         }
         if (views.isEmpty()) {
@@ -174,9 +183,40 @@ public class PullsLoop {
         pullStates.findByOrg(org).stream()
                 .filter(s -> name.equals(s.getRepo()) && !open.contains(s.getId()))
                 .forEach(pullStates::delete);
-        return new RepoView(name, main.state(), last.map(RawCommit::sha).orElse(null),
+        String mainSha = last.map(RawCommit::sha).orElse(null);
+        return new RepoView(name, main.state(), mainSha,
                 last.map(c -> firstLine(c.message())).orElse(null), last.map(RawCommit::authoredAt).orElse(null),
-                null, pulls, links.repo(org, name));
+                null, pulls, links.repo(org, name), main.explainingUrl(), sonarKey(org, row),
+                mainBuild(org, row, mainSha, main.state(), now));
+    }
+
+    /**
+     * The last build of main, from the recent tasks of the repository: read again only for a new head of main, or
+     * while its build runs (main pending, or the build read still running), to spare the API. Unreadable now: the
+     * one read for this head, or none; read again on the next pass. A rate limit ends the pass.
+     */
+    private MainBuild mainBuild(String org, RepoRow row, String mainSha, CiState state, Instant now) {
+        if (mainSha == null) {
+            return null;
+        }
+        String key = org + "/" + row.getName();
+        KnownBuild known = builds.get(key);
+        boolean sameHead = known != null && mainSha.equals(known.mainSha());
+        if (sameHead && state != CiState.PENDING && (known.build() == null || !known.build().running())) {
+            return known.build();
+        }
+        try {
+            MainBuild build = MainBuilds.longest(forge.listRecentTasks(org, row.getName()), row.getDefaultBranch(),
+                    mainSha, now).orElse(null);
+            builds.put(key, new KnownBuild(mainSha, build));
+            return build;
+        } catch (ForgeUnavailableException | ForgeNotFoundException unreadable) {
+            return sameHead ? known.build() : null;
+        }
+    }
+
+    private static String sonarKey(String org, RepoRow row) {
+        return SonarKeys.keyFor(org, row.getName(), Optional.ofNullable(row.getSonarKeyOverride())).orElse(null);
     }
 
     /**
@@ -305,8 +345,7 @@ public class PullsLoop {
                     }
                     pulls.add(p.withSonarGate(gate));
                 }
-                out.add(new RepoView(r.name(), r.mainState(), r.mainSha(), r.lastCommitTitle(), r.lastCommitAt(),
-                        sonar, pulls, r.htmlUrl()));
+                out.add(r.withSonar(sonar, pulls));
             }
             return out;
         }

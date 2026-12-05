@@ -6,6 +6,7 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -21,6 +22,7 @@ import io.vidocq.tools.dashboard.live.OrgSnapshot;
 import io.vidocq.tools.dashboard.live.ComponentTag;
 import io.vidocq.tools.dashboard.live.PullView;
 import io.vidocq.tools.dashboard.live.RepoView;
+import io.vidocq.tools.dashboard.sonar.SonarLinks;
 import io.vidocq.tools.dashboard.store.JobExecutionRepository;
 import io.vidocq.tools.dashboard.store.RunnerRowRepository;
 import io.vidocq.tools.dashboard.ui.model.ProjectRow;
@@ -51,6 +53,7 @@ public class ProjectsPanel extends Div {
 
     private final LiveState live;
     private final ChangeBus bus;
+    private final SonarLinks sonarLinks;
     private final Clock clock;
     private final Grid<ProjectRow> grid = new Grid<>();
     private final Drawers drawers;
@@ -60,14 +63,17 @@ public class ProjectsPanel extends Div {
     /** The main dots and the progress of the PR lines on screen: the progress moves in place, without a reload. */
     private final Map<String, MainDot> mainDots = new HashMap<>();
     private final Map<PullKey, Span> pullProgress = new HashMap<>();
+    /** The build cells of the rows on screen whose main build runs: their time moves in place, like the progress. */
+    private final Map<ProjectRow, Span> runningBuilds = new HashMap<>();
     private final List<Grid.Column<ProjectRow>> wideOnly = new ArrayList<>();
     private String org;
 
     @Inject
     public ProjectsPanel(LiveState live, ChangeBus bus, JobExecutionRepository jobs, RunnerRowRepository runners,
-            Clock clock) {
+            SonarLinks sonarLinks, Clock clock) {
         this.live = live;
         this.bus = bus;
+        this.sonarLinks = sonarLinks;
         this.clock = clock;
         this.drawers = new Drawers(live, bus, jobs, runners, clock);
         setWidthFull();
@@ -84,11 +90,14 @@ public class ProjectsPanel extends Div {
                 .setWidth("6rem").setFlexGrow(1);
         grid.addComponentColumn(this::mainDot).setHeader(messages.text("projects.column.main")).setAutoWidth(true).setFlexGrow(0)
                 .setTextAlign(ColumnTextAlign.CENTER);
-        wideOnly.add(grid.addColumn(ProjectRow::loc).setHeader(messages.text("projects.column.loc")).setAutoWidth(true).setFlexGrow(0)
+        // how long main's last build took: wide screens only, the dot's tooltip already holds the state and progress
+        wideOnly.add(grid.addComponentColumn(this::build).setHeader(messages.text("projects.column.build"))
+                .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END));
+        wideOnly.add(grid.addComponentColumn(r -> figure(r.loc(), r.locUrl())).setHeader(messages.text("projects.column.loc")).setAutoWidth(true).setFlexGrow(0)
                 .setTextAlign(ColumnTextAlign.END));
         wideOnly.add(grid.addColumn(ProjectRow::tests).setHeader(messages.text("projects.column.tests")).setAutoWidth(true).setFlexGrow(0)
                 .setTextAlign(ColumnTextAlign.END));
-        wideOnly.add(grid.addColumn(ProjectRow::coverage).setHeader(messages.text("projects.column.coverage")).setAutoWidth(true).setFlexGrow(0)
+        wideOnly.add(grid.addComponentColumn(r -> figure(r.coverage(), r.coverageUrl())).setHeader(messages.text("projects.column.coverage")).setAutoWidth(true).setFlexGrow(0)
                 .setTextAlign(ColumnTextAlign.END));
         grid.addComponentColumn(r -> Badges.gate(r.gate())).setHeader(messages.text("projects.column.gate")).setAutoWidth(true).setFlexGrow(0);
         grid.addComponentColumn(this::pullCounter).setHeader(messages.text("projects.column.pulls")).setAutoWidth(true).setFlexGrow(0);
@@ -131,7 +140,7 @@ public class ProjectsPanel extends Div {
         OrgSnapshot snapshot = live.snapshot(org);
         Instant now = clock.instant();
         progress = ProjectsModel.progress(snapshot, now, messages);
-        List<ProjectRow> rows = ProjectsModel.rows(snapshot, now, messages);
+        List<ProjectRow> rows = ProjectsModel.rows(snapshot, now, messages, sonarLinks);
         Shown next = new Shown(rows, snapshot.repos().stream().map(RepoView::pulls).toList());
         if (next.equals(shown)) {
             showProgress();
@@ -140,6 +149,7 @@ public class ProjectsPanel extends Div {
             // the grid renders its rows and details anew, with the progress just computed
             mainDots.clear();
             pullProgress.clear();
+            runningBuilds.clear();
             grid.setItems(rows);
             rows.stream().filter(r -> unfolded.contains(r.repo())).forEach(r -> grid.setDetailsVisible(r, true));
         }
@@ -163,6 +173,8 @@ public class ProjectsPanel extends Div {
     private void showProgress() {
         mainDots.forEach((repo, d) -> Badges.describe(d.dot(), d.state(), progress.main(repo), messages));
         pullProgress.forEach((pr, span) -> show(span, progress.pull(pr.repo(), pr.number())));
+        Instant now = clock.instant();
+        runningBuilds.forEach((row, span) -> span.setText(ProjectsModel.build(row, now, messages)));
     }
 
     private static void show(Span span, String progress) {
@@ -170,10 +182,31 @@ public class ProjectsPanel extends Div {
         span.setVisible(progress != null);
     }
 
-    private Span mainDot(ProjectRow row) {
+    private Span build(ProjectRow row) {
+        Span build = new Span(ProjectsModel.build(row, clock.instant(), messages));
+        build.getElement().setAttribute("title", messages.text("projects.build.hint"));
+        if (row.buildSince() != null) {
+            runningBuilds.put(row, build);
+        }
+        return build;
+    }
+
+    /** A Sonar figure; a link to its page on Sonar, in a new tab, when there is one. */
+    private static Component figure(String text, String url) {
+        return url == null ? new Span(text) : Parts.link(text, url);
+    }
+
+    /** The state of main; a link to the job behind it, in a new tab, when there is one. */
+    private Component mainDot(ProjectRow row) {
         Span dot = Badges.dot(row.main(), progress.main(row.repo()), messages);
         mainDots.put(row.repo(), new MainDot(dot, row.main()));
-        return dot;
+        if (row.mainUrl() == null) {
+            return dot;
+        }
+        Anchor job = Parts.link("", row.mainUrl());
+        job.add(dot);
+        job.getStyle().set("text-decoration", "none");
+        return job;
     }
 
     private Component pullCounter(ProjectRow row) {

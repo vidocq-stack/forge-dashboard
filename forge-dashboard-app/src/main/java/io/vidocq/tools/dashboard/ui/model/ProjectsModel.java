@@ -8,8 +8,10 @@ import io.vidocq.tools.dashboard.live.OrgSnapshot;
 import io.vidocq.tools.dashboard.live.PullView;
 import io.vidocq.tools.dashboard.live.RepoView;
 import io.vidocq.tools.dashboard.sonar.GateStatus;
+import io.vidocq.tools.dashboard.sonar.SonarLinks;
 import io.vidocq.tools.dashboard.sonar.SonarMeasures;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -38,10 +40,16 @@ public final class ProjectsModel {
     private ProjectsModel() {
     }
 
+    /** Without links to Sonar. */
     public static List<ProjectRow> rows(OrgSnapshot snapshot, Instant now, Messages m) {
+        return rows(snapshot, now, m, null);
+    }
+
+    /** {@code sonar}: where the coverage and LOC figures link to; null for no link. */
+    public static List<ProjectRow> rows(OrgSnapshot snapshot, Instant now, Messages m, SonarLinks sonar) {
         return snapshot.repos().stream()
                 .sorted(ORDER)
-                .map(r -> row(r, now, m))
+                .map(r -> row(r, now, m, sonar))
                 .toList();
     }
 
@@ -86,7 +94,7 @@ public final class ProjectsModel {
         return r.sonar() == null ? null : metric.apply(r.sonar());
     }
 
-    private static ProjectRow row(RepoView r, Instant now, Messages m) {
+    private static ProjectRow row(RepoView r, Instant now, Messages m, SonarLinks links) {
         SonarMeasures s = r.sonar();
         List<PullView> ready = r.pulls().stream().filter(p -> !p.draft()).toList();
         int green = count(ready, CiState.SUCCESS);
@@ -98,7 +106,23 @@ public final class ProjectsModel {
                 s == null || s.gate() == null ? GateStatus.NONE : s.gate(),
                 green, red, ready.size() - green - red, r.pulls().size() - ready.size(),
                 r.lastCommitAt() == null ? DASH : Formats.relative(r.lastCommitAt(), now, m),
-                r.htmlUrl(), severity(r) < 3);
+                r.htmlUrl(), severity(r) < 3, r.mainJobUrl(),
+                sonarPage(r, links, "ncloc", s == null ? null : s.ncloc()),
+                sonarPage(r, links, "coverage", s == null ? null : s.coverage()),
+                r.mainBuild() == null || r.mainBuild().running() ? DASH
+                        : Formats.duration(r.mainBuild().duration(now), m),
+                r.mainBuild() != null && r.mainBuild().running() ? r.mainBuild().started() : null);
+    }
+
+    /** The build cell of {@code row} at {@code now}: {@code 8 min 12 s}, {@code running for 3 min 05 s}, or « — ». */
+    public static String build(ProjectRow row, Instant now, Messages m) {
+        return row.buildSince() == null ? row.build()
+                : m.text("projects.build.running", Formats.duration(Duration.between(row.buildSince(), now), m));
+    }
+
+    /** The Sonar page of {@code metric} when the project has a key and the figure is known; else none. */
+    private static String sonarPage(RepoView r, SonarLinks links, String metric, Object figure) {
+        return links == null || r.sonarKey() == null || figure == null ? null : links.measure(r.sonarKey(), metric);
     }
 
     /**

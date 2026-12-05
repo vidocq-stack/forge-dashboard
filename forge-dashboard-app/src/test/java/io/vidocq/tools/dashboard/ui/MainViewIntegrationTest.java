@@ -5,6 +5,7 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.menubar.MenuBar;
 import com.vaadin.flow.component.contextmenu.MenuItem;
 import com.vaadin.flow.component.tabs.Tab;
@@ -16,6 +17,7 @@ import io.vidocq.tools.dashboard.ui.cdi.VaubanInstantiator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -23,6 +25,7 @@ import java.util.stream.Stream;
 
 import static io.vidocq.tools.dashboard.ui.ProjectsPanelIntegrationTest.visibleHeaders;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,7 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MainViewIntegrationTest {
 
     private static final List<String> NARROW = List.of("Repo", "main", "Gate", "PR");
-    private static final List<String> WIDE = List.of("Repo", "main", "LOC", "Tests", "Couv.", "Gate", "PR",
+    private static final List<String> WIDE = List.of("Repo", "main", "Build", "LOC", "Tests", "Couv.", "Gate", "PR",
             "Dernier commit");
     private static final DashboardUser ALICE = new DashboardUser("alice", "Alice", null, Set.of(), false);
 
@@ -114,6 +117,33 @@ class MainViewIntegrationTest {
         });
     }
 
+    /**
+     * The « Rescan » button sits in the header for the projects and PR tabs, and only there; a click holds it for
+     * 30 s and says what became of it (here the collection is off, as in every test).
+     */
+    @Test
+    void theRescanButtonServesTheProjectsAndPullsTabs() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+            Button rescan = button(view, "Rescanner");
+            assertTrue(rescan.isVisible(), "projects");
+
+            button(view, "PR").click();
+            assertTrue(rescan.isVisible(), "PR");
+            button(view, "Commiters").click();
+            assertFalse(rescan.isVisible(), "not for the committers");
+            button(view, "Projets").click();
+
+            rescan.click();
+
+            assertFalse(rescan.isEnabled(), "held after a click");
+            assertTrue(descendants(view).anyMatch(c -> c instanceof Span s && s.isVisible()
+                    && s.getText().equals("Collecte désactivée : rien à rescanner.")), "what became of it");
+            // a second rescan comes back after 30 s
+            assertEquals(Duration.ofSeconds(30), MainView.RESCAN_PAUSE);
+        });
+    }
+
     /** On a phone the space under the views' toggle stays outside its frame: a margin, not a padding. */
     @Test
     void narrowToggleKeepsItsSpaceOutsideItsFrame() {
@@ -148,7 +178,7 @@ class MainViewIntegrationTest {
         TestUi.run(Locale.forLanguageTag("nl-BE"), ALICE, () -> {
             MainView view = mainView();
             button(view, "Projecten");
-            assertEquals(List.of("Repo", "main", "LOC", "Tests", "Dekking", "Gate", "PR", "Laatste commit"),
+            assertEquals(List.of("Repo", "main", "Build", "LOC", "Tests", "Dekking", "Gate", "PR", "Laatste commit"),
                     visibleHeaders(view));
         });
     }
@@ -174,7 +204,7 @@ class MainViewIntegrationTest {
             MainView view = mainView();
             assertEquals("de", UI.getCurrent().getLocale().getLanguage());
             button(view, "Projekte");
-            assertEquals(List.of("Repo", "main", "LOC", "Tests", "Abd.", "Gate", "PR", "Letzter Commit"),
+            assertEquals(List.of("Repo", "main", "Build", "LOC", "Tests", "Abd.", "Gate", "PR", "Letzter Commit"),
                     visibleHeaders(view));
         });
     }

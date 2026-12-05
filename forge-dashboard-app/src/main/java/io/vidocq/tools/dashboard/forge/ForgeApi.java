@@ -54,6 +54,12 @@ public interface ForgeApi {
     /** The login of the author of the pull request that brought {@code sha}, if any. */
     Optional<String> pullAuthorForCommit(String owner, String repo, String sha);
 
+    /**
+     * The 20 most recent Actions tasks (jobs) of the repository, newest first, from
+     * {@code /repos/{owner}/{repo}/actions/tasks}.
+     */
+    List<ForgeTask> listRecentTasks(String owner, String repo);
+
     /** Whether the token may read the organisation's runners. */
     boolean canReadRunners(String org);
 }

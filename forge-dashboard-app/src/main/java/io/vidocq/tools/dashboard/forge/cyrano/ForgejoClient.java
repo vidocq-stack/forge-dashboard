@@ -40,6 +40,10 @@ public interface ForgejoClient {
     Response job(@PathParam("owner") String owner, @PathParam("repo") String repo, @PathParam("job") long job);
 
     @GET
+    @Path("/repos/{owner}/{repo}/actions/tasks")
+    Response tasks(@PathParam("owner") String owner, @PathParam("repo") String repo, @QueryParam("limit") int limit);
+
+    @GET
     @Path("/repos/{owner}/{repo}/pulls")
     Response pulls(@PathParam("owner") String owner, @PathParam("repo") String repo,
                    @QueryParam("state") String state, @QueryParam("sort") String sort,

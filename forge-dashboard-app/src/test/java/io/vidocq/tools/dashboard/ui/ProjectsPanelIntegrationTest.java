@@ -3,6 +3,7 @@ package io.vidocq.tools.dashboard.ui;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.data.renderer.ComponentRenderer;
 import io.vidocq.tools.dashboard.domain.CiState;
@@ -13,6 +14,7 @@ import io.vidocq.tools.dashboard.live.PullView;
 import io.vidocq.tools.dashboard.live.RepoView;
 import io.vidocq.tools.dashboard.live.RunnerView;
 import io.vidocq.tools.dashboard.sonar.GateStatus;
+import io.vidocq.tools.dashboard.sonar.SonarMeasures;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import io.vidocq.tools.dashboard.ui.model.ProjectRow;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,7 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -43,7 +46,7 @@ class ProjectsPanelIntegrationTest {
         assertEquals(List.of("Repo", "main", "Gate", "PR"), visibleHeaders(panel));
 
         panel.narrow(false);
-        assertEquals(List.of("Repo", "main", "LOC", "Tests", "Couv.", "Gate", "PR", "Dernier commit"),
+        assertEquals(List.of("Repo", "main", "Build", "LOC", "Tests", "Couv.", "Gate", "PR", "Dernier commit"),
                 visibleHeaders(panel));
     }
 
@@ -51,7 +54,7 @@ class ProjectsPanelIntegrationTest {
     void headersFollowTheUiLanguage() {
         ProjectsPanel panel = TestUi.get(Locale.GERMAN, () -> InProcessApp.bean(ProjectsPanel.class).forOrg("Nobody"));
 
-        assertEquals(List.of("Repo", "main", "LOC", "Tests", "Abd.", "Gate", "PR", "Letzter Commit"),
+        assertEquals(List.of("Repo", "main", "Build", "LOC", "Tests", "Abd.", "Gate", "PR", "Letzter Commit"),
                 visibleHeaders(panel));
     }
 
@@ -60,7 +63,7 @@ class ProjectsPanelIntegrationTest {
     void englishOutsideAUi() {
         ProjectsPanel panel = InProcessApp.bean(ProjectsPanel.class).forOrg("Nobody");
 
-        assertEquals(List.of("Repo", "main", "LOC", "Tests", "Cov.", "Gate", "PR", "Last commit"),
+        assertEquals(List.of("Repo", "main", "Build", "LOC", "Tests", "Cov.", "Gate", "PR", "Last commit"),
                 visibleHeaders(panel));
     }
 
@@ -148,6 +151,64 @@ class ProjectsPanelIntegrationTest {
 
         assertEquals("en cours · 50 % · reste ~50 min", dot.getElement().getAttribute("title"));
         assertSame(items, grid.getDataProvider());
+    }
+
+    /** The main dot opens its job on CodeFloe in a new tab; without a job it stays a plain dot. */
+    @Test
+    void theMainDotLinksToItsJob() {
+        String org = "ProjectsMainLink";
+        String job = "https://codefloe.com/Vidocq/vauban/actions/runs/7098/jobs/0";
+        vaubanIn(org, CiState.FAILURE, 7);
+        ProjectsPanel panel = panel(org);
+        Component plain = TestUi.get(Locale.FRENCH, () -> mainColumn(grid(panel)).createComponent(firstRow(grid(panel))));
+        assertFalse(plain instanceof Anchor, "no job, no link");
+
+        LiveState live = InProcessApp.bean(LiveState.class);
+        live.update(org, s -> s.withRepos(s.repos().stream().map(r -> r.withMainJobUrl(job)).toList(), Instant.now()),
+                new ChangeEvent.PullsChanged(org));
+        TestUi.run(Locale.FRENCH, panel::refresh);
+        Component linked = TestUi.get(Locale.FRENCH, () -> mainColumn(grid(panel)).createComponent(firstRow(grid(panel))));
+
+        Anchor a = assertInstanceOf(Anchor.class, linked);
+        assertEquals(job, a.getHref());
+        assertEquals("_blank", a.getElement().getAttribute("target"));
+        assertTrue(descendants(a).anyMatch(c -> c instanceof Span s && s.getText().equals("●")), "the dot inside");
+    }
+
+    /** Coverage and LOC open their Sonar measure page in a new tab; without a Sonar key, plain text. */
+    @Test
+    void coverageAndLocLinkToSonar() {
+        String org = "ProjectsSonarLinks";
+        vaubanIn(org, CiState.SUCCESS, 7);
+        SonarMeasures measures = new SonarMeasures(41_814L, 2_077L, 86.9, 0L, 0L, 0L, 0L, 12L, 1.5, GateStatus.OK);
+        LiveState live = InProcessApp.bean(LiveState.class);
+        live.update(org, s -> s.withRepos(s.repos().stream().map(r -> r.withSonar(measures, r.pulls())).toList(),
+                Instant.now()), new ChangeEvent.SonarChanged(org));
+        ProjectsPanel panel = panel(org);
+        assertFalse(cell(panel, "Couv.") instanceof Anchor, "no Sonar key, no link");
+
+        live.update(org, s -> s.withRepos(s.repos().stream().map(r -> r.withSonarKey("vidocq-vauban")).toList(),
+                Instant.now()), new ChangeEvent.SonarChanged(org));
+        TestUi.run(Locale.FRENCH, panel::refresh);
+
+        Anchor coverage = assertInstanceOf(Anchor.class, cell(panel, "Couv."));
+        assertEquals("86.9%", coverage.getText());
+        assertTrue(coverage.getHref().endsWith("/component_measures?id=vidocq-vauban&metric=coverage"),
+                coverage.getHref());
+        assertEquals("_blank", coverage.getElement().getAttribute("target"));
+        Anchor loc = assertInstanceOf(Anchor.class, cell(panel, "LOC"));
+        assertEquals("41.8k", loc.getText());
+        assertTrue(loc.getHref().endsWith("/component_measures?id=vidocq-vauban&metric=ncloc"), loc.getHref());
+    }
+
+    /** The cell of the first row under {@code header}, as the grid renders it. */
+    @SuppressWarnings("unchecked")
+    private static Component cell(ProjectsPanel panel, String header) {
+        Grid<ProjectRow> grid = grid(panel);
+        var column = grid.getColumns().stream().filter(c -> header.equals(c.getHeaderText())).findFirst()
+                .orElseThrow();
+        var renderer = (ComponentRenderer<? extends Component, ProjectRow>) column.getRenderer();
+        return TestUi.get(Locale.FRENCH, () -> renderer.createComponent(firstRow(grid)));
     }
 
     /** Unfolded, a PR with a running build says how far along it is, and follows the runners in place. */

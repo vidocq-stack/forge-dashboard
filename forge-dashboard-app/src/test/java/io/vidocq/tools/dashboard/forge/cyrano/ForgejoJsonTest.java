@@ -52,6 +52,27 @@ class ForgejoJsonTest {
         assertEquals("87c30ab4-ebf0-4d81-bd76-1126048f2d0e", runners.getFirst().uuid());
     }
 
+    /** The recent tasks (jobs) of a repository, as /actions/tasks lists them, newest first. */
+    @Test
+    void tasksMapBranchCommitRunAndTimes() {
+        var tasks = ForgejoJson.toTasks(read("tasks.json"));
+        assertEquals(8, tasks.size());
+        var ci = tasks.getFirst();
+        assertEquals("build-and-deploy", ci.name());
+        assertEquals("main", ci.headBranch());
+        assertEquals("c23400c2fd10ab83499fded5bd6d1d8ba566a39d", ci.headSha());
+        assertEquals(7179, ci.runNumber());
+        assertEquals("success", ci.status());
+        assertEquals("ci.yml", ci.workflowId());
+        assertEquals(Instant.parse("2026-12-05T19:37:02Z"), ci.started());
+        assertEquals(Instant.parse("2026-12-05T19:40:55Z"), ci.updated());
+    }
+
+    @Test
+    void noTasksIsAnEmptyList() {
+        assertTrue(ForgejoJson.toTasks("{\"workflow_runs\":null,\"total_count\":0}").isEmpty());
+    }
+
     @Test
     void runMapsPrettyRefAndEvent() {
         var run = ForgejoJson.toRun(read("run.json"));

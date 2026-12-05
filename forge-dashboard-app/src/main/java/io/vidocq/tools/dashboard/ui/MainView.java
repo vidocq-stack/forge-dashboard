@@ -2,6 +2,7 @@ package io.vidocq.tools.dashboard.ui;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.UI;
+import com.vaadin.flow.component.UIDetachedException;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -26,6 +27,7 @@ import io.vidocq.tools.dashboard.auth.DashboardUser;
 import io.vidocq.tools.dashboard.collect.CollectorScheduler;
 import io.vidocq.tools.dashboard.collect.OrgAdmin;
 import io.vidocq.tools.dashboard.collect.OrgRegistry;
+import io.vidocq.tools.dashboard.collect.Rescan;
 import io.vidocq.tools.dashboard.i18n.Messages;
 import io.vidocq.tools.dashboard.live.ChangeBus;
 import io.vidocq.tools.dashboard.live.ChangeEvent;
@@ -35,6 +37,7 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,12 +51,16 @@ import java.util.Optional;
  * the freshness badge and the user menu on the right, and the panel of the current view for the current org below.
  * The view, the period, the org tab and the language come back from the user's preferences; each change is saved. The
  * language is the browser's (Vaadin picks it among the dashboard's) unless the user chose one in the avatar menu. On a
- * phone ({@link Screen#narrow}) the toggle takes its own row and the tables keep their essential columns.
+ * phone ({@link Screen#narrow}) the toggle takes its own row and the tables keep their essential columns. For the
+ * projects and PR views, a « Rescan » button by the freshness badge reads the org's PRs and main branches at once.
  */
 @Route("")
 @PageTitle("forge-dashboard")
 @Dependent
 public class MainView extends VerticalLayout {
+
+    /** How long the « Rescan » button stays disabled after a click. */
+    static final Duration RESCAN_PAUSE = Duration.ofSeconds(30);
 
     private final UserPrefs prefs;
     private final OrgRegistry orgs;
@@ -72,6 +79,9 @@ public class MainView extends VerticalLayout {
     private final HorizontalLayout header;
     private final HorizontalLayout toggleRow;
     private final HorizontalLayout right;
+    private final CollectorScheduler collector;
+    private final Button rescan = new Button();
+    private final Span rescanNote = Parts.muted("");
     private UserPreferences current;
     private String org;
     private Component shown;
@@ -89,6 +99,7 @@ public class MainView extends VerticalLayout {
         this.pulls = pulls;
         this.ci = ci;
         this.committers = committers;
+        this.collector = collector;
         this.user = CurrentUser.get();
         this.current = user.map(u -> prefs.load(u.login())).orElseGet(() -> UserPreferences.defaults("?"));
         UI ui = UI.getCurrent();
@@ -124,7 +135,7 @@ public class MainView extends VerticalLayout {
         // width by default)
         orgTabs.getStyle().set("min-width", "0");
         HorizontalLayout left = section(orgTabs);
-        right = section(new FreshnessBadge(collector::health, clock, bus), userMenu());
+        right = section(rescanButton(), rescanNote, new FreshnessBadge(collector::health, clock, bus), userMenu());
         right.setJustifyContentMode(FlexComponent.JustifyContentMode.END);
         toggleRow = viewToggle();
         header = new HorizontalLayout(left, toggleRow, right);
@@ -192,6 +203,54 @@ public class MainView extends VerticalLayout {
         // a margin: a padding would sit inside the toggle's frame
         onNarrow(toggleRow, "margin-bottom", "var(--lumo-space-s)");
         right.getStyle().set("flex", narrow ? "0 0 auto" : "1 1 0");
+        // on a phone the header is short of room: the symbol alone, the name for a screen reader and the tooltip
+        rescan.setText(narrow ? "⟳" : messages.text("header.rescan"));
+        onNarrow(rescanNote, "display", "none");
+    }
+
+    /** The « Rescan » button: any signed-in user may ask for a pass of the PR loop for the current org now. */
+    private Button rescanButton() {
+        rescan.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+        rescan.getElement().setAttribute("title", messages.text("header.rescan.hint"))
+                .setAttribute("aria-label", messages.text("header.rescan"));
+        rescan.addClickListener(e -> rescan());
+        rescanNote.setVisible(false);
+        rescanNote.getStyle().set("white-space", "nowrap");
+        return rescan;
+    }
+
+    /**
+     * Asks the collector for a pass for the org shown, and says what became of it; the button stays disabled for
+     * {@link #RESCAN_PAUSE}, whatever the answer. The collector guards too: one pass at a time, one per 30 s.
+     */
+    private void rescan() {
+        if (org == null) {
+            return;
+        }
+        rescan.setEnabled(false);
+        Rescan outcome = collector.rescanPulls(org);
+        String said = messages.text("header.rescan." + outcome.name());
+        rescanNote.setText(said);
+        rescanNote.setVisible(true);
+        rescan.getElement().setAttribute("title", said);
+        UI ui = UI.getCurrent();
+        if (ui == null) {
+            return;
+        }
+        Thread.ofVirtual().name("rescan-pause").start(() -> {
+            try {
+                Thread.sleep(RESCAN_PAUSE);
+                ui.access(() -> {
+                    rescan.setEnabled(true);
+                    rescanNote.setVisible(false);
+                    rescan.getElement().setAttribute("title", messages.text("header.rescan.hint"));
+                });
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            } catch (UIDetachedException closed) {
+                // the page is gone: nothing to enable
+            }
+        });
     }
 
     private void onNarrow(Component component, String property, String value) {
@@ -287,6 +346,10 @@ public class MainView extends VerticalLayout {
     private void showContent() {
         content.removeAll();
         shown = null;
+        rescan.setVisible(org != null && (current.view() == ViewMode.PROJECTS || current.view() == ViewMode.PULLS));
+        if (!rescan.isVisible()) {
+            rescanNote.setVisible(false);
+        }
         if (org == null) {
             content.add(new Span(messages.text("header.noOrg")));
             return;

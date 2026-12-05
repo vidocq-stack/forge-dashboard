@@ -3,11 +3,13 @@ package io.vidocq.tools.dashboard.ui.model;
 import io.vidocq.tools.dashboard.domain.CiState;
 import io.vidocq.tools.dashboard.i18n.Messages;
 import io.vidocq.tools.dashboard.live.JobView;
+import io.vidocq.tools.dashboard.live.MainBuild;
 import io.vidocq.tools.dashboard.live.OrgSnapshot;
 import io.vidocq.tools.dashboard.live.PullView;
 import io.vidocq.tools.dashboard.live.RepoView;
 import io.vidocq.tools.dashboard.live.RunnerView;
 import io.vidocq.tools.dashboard.sonar.GateStatus;
+import io.vidocq.tools.dashboard.sonar.SonarLinks;
 import io.vidocq.tools.dashboard.sonar.SonarMeasures;
 import org.junit.jupiter.api.Test;
 
@@ -53,6 +55,60 @@ class ProjectsModelTest {
 
         assertEquals(new ProjectRow("vauban", CiState.SUCCESS, "41.8k", "2077", "86.9%", GateStatus.OK, 1, 0, 1, 0,
                 "il y a 2 h", "https://codefloe.com/Vidocq/vauban", false), row);
+    }
+
+    /** The main dot opens the job behind its state, on CodeFloe; without a job, no link. */
+    @Test
+    void theMainDotLinksToTheJobBehindItsState() {
+        String job = "https://codefloe.com/Vidocq/vauban/actions/runs/7098/jobs/0";
+        RepoView linked = repo("vauban", CiState.FAILURE, null, List.of()).withMainJobUrl(job);
+
+        assertEquals(job, rows(linked).getFirst().mainUrl());
+        assertNull(rows(repo("foy", CiState.NONE, null, List.of())).getFirst().mainUrl());
+    }
+
+    /** Coverage and LOC open their Sonar measure page; without a key or a figure, plain text. */
+    @Test
+    void coverageAndLocLinkToSonar() {
+        SonarLinks sonarLinks = new SonarLinks("https://sonar.vidocq.dev");
+        RepoView measured = repo("vauban", CiState.SUCCESS, sonar(41_814L, 2_077L, 86.9, GateStatus.OK), List.of())
+                .withSonarKey("vidocq-vauban");
+        ProjectRow row = ProjectsModel.rows(new OrgSnapshot("Vidocq", List.of(measured), List.of(), List.of(), NOW),
+                NOW, Messages.forLocale(Locale.FRENCH), sonarLinks).getFirst();
+
+        assertEquals("https://sonar.vidocq.dev/component_measures?id=vidocq-vauban&metric=coverage",
+                row.coverageUrl());
+        assertEquals("https://sonar.vidocq.dev/component_measures?id=vidocq-vauban&metric=ncloc", row.locUrl());
+
+        RepoView noKey = repo("foy", CiState.SUCCESS, sonar(800L, 10L, 50.0, GateStatus.OK), List.of());
+        RepoView noFigures = repo("ravel", CiState.SUCCESS, null, List.of()).withSonarKey("vidocq-ravel");
+        for (ProjectRow plain : ProjectsModel.rows(new OrgSnapshot("Vidocq", List.of(noKey, noFigures), List.of(),
+                List.of(), NOW), NOW, Messages.forLocale(Locale.FRENCH), sonarLinks)) {
+            assertNull(plain.coverageUrl(), plain.repo());
+            assertNull(plain.locUrl(), plain.repo());
+        }
+    }
+
+    /** How long the last build of main took, or has been running; « — » unknown. */
+    @Test
+    void theLastBuildOfMain() {
+        RepoView done = repo("vauban", CiState.SUCCESS, null, List.of())
+                .withMainBuild(new MainBuild(NOW.minus(Duration.ofMinutes(30)), NOW.minus(Duration.ofSeconds(1308))));
+        RepoView running = repo("foy", CiState.PENDING, null, List.of())
+                .withMainBuild(new MainBuild(NOW.minus(Duration.ofSeconds(185)), null));
+        RepoView unknown = repo("ravel", CiState.SUCCESS, null, List.of());
+
+        List<ProjectRow> rows = rows(done, running, unknown);
+
+        Messages fr = Messages.forLocale(Locale.FRENCH);
+        ProjectRow foy = rows.stream().filter(r -> r.repo().equals("foy")).findFirst().orElseThrow();
+        assertEquals("8 min 12 s", ProjectsModel.build(rows.stream().filter(r -> r.repo().equals("vauban"))
+                .findFirst().orElseThrow(), NOW, fr));
+        assertEquals("en cours depuis 3 min 05 s", ProjectsModel.build(foy, NOW, fr));
+        assertEquals("en cours depuis 4 min 05 s", ProjectsModel.build(foy, NOW.plusSeconds(60), fr),
+                "it moves with the clock, the row stays the same");
+        assertEquals("—", ProjectsModel.build(rows.stream().filter(r -> r.repo().equals("ravel")).findFirst()
+                .orElseThrow(), NOW, fr));
     }
 
     @Test

@@ -39,6 +39,8 @@ public class CollectorScheduler {
     private static final Duration JOB_RETENTION = Duration.ofDays(180);
     private static final Duration QUEUE_RETENTION = Duration.ofDays(30);
     private static final Duration AFTER_ERROR = Duration.ofMinutes(15);
+    /** One rescan of an organisation's pull requests per 30 s at most, whoever asks. */
+    static final Duration RESCAN_COOLDOWN = Duration.ofSeconds(30);
 
     private final OrgRegistry registry;
     private final RunnersLoop runners;
@@ -51,6 +53,7 @@ public class CollectorScheduler {
     private final Object repoRows = new Object();
     private final List<LoopRunner> loops = new CopyOnWriteArrayList<>();
     private final List<ScheduledExecutorService> executors = new CopyOnWriteArrayList<>();
+    private final Rescans pullsRescans;
 
     @Inject
     @ConfigProperty(name = "dashboard.collect.enabled", defaultValue = "true")
@@ -100,6 +103,7 @@ public class CollectorScheduler {
         this.stats = stats;
         this.bus = bus;
         this.clock = clock;
+        this.pullsRescans = new Rescans("pulls", RESCAN_COOLDOWN, clock, pulls::tick);
     }
 
     public void onStart(@Observes Startup event) {
@@ -115,8 +119,8 @@ public class CollectorScheduler {
         schedule("runners", runnersSeconds, Duration.ZERO, LoopRunner.eachOrg(orgs, runners::tick), UnaryOperator.identity());
         schedule("repos", reposSeconds, Duration.ZERO,
                 LoopRunner.eachOrg(orgs, org -> inTurn(() -> pulls.refreshRepos(org))), UnaryOperator.identity());
-        schedule("pulls", pullsSeconds, Duration.ofSeconds(10), LoopRunner.eachOrg(orgs, pulls::tick),
-                UnaryOperator.identity());
+        pullsRescans.attach(schedule("pulls", pullsSeconds, Duration.ofSeconds(10),
+                pullsRescans.scheduled(LoopRunner.eachOrg(orgs, pulls::tick)), UnaryOperator.identity()));
         schedule("sonar", sonarSeconds, Duration.ofSeconds(30), LoopRunner.eachOrg(orgs, sonar::tick),
                 UnaryOperator.identity());
         schedule("commits", commitsSeconds, Duration.ofSeconds(45),
@@ -132,18 +136,28 @@ public class CollectorScheduler {
         executors.clear();
     }
 
+    /**
+     * A pass of the pull requests and main loop for {@code org} now, rather than at its next turn (up to 90 s): on
+     * the loop's own executor, so never at the same time as one of its passes; at most one per organisation every
+     * {@link #RESCAN_COOLDOWN}, and none while a pass runs or CodeFloe asks to wait.
+     */
+    public Rescan rescanPulls(String org) {
+        return pullsRescans.request(org);
+    }
+
     public List<LoopHealth> health() {
         return loops.stream().map(LoopRunner::health).toList();
     }
 
-    private void schedule(String name, long cadenceSeconds, Duration firstDelay, Runnable tick,
-                          UnaryOperator<Duration> adjust) {
+    private ScheduledExecutorService schedule(String name, long cadenceSeconds, Duration firstDelay, Runnable tick,
+                                              UnaryOperator<Duration> adjust) {
         Duration cadence = Duration.ofSeconds(cadenceSeconds);
         var runner = new LoopRunner(name, cadence, tick, clock, h -> bus.publish(new ChangeEvent.HealthChanged()));
         var executor = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("collect-" + name).factory());
         loops.add(runner);
         executors.add(executor);
         submit(executor, () -> pass(executor, runner, adjust), firstDelay);
+        return executor;
     }
 
     private void pass(ScheduledExecutorService executor, LoopRunner runner, UnaryOperator<Duration> adjust) {

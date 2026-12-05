@@ -100,8 +100,7 @@ public class SonarLoop {
             List<PullView> pulls = r.pulls().stream()
                     .map(p -> p.withSonarGate(pullGates.getOrDefault(r.name() + "#" + p.number(), p.sonarGate())))
                     .toList();
-            out.add(new RepoView(r.name(), r.mainState(), r.mainSha(), r.lastCommitTitle(), r.lastCommitAt(),
-                    measures.getOrDefault(r.name(), r.sonar()), pulls, r.htmlUrl()));
+            out.add(r.withSonar(measures.getOrDefault(r.name(), r.sonar()), pulls));
         }
         return out;
     }
