@@ -40,6 +40,9 @@ public class CallbackServlet extends HttpServlet {
                 session.removeAttribute(LoginState.ATTR);
                 request.changeSessionId();
                 session.setAttribute(DashboardUser.ATTR, success.user());
+                if (success.token() != null) {
+                    session.setAttribute(UserToken.ATTR, success.token());
+                }
                 redirect(response, request.getContextPath() + success.returnTo());
             }
             case CallbackResult.Denied denied -> {

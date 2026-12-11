@@ -154,6 +154,13 @@ public class FakeForgeApi implements ForgeApi {
         return Optional.ofNullable(files.get(owner + "/" + repo + "@" + ref + ":" + file));
     }
 
+    /** In {@link #files}, under {@code owner/repo@ref:.forgejo/workflows/<file>}. */
+    @Override
+    public Optional<String> readWorkflow(String owner, String repo, String ref, String file) {
+        enter("readWorkflow", owner, repo);
+        return Optional.ofNullable(files.get(owner + "/" + repo + "@" + ref + ":.forgejo/workflows/" + file));
+    }
+
     @Override
     public CombinedStatus getCombinedStatus(String owner, String repo, String ref) {
         enter("getCombinedStatus", owner, repo);

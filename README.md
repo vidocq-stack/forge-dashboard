@@ -18,6 +18,11 @@ ajoute depuis l'interface). Un onglet par org, cinq vues :
   pastilles neutres avant le « #n titre court » (le titre sans marqueur WIP ni tags, le titre entier en info-bulle) ;
   sans tag, le composant d'une PR est son dépôt. Au-dessus de la grille, un filtre « Composant » (liste déroulante
   effaçable) ne garde que les PR du composant choisi, parmi ceux des PR ouvertes, triés ; vide, toutes les PR.
+  Une PR prête à merger a un bouton **Merge** : son dépôt a un merge-bot (`.forgejo/workflows/merge-bot.yml` sur
+  sa branche principale), elle n'est pas en WIP, sa CI est verte et sa gate Sonar passée (ou le dépôt n'a pas de
+  projet Sonar). Après confirmation, le dashboard poste `/merge` sur la PR **au nom de l'utilisateur connecté**, avec
+  son propre jeton CodeFloe (gardé dans la session côté serveur, rafraîchi toutes les heures) : le merge-bot vérifie
+  ses droits, rebase, re-signe et merge. Un seul `/merge` par tête de PR pendant 15 min, quel que soit l'utilisateur.
 - **CI** : runners avec leur activité, leur charge et leur occupation (1 h / 24 h / 7 j), file d'attente.
   Un clic sur un runner montre les PR qu'il construit.
 - **Commiters** : commits, lignes et PR par personne, avec la part faite avec un agent (trailers

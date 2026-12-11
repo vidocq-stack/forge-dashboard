@@ -33,7 +33,7 @@ class CallbackHandlerTest {
         if (exchangeFailure != null) {
             throw exchangeFailure;
         }
-        return new TokenResponse("id-token", "access-token");
+        return new TokenResponse("id-token", "access-token", "refresh-token", java.time.Duration.ofHours(1));
     };
     private final IdTokenVerifier verifier = idToken -> {
         if (verifyFailure != null) {
@@ -53,6 +53,18 @@ class CallbackHandlerTest {
         assertEquals("Yann", result.user().name());
         assertTrue(result.user().admin());
         assertEquals(List.of("x|V|https://forge-dashboard.vidocq.dev/oauth2/callback"), exchanges);
+    }
+
+    /** The user's own CodeFloe token goes with the session: the dashboard posts /merge as them. */
+    @Test
+    void successfulCallbackKeepsTheUsersToken() {
+        var result = assertInstanceOf(CallbackResult.Success.class, handler.handle(Map.of("code", "x", "state", "S"), SAVED));
+
+        UserToken token = result.token();
+        assertEquals("access-token", token.accessToken());
+        assertEquals("refresh-token", token.refreshToken());
+        assertTrue(token.expiresAt().isAfter(java.time.Instant.now().plusSeconds(3_500)), token.expiresAt().toString());
+        assertFalse(token.toString().contains("access-token"), "never in a log");
     }
 
     @Test

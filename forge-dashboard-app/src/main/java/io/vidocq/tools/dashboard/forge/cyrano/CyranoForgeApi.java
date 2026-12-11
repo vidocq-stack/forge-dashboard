@@ -181,6 +181,16 @@ public class CyranoForgeApi implements ForgeApi {
     }
 
     @Override
+    public Optional<String> readWorkflow(String owner, String repo, String ref, String file) {
+        try {
+            return Optional.of(get("workflow " + file + " of " + owner + "/" + repo,
+                    () -> api.rawWorkflow(owner, repo, file, ref)).body());
+        } catch (ForgeNotFoundException absent) {
+            return Optional.empty();
+        }
+    }
+
+    @Override
     public List<ForgeTask> listRecentTasks(String owner, String repo) {
         return ForgejoJson.toTasks(get("tasks of " + owner + "/" + repo, () -> api.tasks(owner, repo, TASKS)).body());
     }

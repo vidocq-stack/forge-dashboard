@@ -1,7 +1,10 @@
 package io.vidocq.tools.dashboard.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Div;
@@ -12,6 +15,7 @@ import io.vidocq.tools.dashboard.domain.CiState;
 import io.vidocq.tools.dashboard.i18n.Messages;
 import io.vidocq.tools.dashboard.live.ChangeBus;
 import io.vidocq.tools.dashboard.live.LiveState;
+import io.vidocq.tools.dashboard.live.MergeRequests;
 import io.vidocq.tools.dashboard.live.OrgSnapshot;
 import io.vidocq.tools.dashboard.live.ComponentTag;
 import io.vidocq.tools.dashboard.live.PullView;
@@ -34,7 +38,7 @@ import java.util.Objects;
 
 /**
  * The open PRs of an org, every project together: state, project, PR (it opens its drawer), author, Sonar gate, last
- * change, progress of the running build. A filter by component sits above the grid. Refreshed by push on the PR and
+ * change, progress of the running build, and a « Merge » button on a PR ready to merge (see {@link MergeRequests}). A filter by component sits above the grid. Refreshed by push on the PR and
  * Sonar changes of the org; the progress moves in place with the runners.
  */
 @Dependent
@@ -43,6 +47,7 @@ public class PullsPanel extends Div {
     private final Messages messages = Texts.current();
 
     private final LiveState live;
+    private final MergeRequests merges;
     private final ChangeBus bus;
     private final Clock clock;
     private final Grid<PullRow> grid = new Grid<>();
@@ -55,6 +60,8 @@ public class PullsPanel extends Div {
     private boolean settingFilter;
     /** The PRs on screen, in their order: the grid reloads only when they change. */
     private List<PullView> shown;
+    /** What the « Merge » cell of each of them shows: a change reloads the grid too. */
+    private List<MergeCell> shownMerges;
     private ProjectsProgress progress = ProjectsProgress.NONE;
     /** The cells that move in place: the state dots, the last changes and the progress of the rows on screen. */
     private final Map<PullKey, Dot> dots = new HashMap<>();
@@ -63,9 +70,10 @@ public class PullsPanel extends Div {
     private String org;
 
     @Inject
-    public PullsPanel(LiveState live, ChangeBus bus, JobExecutionRepository jobs, RunnerRowRepository runners,
-            Clock clock) {
+    public PullsPanel(LiveState live, MergeRequests merges, ChangeBus bus, JobExecutionRepository jobs,
+            RunnerRowRepository runners, Clock clock) {
         this.live = live;
+        this.merges = merges;
         this.bus = bus;
         this.clock = clock;
         this.drawers = new Drawers(live, bus, jobs, runners, clock);
@@ -93,6 +101,8 @@ public class PullsPanel extends Div {
                 .setWidth("8.5rem").setFlexGrow(0));
         wideOnly.add(grid.addComponentColumn(this::build).setHeader(messages.text("pulls.column.build"))
                 .setWidth("14.5rem").setFlexGrow(0));
+        wideOnly.add(grid.addComponentColumn(this::mergeCell).setHeader(messages.text("pulls.column.merge"))
+                .setAutoWidth(true).setFlexGrow(0));
         componentFilter.setLabel(messages.text("pulls.filter.component"));
         componentFilter.setPlaceholder(messages.text("pulls.filter.all"));
         componentFilter.setClearButtonVisible(true);
@@ -131,7 +141,8 @@ public class PullsPanel extends Div {
         List<PullRow> all = PullsModel.rows(snapshot, now, messages);
         List<PullRow> rows = PullsModel.of(all, updateComponents(PullsModel.components(all)));
         List<PullView> next = rows.stream().map(PullRow::pull).toList();
-        if (next.equals(shown)) {
+        List<MergeCell> nextMerges = next.stream().map(this::mergeState).toList();
+        if (next.equals(shown) && nextMerges.equals(shownMerges)) {
             rows.forEach(r -> {
                 Span when = updated.get(PullKey.of(r.pull()));
                 if (when != null) {
@@ -141,6 +152,7 @@ public class PullsPanel extends Div {
             showProgress();
         } else {
             shown = next;
+            shownMerges = nextMerges;
             // the grid renders its rows anew, with the progress just computed
             dots.clear();
             updated.clear();
@@ -239,6 +251,59 @@ public class PullsPanel extends Div {
         builds.put(PullKey.of(pr), build);
         show(build, progress.pull(pr.repo(), pr.number()));
         return build;
+    }
+
+    /** What the « Merge » cell of a PR shows. */
+    private enum MergeCell {
+        NONE, BUTTON, ASKED
+    }
+
+    private MergeCell mergeState(PullView pr) {
+        if (merges.asked(org, pr)) {
+            return MergeCell.ASKED;
+        }
+        return merges.ready(org, pr) ? MergeCell.BUTTON : MergeCell.NONE;
+    }
+
+    /** The « Merge » button of a PR ready to merge; « /merge sent » once it was; nothing otherwise. */
+    private Div mergeCell(PullRow row) {
+        PullView pr = row.pull();
+        Div cell = new Div();
+        switch (mergeState(pr)) {
+            case ASKED -> cell.add(Parts.muted(messages.text("pulls.merge.asked")));
+            case BUTTON -> {
+                Button merge = new Button(messages.text("pulls.merge"), e -> confirmMerge(pr, cell));
+                merge.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_SUCCESS);
+                merge.getElement().setAttribute("title", messages.text("pulls.merge.hint"));
+                cell.add(merge);
+            }
+            case NONE -> { }
+        }
+        return cell;
+    }
+
+    /** Asks first: the merge-bot merges for real, as the signed-in user. */
+    private void confirmMerge(PullView pr, Div cell) {
+        String which = org + "/" + pr.repo() + "#" + pr.number();
+        Dialog dialog = new Dialog();
+        dialog.setHeaderTitle(messages.text("pulls.merge.title", which));
+        Span text = new Span(messages.text("pulls.merge.confirm", which, pr.title()));
+        text.getStyle().set("display", "block").set("max-width", "28rem");
+        dialog.add(text);
+        Button post = new Button(messages.text("pulls.merge.ok"), e -> {
+            dialog.close();
+            merge(pr, cell);
+        });
+        post.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS);
+        dialog.getFooter().add(new Button(messages.text("pulls.merge.cancel"), e -> dialog.close()), post);
+        dialog.open();
+    }
+
+    /** Posts /merge as the signed-in user and says in the cell what became of it. */
+    void merge(PullView pr, Div cell) {
+        MergeRequests.Outcome outcome = merges.ask(SessionTokens.current(), org, pr);
+        cell.removeAll();
+        cell.add(Parts.muted(messages.text("pulls.merge.outcome." + outcome.name())));
     }
 
     private record Dot(Span dot, CiState state) {

@@ -32,6 +32,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -314,6 +315,33 @@ class PullsLoopIntegrationTest {
 
     static final String MAP = """
             {"components": [{"tag": "VAUBAN", "path": "core/vauban"}, {"tag": "FOY", "path": "web/foy"}]}""";
+
+    /** A repository whose main branch has .forgejo/workflows/merge-bot.yml answers /merge; the others do not. */
+    @Test
+    void theMergeBotIsFoundByItsWorkflow() {
+        forge.repos.get(ORG).add(repo(2, "cassini", false));
+        forge.statuses.put("Vidocq/cassini@main", status(CiState.SUCCESS));
+        forge.commits.put("Vidocq/cassini", List.of(commit("cafe", "feat: x")));
+        forge.files.put("Vidocq/vauban@main:.forgejo/workflows/merge-bot.yml", "on: issue_comment");
+
+        loop().tick(ORG);
+
+        assertTrue(live.hasMergeBot(ORG, "vauban"));
+        assertFalse(live.hasMergeBot(ORG, "cassini"));
+    }
+
+    /** The workflow is read again only when the main branch gets a new commit. */
+    @Test
+    void theMergeBotIsReadOncePerMainCommit() {
+        PullsLoop loop = loop();
+        loop.tick(ORG);
+        loop.tick(ORG);
+        assertEquals(1, forge.calls.getOrDefault("readWorkflow", 0));
+
+        forge.commits.put("Vidocq/vauban", List.of(commit("beef", "feat: next")));
+        loop.tick(ORG);
+        assertEquals(2, forge.calls.getOrDefault("readWorkflow", 0));
+    }
 
     /** A repository with a components.json at the root of its main branch: a monorepo. */
     private void monorepo() {

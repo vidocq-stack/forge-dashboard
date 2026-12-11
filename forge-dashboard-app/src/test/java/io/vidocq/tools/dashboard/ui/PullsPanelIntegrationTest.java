@@ -42,6 +42,7 @@ class PullsPanelIntegrationTest {
     private static final int PULL = 2;
     private static final int UPDATED = 5;
     private static final int BUILD = 6;
+    private static final int MERGE = 7;
 
     /** On a phone: the state, the project and the PR; the author, gate, last change and build come back wider. */
     @Test
@@ -52,7 +53,39 @@ class PullsPanelIntegrationTest {
         assertEquals(List.of("CI", "Repo", "PR"), visibleHeaders(panel));
 
         panel.narrow(false);
-        assertEquals(List.of("CI", "Repo", "PR", "Auteur", "Gate", "Mise à jour", "Build"), visibleHeaders(panel));
+        assertEquals(List.of("CI", "Repo", "PR", "Auteur", "Gate", "Mise à jour", "Build", "Merge"),
+                visibleHeaders(panel));
+    }
+
+    /**
+     * A PR ready to merge in a repository with a merge-bot (CI green, gate passed, not a draft) has a « Merge »
+     * button; the others have none. Confirmed without a token in the session, it asks to sign in again and posts
+     * nothing.
+     */
+    @Test
+    void aReadyPullOffersMerge() {
+        String org = "PullsMerge";
+        InProcessApp.bean(LiveState.class).mergeBot(org, "vauban", true);
+        PullView ready = new PullView("vauban", 7, "feat: proxies", "yblazart", "sha7", CiState.SUCCESS, List.of(),
+                GateStatus.OK, "u", Instant.parse("2026-11-16T10:00:00Z"));
+        PullView running = new PullView("vauban", 8, "feat: more", "yblazart", "sha8", CiState.PENDING, List.of(),
+                GateStatus.OK, "u", Instant.parse("2026-11-16T09:00:00Z"));
+        pullsIn(org, repo("vauban", ready, running));
+        PullsPanel panel = panel(org);
+        List<PullRow> rows = grid(panel).getGenericDataView().getItems().toList();
+        PullRow readyRow = rows.stream().filter(r -> r.pull().number() == 7).findFirst().orElseThrow();
+        PullRow runningRow = rows.stream().filter(r -> r.pull().number() == 8).findFirst().orElseThrow();
+
+        Component readyCell = TestUi.get(Locale.FRENCH, () -> column(panel, MERGE).createComponent(readyRow));
+        Component runningCell = TestUi.get(Locale.FRENCH, () -> column(panel, MERGE).createComponent(runningRow));
+
+        assertTrue(descendants(readyCell).anyMatch(c -> c instanceof Button b && b.getText().equals("Merge")),
+                "a button for the ready PR");
+        assertTrue(descendants(runningCell).noneMatch(Button.class::isInstance), "none while CI runs");
+
+        TestUi.run(Locale.FRENCH, () -> panel.merge(ready, (com.vaadin.flow.component.html.Div) readyCell));
+        assertTrue(shows(readyCell,
+                "Reconnexion nécessaire : cette session n'a pas de jeton CodeFloe pour poster /merge."), "sign in again");
     }
 
     @Test
@@ -254,7 +287,7 @@ class PullsPanelIntegrationTest {
         TestClock clock = new TestClock(Instant.parse("2026-11-16T10:03:00Z"));
         vaubanWith(org, "feat: proxies");
         PullsPanel panel = TestUi.get(Locale.FRENCH, () -> new PullsPanel(InProcessApp.bean(LiveState.class),
-                InProcessApp.bean(ChangeBus.class), InProcessApp.bean(JobExecutionRepository.class),
+                InProcessApp.bean(io.vidocq.tools.dashboard.live.MergeRequests.class), InProcessApp.bean(ChangeBus.class), InProcessApp.bean(JobExecutionRepository.class),
                 InProcessApp.bean(RunnerRowRepository.class), clock).forOrg(org));
         var items = grid(panel).getDataProvider();
         Component age = TestUi.get(Locale.FRENCH, () -> column(panel, UPDATED).createComponent(firstRow(panel)));

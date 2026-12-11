@@ -25,7 +25,9 @@ public final class HttpTokenEndpoint implements TokenEndpoint {
 
     /** The fields of the token response the dashboard reads. */
     public record RawTokens(@JsonbProperty("id_token") String idToken,
-                            @JsonbProperty("access_token") String accessToken) {
+                            @JsonbProperty("access_token") String accessToken,
+                            @JsonbProperty("refresh_token") String refreshToken,
+                            @JsonbProperty("expires_in") Long expiresIn) {
     }
 
     private final OidcSettings settings;
@@ -45,6 +47,29 @@ public final class HttpTokenEndpoint implements TokenEndpoint {
         form.put("client_id", settings.clientId());
         form.put("client_secret", settings.clientSecret());
         form.put("code_verifier", codeVerifier);
+        RawTokens raw = post(form, "code exchange");
+        if (raw.idToken() == null) {
+            throw new IllegalStateException("CodeFloe returned no id_token (is the openid scope granted?)");
+        }
+        return response(raw);
+    }
+
+    @Override
+    public TokenResponse refresh(String refreshToken) {
+        Map<String, String> form = new LinkedHashMap<>();
+        form.put("grant_type", "refresh_token");
+        form.put("refresh_token", refreshToken);
+        form.put("client_id", settings.clientId());
+        form.put("client_secret", settings.clientSecret());
+        return response(post(form, "token refresh"));
+    }
+
+    private static TokenResponse response(RawTokens raw) {
+        return new TokenResponse(raw.idToken(), raw.accessToken(), raw.refreshToken(),
+                raw.expiresIn() == null ? null : Duration.ofSeconds(raw.expiresIn()));
+    }
+
+    private RawTokens post(Map<String, String> form, String what) {
         HttpRequest request = HttpRequest.newBuilder(settings.endpoint("/login/oauth/access_token"))
                 .timeout(TIMEOUT)
                 .header("Content-Type", "application/x-www-form-urlencoded")
@@ -58,15 +83,15 @@ public final class HttpTokenEndpoint implements TokenEndpoint {
             throw new UncheckedIOException("CodeFloe token endpoint unreachable", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted during the code exchange", e);
+            throw new IllegalStateException("Interrupted during the " + what, e);
         }
         if (response.statusCode() != 200) {
             throw new IllegalStateException("CodeFloe token endpoint answered " + response.statusCode());
         }
         RawTokens raw = JSONB.fromJson(response.body(), RawTokens.class);
-        if (raw == null || raw.idToken() == null) {
-            throw new IllegalStateException("CodeFloe returned no id_token (is the openid scope granted?)");
+        if (raw == null) {
+            throw new IllegalStateException("CodeFloe answered no tokens to the " + what);
         }
-        return new TokenResponse(raw.idToken(), raw.accessToken());
+        return raw;
     }
 }

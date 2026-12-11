@@ -52,6 +52,8 @@ public class PullsLoop {
 
     /** The file at the root of a monorepo that maps its components to their folders. */
     static final String COMPONENTS = "components.json";
+    /** The workflow of a repository whose merge-bot answers {@code /merge} (Vidocq/ci, merge-bot-reusable.yml). */
+    static final String MERGE_BOT = "merge-bot.yml";
 
     private final ForgeApi forge;
     private final RepoRowRepository repos;
@@ -65,6 +67,8 @@ public class PullsLoop {
     private final Map<String, KnownMap> maps = new ConcurrentHashMap<>();
     /** "org/repo#n" → the changed files of the pull request, read for the head it carries. */
     private final Map<String, KnownFiles> files = new ConcurrentHashMap<>();
+    /** "org/repo" → the main branch commit for which its merge-bot workflow was looked for. */
+    private final Map<String, String> mergeBotRead = new ConcurrentHashMap<>();
     /** "org/repo" → the last build of main, read for the main branch commit it carries. */
     private final Map<String, KnownBuild> builds = new ConcurrentHashMap<>();
 
@@ -170,6 +174,7 @@ public class PullsLoop {
         CombinedStatus main = forge.getCombinedStatus(org, name, row.getDefaultBranch());
         Optional<RawCommit> last = forge.latestCommit(org, name, row.getDefaultBranch());
         ComponentMap map = componentMap(org, row, last.map(RawCommit::sha).orElse(null));
+        mergeBot(org, row, last.map(RawCommit::sha).orElse(null));
         List<PullView> pulls = new ArrayList<>();
         Set<String> open = new HashSet<>();
         for (ForgePull p : openPulls(org, name)) {
@@ -237,6 +242,26 @@ public class PullsLoop {
             return map;
         } catch (ForgeUnavailableException | ForgeNotFoundException unreadable) {
             return known == null ? ComponentMap.EMPTY : known.map();
+        }
+    }
+
+    /**
+     * Whether the main branch has the merge-bot workflow, looked for again when the branch gets a new commit.
+     * Unreadable now (CodeFloe down): what was known stays, looked for again on the next pass.
+     */
+    private void mergeBot(String org, RepoRow row, String mainSha) {
+        String key = org + "/" + row.getName();
+        if (mainSha != null && mainSha.equals(mergeBotRead.get(key))) {
+            return;
+        }
+        try {
+            live.mergeBot(org, row.getName(),
+                    forge.readWorkflow(org, row.getName(), row.getDefaultBranch(), MERGE_BOT).isPresent());
+            if (mainSha != null) {
+                mergeBotRead.put(key, mainSha);
+            }
+        } catch (ForgeUnavailableException | ForgeNotFoundException unreadable) {
+            // kept as it was: read again on the next pass
         }
     }
 

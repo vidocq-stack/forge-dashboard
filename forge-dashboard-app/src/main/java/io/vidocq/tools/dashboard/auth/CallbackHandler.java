@@ -2,6 +2,7 @@ package io.vidocq.tools.dashboard.auth;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +67,8 @@ public final class CallbackHandler {
         boolean admin = !Collections.disjoint(id.groups(), settings.adminGroups());
         String name = id.name() == null || id.name().isBlank() ? id.login() : id.name();
         var user = new DashboardUser(id.login(), name, id.picture(), id.groups(), admin);
-        return new CallbackResult.Success(user, safeReturnTo(saved.returnTo()));
+        return new CallbackResult.Success(user, safeReturnTo(saved.returnTo()),
+                UserToken.of(response, Instant.now()));
     }
 
     /** A path of this site only: {@code /…}, never {@code //host} or {@code /\host}, nor a control character. */

@@ -43,6 +43,9 @@ public interface ForgeApi {
     /** A file at the root of the repository on {@code ref}, as text; empty when it does not exist. */
     Optional<String> readFile(String owner, String repo, String ref, String file);
 
+    /** A workflow of the repository ({@code .forgejo/workflows/<file>}) on {@code ref}; empty when it does not exist. */
+    Optional<String> readWorkflow(String owner, String repo, String ref, String file);
+
     CombinedStatus getCombinedStatus(String owner, String repo, String ref);
 
     /** One page (50 commits, with stats) of the branch's commits since {@code since}; empty past the last page. */

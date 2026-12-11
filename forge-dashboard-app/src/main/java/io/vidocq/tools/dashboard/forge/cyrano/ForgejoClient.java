@@ -54,6 +54,13 @@ public interface ForgejoClient {
     Response pullFiles(@PathParam("owner") String owner, @PathParam("repo") String repo,
                        @PathParam("number") int number, @QueryParam("page") int page, @QueryParam("limit") int limit);
 
+    /** A workflow of the repository, raw ({@code merge-bot.yml}): the folder is in the path, not in the parameter. */
+    @GET
+    @Path("/repos/{owner}/{repo}/raw/.forgejo/workflows/{file}")
+    @Produces({MediaType.APPLICATION_JSON, MediaType.TEXT_PLAIN, MediaType.APPLICATION_OCTET_STREAM})
+    Response rawWorkflow(@PathParam("owner") String owner, @PathParam("repo") String repo,
+                         @PathParam("file") String file, @QueryParam("ref") String ref);
+
     /** A file of the repository at the root, raw ({@code components.json}). */
     @GET
     @Path("/repos/{owner}/{repo}/raw/{file}")

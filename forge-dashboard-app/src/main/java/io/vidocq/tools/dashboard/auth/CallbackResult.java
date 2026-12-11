@@ -5,8 +5,15 @@ import java.util.List;
 /** What the callback does with the browser. */
 public sealed interface CallbackResult {
 
-    /** Logged in: the session gets the user, the browser goes back where it started. */
-    record Success(DashboardUser user, String returnTo) implements CallbackResult {
+    /**
+     * Logged in: the session gets the user and their CodeFloe token (null when CodeFloe gave none), the browser goes
+     * back where it started.
+     */
+    record Success(DashboardUser user, String returnTo, UserToken token) implements CallbackResult {
+
+        public Success(DashboardUser user, String returnTo) {
+            this(user, returnTo, null);
+        }
     }
 
     /** A clear 403 page; the reason is a text key and its arguments, shown in the browser's language. */

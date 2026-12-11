@@ -135,7 +135,8 @@ class MainViewIntegrationTest {
             assertEquals(List.of("CI", "Repo", "PR"), visibleHeaders(view));
 
             view.narrow(false);
-            assertEquals(List.of("CI", "Repo", "PR", "Auteur", "Gate", "Mise à jour", "Build"), visibleHeaders(view));
+            assertEquals(List.of("CI", "Repo", "PR", "Auteur", "Gate", "Mise à jour", "Build", "Merge"),
+                    visibleHeaders(view));
         });
     }
 

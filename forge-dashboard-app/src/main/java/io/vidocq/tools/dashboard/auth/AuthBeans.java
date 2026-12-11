@@ -9,6 +9,7 @@ import jakarta.inject.Singleton;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.net.URI;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -60,6 +61,14 @@ public class AuthBeans {
     CallbackHandler callbackHandler() {
         OidcSettings s = settings();
         return new CallbackHandler(s, new HttpTokenEndpoint(s), new CervantesIdTokenVerifier(validator.get()));
+    }
+
+    /** The writes a user makes on CodeFloe, with their own token: the /merge of the « Merge » button. */
+    @Produces
+    @Singleton
+    ForgeAsUser forgeAsUser(Clock clock) {
+        OidcSettings s = settings();
+        return new ForgeAsUser(new HttpTokenEndpoint(s), new HttpCommentApi(s), clock);
     }
 
     static Set<String> csv(String value) {
