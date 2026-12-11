@@ -17,6 +17,11 @@
     <properties>
         <!-- The runtime's own main boots this module: no main class. -->
         <vidocq.mainModule>io.vidocq.tools.dashboard</vidocq.mainModule>
+        <!-- Shown at the foot of the site (build-info.properties): the CI passes the commit, a local build is dev.
+             maven.build.timestamp is UTC; resource filtering reaches it only through a property of its own. -->
+        <build.revision>dev</build.revision>
+        <maven.build.timestamp.format>yyyy-MM-dd'T'HH:mm:ss'Z'</maven.build.timestamp.format>
+        <build.time>${maven.build.timestamp}</build.time>
         <!-- Vaadin production mode with the precompiled frontend of vaadin-prod-bundle: no Node needed. -->
         <vidocq.dev.jvmArgs>-Dvaadin.productionMode=true</vidocq.dev.jvmArgs>
         <vidocq.run.jvmArgs>-Dvaadin.productionMode=true</vidocq.run.jvmArgs>
@@ -123,6 +128,16 @@
     </dependencies>
 
     <build>
+        <!-- build-info.properties alone is filtered: the version, commit and time shown at the foot of the site. -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>src/main/resources-filtered</directory>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>com.vaadin</groupId>

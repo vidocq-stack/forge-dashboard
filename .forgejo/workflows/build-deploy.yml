@@ -65,6 +65,8 @@ jobs:
           # log output matching '.*Started.*'"), and the PostgreSQL dev service fails with it. The
           # daemon is thrown away with the job, so nothing is left to reap.
           TESTCONTAINERS_RYUK_DISABLED: 'true'
+          # The commit shown at the foot of the site, with the version and the build time.
+          REVISION: ${{ github.sha }}
         run: |
           set -eu
           # Vidocq SNAPSHOTs are read anonymously from the snapshot repository declared in
@@ -72,7 +74,7 @@ jobs:
           # The tests gate the image: nothing is pushed or deployed unless they pass. Every
           # test run starts a PostgreSQL dev service on the DinD daemon (DOCKER_HOST above).
           # Writes forge-dashboard-app/target/forge-dashboard-app-<version>/, the image's content.
-          ./mvnw -ntp -B -U verify
+          ./mvnw -ntp -B -U verify -Dbuild.revision="${REVISION}"
 
       - name: Login to container registry
         env:

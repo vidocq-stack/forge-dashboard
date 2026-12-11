@@ -28,6 +28,7 @@ import io.vidocq.tools.dashboard.collect.CollectorScheduler;
 import io.vidocq.tools.dashboard.collect.OrgAdmin;
 import io.vidocq.tools.dashboard.collect.OrgRegistry;
 import io.vidocq.tools.dashboard.collect.Rescan;
+import io.vidocq.tools.dashboard.domain.BuildInfo;
 import io.vidocq.tools.dashboard.i18n.Messages;
 import io.vidocq.tools.dashboard.live.ChangeBus;
 import io.vidocq.tools.dashboard.live.ChangeEvent;
@@ -147,7 +148,7 @@ public class MainView extends VerticalLayout {
 
         content.setSizeFull();
         content.getStyle().set("box-sizing", "border-box");
-        add(header, content);
+        add(header, content, buildFooter());
         setFlexGrow(1, content);
 
         narrow = ui != null && Screen.narrow(windowWidth(ui));
@@ -166,6 +167,16 @@ public class MainView extends VerticalLayout {
                 resize = null;
             }
         });
+    }
+
+    /** The build the site runs, small at the foot of the page; the whole commit in the tooltip. */
+    private static Span buildFooter() {
+        BuildInfo build = BuildInfo.current();
+        Span footer = Parts.muted(build.label());
+        footer.getElement().setAttribute("title", build.revision());
+        footer.getStyle().set("font-size", "var(--lumo-font-size-xs)").set("padding", "0 var(--lumo-space-m)")
+                .set("align-self", "flex-end");
+        return footer;
     }
 
     /** The browser's {@code window.innerWidth}, sent when the page starts; -1 if unknown. */

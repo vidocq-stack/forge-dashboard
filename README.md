@@ -29,6 +29,10 @@ ajoute depuis l'interface). Un onglet par org, cinq vues :
 
 La vue choisie, la période, la dernière org et la langue sont mémorisées par utilisateur.
 
+En pied de page, le build en ligne : version Maven, commit (sept caractères, le SHA entier en info-bulle) et heure
+du build en UTC, par exemple `0.2.0-SNAPSHOT · 9168b59 · 2026-12-11 14:32 UTC`. La CI passe le commit
+(`-Dbuild.revision`) ; un build local affiche `dev`.
+
 Pour les vues Projets et PR, le bouton « Rescanner » de l'en-tête relit tout de suite les PR et les branches `main`
 de l'org affichée, sans attendre le prochain passage (jusqu'à 90 s). Tout utilisateur connecté peut s'en servir ; le
 bouton reste grisé 30 s après un clic, et la collecte n'accepte qu'un rescan par org toutes les 30 s, aucun pendant

@@ -102,6 +102,16 @@ class MainViewIntegrationTest {
         });
     }
 
+    /** The build the site runs, at the foot of every view. */
+    @Test
+    void theFooterShowsTheBuild() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+            String label = io.vidocq.tools.dashboard.domain.BuildInfo.current().label();
+            assertTrue(descendants(view).anyMatch(c -> c instanceof Span s && s.getText().equals(label)), label);
+        });
+    }
+
     /** The stats tab comes last, and shows the stats of the org. */
     @Test
     void theStatsTabComesLast() {
