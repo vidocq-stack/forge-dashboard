@@ -93,12 +93,24 @@ class MainViewIntegrationTest {
         TestUi.run(Locale.FRENCH, () -> {
             MainView view = mainView();
             Component toggle = toggleRow(button(view, "Projets"));
-            assertEquals(List.of("Projets", "PR", "CI", "Commiters"),
+            assertEquals(List.of("Projets", "PR", "CI", "Commiters", "Stats"),
                     toggle.getChildren().map(b -> ((Button) b).getText()).toList());
 
             button(view, "PR").click();
 
             assertTrue(descendants(view).anyMatch(PullsPanel.class::isInstance), "the PR tab is shown");
+        });
+    }
+
+    /** The stats tab comes last, and shows the stats of the org. */
+    @Test
+    void theStatsTabComesLast() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+
+            button(view, "Stats").click();
+
+            assertTrue(descendants(view).anyMatch(StatsPanel.class::isInstance), "the stats tab is shown");
         });
     }
 

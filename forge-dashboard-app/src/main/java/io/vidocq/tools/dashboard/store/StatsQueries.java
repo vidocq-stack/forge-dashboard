@@ -79,6 +79,27 @@ public class StatsQueries {
              ORDER BY author_login""";
 
     /**
+     * The finished jobs of an org since a moment, per runner name (or id, once the runner is gone), and per job name
+     * when {@code %1$s} names it. Skipped jobs never ran; the durations take the successes and failures only.
+     */
+    private static final String RUNNER_STATS = """
+            SELECT coalesce(r.name, '#' || j.runner_id) AS runner, %1$s AS job, count(*),
+                   count(*) FILTER (WHERE j.status = 'failure'),
+                   count(*) FILTER (WHERE j.status = 'cancelled'),
+                   min(j.ms) FILTER (WHERE j.timed),
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY j.ms) FILTER (WHERE j.timed),
+                   avg(j.ms) FILTER (WHERE j.timed),
+                   percentile_cont(0.9) WITHIN GROUP (ORDER BY j.ms) FILTER (WHERE j.timed),
+                   max(j.ms) FILTER (WHERE j.timed)
+              FROM (SELECT runner_id, job_name, status, status IN ('success', 'failure') AS timed,
+                           extract(epoch FROM stopped_at - started_at) * 1000 AS ms
+                      FROM job_execution
+                     WHERE org = ? AND stopped_at >= ? AND runner_id IS NOT NULL AND status <> 'skipped') j
+              LEFT JOIN runner r ON r.id = j.runner_id
+             GROUP BY 1, 2
+             ORDER BY 2 NULLS FIRST, 1""";
+
+    /**
      * The {@code @Default} pool is a bean of the pool extension, which the build-time validation of Vauban does not
      * see: it is reached through {@code Instance}, as in {@code vidocq-runtime-mansart-h2-example}.
      */
@@ -139,6 +160,16 @@ public class StatsQueries {
     }
 
     /**
+     * The finished jobs of {@code org} stopped since {@code from}, per runner, and per job name too when
+     * {@code perJob}; sorted by job name, then runner.
+     */
+    public List<RunnerStat> runnerStats(String org, Instant from, boolean perJob) {
+        return query(RUNNER_STATS.formatted(perJob ? "j.job_name" : "NULL::text"), List.of(org, at(from)),
+                rs -> new RunnerStat(rs.getString(1), rs.getString(2), rs.getLong(3), rs.getLong(4), rs.getLong(5),
+                        millis(rs, 6), millis(rs, 7), millis(rs, 8), millis(rs, 9), millis(rs, 10)));
+    }
+
+    /**
      * Deletes the jobs finished and the runner status changes before {@code jobsBefore}, and the queue samples before
      * {@code queueBefore}. Each delete commits on its own: a purge cut short is finished by the next one.
      *
@@ -188,6 +219,12 @@ public class StatsQueries {
     /** The PostgreSQL driver binds timestamptz from an OffsetDateTime, not from an Instant. */
     private static OffsetDateTime at(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
+    }
+
+    /** A number of milliseconds, rounded, as a duration; null stays null. */
+    private static Duration millis(ResultSet rs, int column) throws SQLException {
+        double value = rs.getDouble(column);
+        return rs.wasNull() ? null : Duration.ofMillis(Math.round(value));
     }
 
     private static Instant instant(ResultSet rs, int column) throws SQLException {

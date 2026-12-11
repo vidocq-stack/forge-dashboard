@@ -1,7 +1,7 @@
 # forge-dashboard
 
 Tableau de bord des orgs CodeFloe de l'écosystème Vidocq (`Vidocq`, `VidocqTools`, et d'autres qu'on
-ajoute depuis l'interface). Un onglet par org, quatre vues :
+ajoute depuis l'interface). Un onglet par org, cinq vues :
 
 - **Projets** : état du `main`, lignes de code, tests, couverture, quality gate Sonar, PR ouvertes
   vertes/rouges/en cours, et à part les brouillons (titre qui commence par `WIP` ou `[WIP]`), en gris : un brouillon rouge
@@ -23,6 +23,9 @@ ajoute depuis l'interface). Un onglet par org, quatre vues :
 - **Commiters** : commits, lignes et PR par personne, avec la part faite avec un agent (trailers
   `Co-Authored-By`) et l'automatisation à part. Un commit importé d'un autre dépôt (même auteur, même date et même
   message, SHA réécrit par l'import) ne compte qu'une fois.
+- **Stats** : sur 7, 30 ou 90 jours (la période des commiters), par runner puis par job et runner, le nombre de
+  jobs terminés, leurs échecs et annulations, et leurs durées (min, médiane, moyenne, p90, max). Les durées ne
+  prennent que les succès et les échecs ; un job sauté ne compte pas.
 
 La vue choisie, la période, la dernière org et la langue sont mémorisées par utilisateur.
 

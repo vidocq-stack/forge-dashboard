@@ -31,6 +31,7 @@ class StoreIntegrationTest {
     private static PrStatRepository pulls;
     private static RunnerStatusChangeRepository changes;
     private static StatsQueries stats;
+    private static RunnerRowRepository runners;
 
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
@@ -43,12 +44,13 @@ class StoreIntegrationTest {
         pulls = InProcessApp.bean(PrStatRepository.class);
         changes = InProcessApp.bean(RunnerStatusChangeRepository.class);
         stats = InProcessApp.bean(StatsQueries.class);
+        runners = InProcessApp.bean(RunnerRowRepository.class);
     }
 
     @BeforeEach
     void emptyTables() {
         InProcessApp.truncate("tracked_org", "job_execution", "commit_stat", "queue_sample", "pr_stat",
-                "runner_status_change");
+                "runner_status_change", "runner");
     }
 
     @Test
@@ -166,6 +168,76 @@ class StoreIntegrationTest {
         j.setJobName(jobName);
         j.setStatus(status);
         return j;
+    }
+
+    /**
+     * Per runner, over a period: every finished job counts, skipped ones aside; the durations come from the successes
+     * and failures only (a cancelled or unknown job stopped at a random point). A runner the table no longer knows
+     * keeps its id.
+     */
+    @Test
+    void runnerStatsCountJobsAndSpreadTheirDurations() {
+        runners.save(runner(7, "Montreuil01"));
+        long task = 700;
+        for (int seconds : new int[] {60, 120, 180, 240, 300}) {
+            jobs.save(ran(task++, "Vidocq", "build", "success", seconds, 60));
+        }
+        jobs.save(ran(task++, "Vidocq", "build", "failure", 600, 60));
+        jobs.save(ran(task++, "Vidocq", "build", "cancelled", 5_000, 60));
+        jobs.save(ran(task++, "Vidocq", "build", "unknown", 1, 60));
+        jobs.save(ran(task++, "Vidocq", "build", "skipped", 0, 60));
+        // still running, before the period, in another org, without a runner: not counted
+        jobs.save(job(task++, "Vidocq", now.minus(Duration.ofMinutes(5)), null));
+        jobs.save(ran(task++, "Vidocq", "build", "success", 9_000, 8L * 24 * 60));
+        jobs.save(ran(task++, "VidocqTools", "build", "success", 9_000, 60));
+        JobExecution unresolved = ran(task++, "Vidocq", "build", "success", 9_000, 60);
+        unresolved.setRunnerId(null);
+        jobs.save(unresolved);
+        JobExecution gone = ran(task++, "Vidocq", "lint", "success", 30, 60);
+        gone.setRunnerId(42L);
+        jobs.save(gone);
+
+        List<RunnerStat> perRunner = stats.runnerStats("Vidocq", now.minus(Duration.ofDays(7)), false);
+
+        assertEquals(List.of(
+                new RunnerStat("#42", null, 1, 0, 0, Duration.ofSeconds(30), Duration.ofSeconds(30),
+                        Duration.ofSeconds(30), Duration.ofSeconds(30), Duration.ofSeconds(30)),
+                new RunnerStat("Montreuil01", null, 8, 1, 1, Duration.ofSeconds(60), Duration.ofSeconds(210),
+                        Duration.ofSeconds(250), Duration.ofSeconds(450), Duration.ofSeconds(600))),
+                perRunner);
+    }
+
+    /** Per job name and runner, the same figures; sorted by job, then runner. */
+    @Test
+    void runnerStatsPerJob() {
+        runners.save(runner(7, "Montreuil01"));
+        runners.save(runner(8, "Lima"));
+        jobs.save(ran(800, "Vidocq", "build", "success", 100, 60));
+        JobExecution onLima = ran(801, "Vidocq", "build", "success", 300, 60);
+        onLima.setRunnerId(8L);
+        jobs.save(onLima);
+        jobs.save(ran(802, "Vidocq", "sonar", "failure", 50, 60));
+
+        List<RunnerStat> perJob = stats.runnerStats("Vidocq", now.minus(Duration.ofDays(7)), true);
+
+        assertEquals(List.of(
+                new RunnerStat("Lima", "build", 1, 0, 0, Duration.ofSeconds(300), Duration.ofSeconds(300),
+                        Duration.ofSeconds(300), Duration.ofSeconds(300), Duration.ofSeconds(300)),
+                new RunnerStat("Montreuil01", "build", 1, 0, 0, Duration.ofSeconds(100), Duration.ofSeconds(100),
+                        Duration.ofSeconds(100), Duration.ofSeconds(100), Duration.ofSeconds(100)),
+                new RunnerStat("Montreuil01", "sonar", 1, 1, 0, Duration.ofSeconds(50), Duration.ofSeconds(50),
+                        Duration.ofSeconds(50), Duration.ofSeconds(50), Duration.ofSeconds(50))),
+                perJob);
+    }
+
+    private static RunnerRow runner(long id, String name) {
+        var r = new RunnerRow();
+        r.setId(id);
+        r.setOrg("Vidocq");
+        r.setUuid("uuid-" + id);
+        r.setName(name);
+        r.setLastStatus("idle");
+        return r;
     }
 
     @Test

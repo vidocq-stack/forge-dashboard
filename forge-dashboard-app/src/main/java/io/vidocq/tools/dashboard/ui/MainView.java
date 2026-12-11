@@ -47,7 +47,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The dashboard: one tab per tracked org, the toggle {@code Projects | CI | Committers} in the middle of the header,
+ * The dashboard: one tab per tracked org, the toggle {@code Projects | PR | CI | Committers | Stats} in the middle of the header,
  * the freshness badge and the user menu on the right, and the panel of the current view for the current org below.
  * The view, the period, the org tab and the language come back from the user's preferences; each change is saved. The
  * language is the browser's (Vaadin picks it among the dashboard's) unless the user chose one in the avatar menu. On a
@@ -69,6 +69,7 @@ public class MainView extends VerticalLayout {
     private final Instance<PullsPanel> pulls;
     private final Instance<CiPanel> ci;
     private final Instance<CommittersPanel> committers;
+    private final Instance<StatsPanel> statistics;
     private final Optional<DashboardUser> user;
     private final Messages messages;
     private final Tabs orgTabs = new Tabs();
@@ -91,7 +92,7 @@ public class MainView extends VerticalLayout {
     @Inject
     public MainView(ChangeBus bus, UserPrefs prefs, OrgRegistry orgs, CollectorScheduler collector, Clock clock,
             Instance<ProjectsPanel> projects, Instance<PullsPanel> pulls, Instance<CiPanel> ci,
-            Instance<CommittersPanel> committers, OrgAdmin admin) {
+            Instance<CommittersPanel> committers, Instance<StatsPanel> statistics, OrgAdmin admin) {
         this.prefs = prefs;
         this.orgs = orgs;
         this.admin = admin;
@@ -99,6 +100,7 @@ public class MainView extends VerticalLayout {
         this.pulls = pulls;
         this.ci = ci;
         this.committers = committers;
+        this.statistics = statistics;
         this.collector = collector;
         this.user = CurrentUser.get();
         this.current = user.map(u -> prefs.load(u.login())).orElseGet(() -> UserPreferences.defaults("?"));
@@ -360,6 +362,7 @@ public class MainView extends VerticalLayout {
             case CI -> ci.get().forOrg(org);
             case COMMITTERS -> committers.get().narrow(narrow).forOrg(org, current.periodDays(),
                     days -> save(current.withPeriodDays(days)));
+            case STATS -> statistics.get().forOrg(org, current.periodDays(), days -> save(current.withPeriodDays(days)));
         };
         content.add(shown);
     }
