@@ -6,6 +6,8 @@ import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Span;
 import io.vidocq.tools.dashboard.store.JobExecution;
 import io.vidocq.tools.dashboard.store.JobExecutionRepository;
+import io.vidocq.tools.dashboard.store.PrStat;
+import io.vidocq.tools.dashboard.store.PrStatRepository;
 import io.vidocq.tools.dashboard.store.RunnerRow;
 import io.vidocq.tools.dashboard.store.RunnerRowRepository;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
@@ -27,7 +29,7 @@ class StatsPanelIntegrationTest {
 
     @BeforeEach
     void emptyTables() {
-        InProcessApp.truncate("job_execution", "runner");
+        InProcessApp.truncate("job_execution", "runner", "pr_stat");
     }
 
     @Test
@@ -35,7 +37,34 @@ class StatsPanelIntegrationTest {
         StatsPanel panel = TestUi.get(Locale.FRENCH,
                 () -> InProcessApp.bean(StatsPanel.class).forOrg("Nobody", 30, days -> { }));
         assertTrue(descendants(panel).anyMatch(c -> c instanceof Span s
-                && s.getText().equals("Aucun job terminé sur 30 jours dans Nobody.")), "the empty state is shown");
+                && s.getText().equals("Aucune PR fermée ni job terminé sur 30 jours dans Nobody.")),
+                "the empty state is shown");
+    }
+
+    /** The pull requests come first: all the repositories, then each one, opening to merge, CI runs and wait. */
+    @Test
+    void pullRequestsFirst() {
+        Instant now = InProcessApp.bean(Clock.class).instant();
+        PrStat pull = new PrStat();
+        pull.setId("PullsOrg/vauban#1");
+        pull.setOrg("PullsOrg");
+        pull.setRepo("vauban");
+        pull.setNumber(1);
+        pull.setAuthorLogin("yblazart");
+        pull.setCreatedAt(now.minus(Duration.ofHours(30)));
+        pull.setMergedAt(now.minus(Duration.ofHours(1)));
+        pull.setClosedAt(pull.getMergedAt());
+        InProcessApp.bean(PrStatRepository.class).save(pull);
+
+        StatsPanel panel = TestUi.get(Locale.FRENCH,
+                () -> InProcessApp.bean(StatsPanel.class).forOrg("PullsOrg", 7, days -> { }));
+
+        assertEquals(List.of("Pull requests"), descendants(panel).filter(H4.class::isInstance)
+                .map(c -> ((H4) c).getText()).toList());
+        Grid<?> grid = descendants(panel).filter(Grid.class::isInstance).<Grid<?>>map(c -> (Grid<?>) c)
+                .findFirst().orElseThrow();
+        assertEquals(List.of("Repo", "Mergées", "Abandonnées", "Min", "Médiane", "Moyenne", "P90", "Max", "Runs CI",
+                "Attente après CI"), headers(grid));
     }
 
     /** A grid per runner, then one per job and runner, each with the spread of the durations. */

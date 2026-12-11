@@ -57,6 +57,9 @@ class FormatsTest {
         assertEquals("42 s", Formats.duration(Duration.ofSeconds(42), FR));
         assertEquals("1 h 12 min", Formats.duration(Duration.ofMinutes(72), FR));
         assertEquals("0 s", Formats.duration(Duration.ofSeconds(-3), FR));
+        // a pull request stays open for days: days and hours, the minutes no longer matter
+        assertEquals("2 j 03 h", Formats.duration(Duration.ofHours(51).plusMinutes(40), FR));
+        assertEquals("23 h 59 min", Formats.duration(Duration.ofMinutes(24 * 60 - 1), FR));
     }
 
     @Test

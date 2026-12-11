@@ -279,6 +279,55 @@ class StoreIntegrationTest {
         assertEquals(List.of(new PrCounts("other", 0, 1), new PrCounts("yblazart", 2, 1)), counts);
     }
 
+    /**
+     * Per repository and for all of them (repo null, first): the pull requests merged over the period, those closed
+     * without a merge, the time from opening to merge, the CI runs of a merged one, and the wait from its last job to
+     * the merge. A merged pull request without a job has no runs nor wait.
+     */
+    @Test
+    void pullStatsPerRepositoryAndForAll() {
+        PrStat one = pull("Vidocq/vauban#1", "yblazart", now.minus(Duration.ofHours(10)), now.minus(Duration.ofHours(1)));
+        pulls.save(one);
+        pulls.save(pull("Vidocq/vauban#2", "yblazart", now.minus(Duration.ofHours(5)), now.minus(Duration.ofHours(4))));
+        PrStat givenUp = pull("Vidocq/vauban#3", "yblazart", now.minus(Duration.ofHours(6)), null);
+        givenUp.setClosedAt(now.minus(Duration.ofHours(2)));
+        pulls.save(givenUp);
+        pulls.save(pull("Vidocq/vauban#4", "yblazart", now.minus(Duration.ofDays(41)), now.minus(Duration.ofDays(40))));
+        PrStat other = pull("Vidocq/cassini#5", "yblazart", now.minus(Duration.ofHours(3)), now.minus(Duration.ofHours(1)));
+        other.setRepo("cassini");
+        pulls.save(other);
+        jobs.save(prJob(900, 100, 1, now.minus(Duration.ofHours(3))));
+        jobs.save(prJob(901, 100, 1, now.minus(Duration.ofMinutes(190))));
+        jobs.save(prJob(902, 101, 1, now.minus(Duration.ofHours(2))));
+        jobs.save(prJob(903, 102, 2, now.minus(Duration.ofMinutes(270))));
+        // after the merge: neither a run of the pull request nor its last job
+        jobs.save(prJob(904, 103, 1, now.minus(Duration.ofMinutes(30))));
+
+        List<PullStat> perRepo = stats.pullStats("Vidocq", now.minus(Duration.ofDays(7)));
+
+        assertEquals(List.of(
+                new PullStat(null, 3, 1, Duration.ofHours(1), Duration.ofHours(2), Duration.ofHours(4),
+                        Duration.ofMinutes(456), Duration.ofHours(9), 1.5, Duration.ofMinutes(45)),
+                new PullStat("cassini", 1, 0, Duration.ofHours(2), Duration.ofHours(2), Duration.ofHours(2),
+                        Duration.ofHours(2), Duration.ofHours(2), null, null),
+                new PullStat("vauban", 2, 1, Duration.ofHours(1), Duration.ofHours(5), Duration.ofHours(5),
+                        Duration.ofMinutes(492), Duration.ofHours(9), 1.5, Duration.ofMinutes(45))),
+                perRepo);
+    }
+
+    /** No pull request closed: no row, not even a total of zeros. */
+    @Test
+    void pullStatsWithoutPullRequestsAreEmpty() {
+        assertEquals(List.of(), stats.pullStats("Vidocq", now.minus(Duration.ofDays(7))));
+    }
+
+    private JobExecution prJob(long taskId, long runId, int pr, Instant stoppedAt) {
+        JobExecution j = job(taskId, "Vidocq", stoppedAt.minus(Duration.ofMinutes(5)), stoppedAt);
+        j.setRunId(runId);
+        j.setPrNumber(pr);
+        return j;
+    }
+
     @Test
     void purgeRemovesOldRows() {
         jobs.save(job(20, "Vidocq", now.minus(Duration.ofDays(201)), now.minus(Duration.ofDays(200))));

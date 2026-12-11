@@ -23,9 +23,12 @@ ajoute depuis l'interface). Un onglet par org, cinq vues :
 - **Commiters** : commits, lignes et PR par personne, avec la part faite avec un agent (trailers
   `Co-Authored-By`) et l'automatisation à part. Un commit importé d'un autre dépôt (même auteur, même date et même
   message, SHA réécrit par l'import) ne compte qu'une fois.
-- **Stats** : sur 7, 30 ou 90 jours (la période des commiters), par runner puis par job et runner, le nombre de
-  jobs terminés, leurs échecs et annulations, et leurs durées (min, médiane, moyenne, p90, max). Les durées ne
-  prennent que les succès et les échecs ; un job sauté ne compte pas.
+- **Stats** : sur 7, 30 ou 90 jours (la période des commiters). D'abord les PR fermées, pour tous les dépôts puis
+  par dépôt : mergées, abandonnées, temps de l'ouverture au merge (min, médiane, moyenne, p90, max), médiane des runs
+  de CI d'une PR mergée et de l'attente entre son dernier job et le merge. Puis par runner, et par job et runner, le
+  nombre de jobs terminés, leurs échecs et annulations, et leurs durées (min, médiane, moyenne, p90, max). Les durées
+  des jobs ne prennent que les succès et les échecs ; un job sauté ne compte pas. Une PR abandonnée avant cette
+  version n'a pas de date de fermeture : elle n'est comptée que si elle est mise à jour depuis.
 
 La vue choisie, la période, la dernière org et la langue sont mémorisées par utilisateur.
 

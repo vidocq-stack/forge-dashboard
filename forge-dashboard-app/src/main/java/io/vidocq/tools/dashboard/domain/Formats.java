@@ -61,7 +61,7 @@ public final class Formats {
                 : m.text("duration.hoursMinutes", minutes / 60, twoDigits(minutes % 60));
     }
 
-    /** {@code 42 s}, {@code 3 min 05 s}, {@code 1 h 12 min}; a negative duration is 0 s. */
+    /** {@code 42 s}, {@code 3 min 05 s}, {@code 1 h 12 min}, {@code 2 d 03 h}; a negative duration is 0 s. */
     public static String duration(Duration d, Messages m) {
         long s = Math.max(0, d.toSeconds());
         if (s < 60) {
@@ -70,7 +70,10 @@ public final class Formats {
         if (s < 3_600) {
             return m.text("duration.minutesSeconds", s / 60, twoDigits(s % 60));
         }
-        return m.text("duration.hoursMinutes", s / 3_600, twoDigits(s % 3_600 / 60));
+        if (s < 86_400) {
+            return m.text("duration.hoursMinutes", s / 3_600, twoDigits(s % 3_600 / 60));
+        }
+        return m.text("duration.daysHours", s / 86_400, twoDigits(s % 86_400 / 3_600));
     }
 
     private static String twoDigits(long n) {

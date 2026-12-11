@@ -85,7 +85,7 @@ class PullsLoopIntegrationTest {
     static ForgePull pull(int number, String headSha) {
         return new ForgePull(number, "PR " + number, "yblazart", "feat/" + number, headSha,
                 "https://codefloe.com/Vidocq/vauban/pulls/" + number, T0.minusSeconds(3600), T0.minusSeconds(60),
-                null, false);
+                null, null, false);
     }
 
     PullsLoop loop() {

@@ -100,6 +100,32 @@ public class StatsQueries {
              ORDER BY 2 NULLS FIRST, 1""";
 
     /**
+     * The pull requests of an org merged, or closed without a merge, since a moment; per repository and for all
+     * (repo null). A run counts when it started before the merge; the last job is the last one stopped before it.
+     * The grand total of an empty set is a row of zeros: HAVING drops it.
+     */
+    private static final String PULL_STATS = """
+            SELECT repo, count(merged_at), count(*) FILTER (WHERE merged_at IS NULL),
+                   min(open_ms), percentile_cont(0.5) WITHIN GROUP (ORDER BY open_ms), avg(open_ms),
+                   percentile_cont(0.9) WITHIN GROUP (ORDER BY open_ms), max(open_ms),
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY runs) FILTER (WHERE runs > 0),
+                   percentile_cont(0.5) WITHIN GROUP (ORDER BY wait_ms)
+              FROM (SELECT s.repo, s.merged_at,
+                           extract(epoch FROM s.merged_at - s.created_at) * 1000 AS open_ms,
+                           (SELECT count(DISTINCT j.run_id) FROM job_execution j
+                             WHERE j.org = s.org AND j.repo = s.repo AND j.pr_number = s.number
+                               AND j.started_at <= s.merged_at) AS runs,
+                           extract(epoch FROM s.merged_at - (
+                               SELECT max(j.stopped_at) FROM job_execution j
+                                WHERE j.org = s.org AND j.repo = s.repo AND j.pr_number = s.number
+                                  AND j.stopped_at <= s.merged_at)) * 1000 AS wait_ms
+                      FROM pr_stat s
+                     WHERE s.org = ? AND (s.merged_at >= ? OR (s.merged_at IS NULL AND s.closed_at >= ?))) p
+             GROUP BY GROUPING SETS ((repo), ())
+            HAVING count(*) > 0
+             ORDER BY repo NULLS FIRST""";
+
+    /**
      * The {@code @Default} pool is a bean of the pool extension, which the build-time validation of Vauban does not
      * see: it is reached through {@code Instance}, as in {@code vidocq-runtime-mansart-h2-example}.
      */
@@ -169,6 +195,13 @@ public class StatsQueries {
                         millis(rs, 6), millis(rs, 7), millis(rs, 8), millis(rs, 9), millis(rs, 10)));
     }
 
+    /** The pull requests of {@code org} closed since {@code from}: for all its repositories first, then per repository. */
+    public List<PullStat> pullStats(String org, Instant from) {
+        return query(PULL_STATS, List.of(org, at(from), at(from)),
+                rs -> new PullStat(rs.getString(1), rs.getLong(2), rs.getLong(3), millis(rs, 4), millis(rs, 5),
+                        millis(rs, 6), millis(rs, 7), millis(rs, 8), number(rs, 9), millis(rs, 10)));
+    }
+
     /**
      * Deletes the jobs finished and the runner status changes before {@code jobsBefore}, and the queue samples before
      * {@code queueBefore}. Each delete commits on its own: a purge cut short is finished by the next one.
@@ -219,6 +252,11 @@ public class StatsQueries {
     /** The PostgreSQL driver binds timestamptz from an OffsetDateTime, not from an Instant. */
     private static OffsetDateTime at(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
+    }
+
+    private static Double number(ResultSet rs, int column) throws SQLException {
+        double value = rs.getDouble(column);
+        return rs.wasNull() ? null : value;
     }
 
     /** A number of milliseconds, rounded, as a duration; null stays null. */

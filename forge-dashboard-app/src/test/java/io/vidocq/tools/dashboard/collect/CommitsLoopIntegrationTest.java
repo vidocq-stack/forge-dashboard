@@ -202,13 +202,20 @@ class CommitsLoopIntegrationTest {
         history(commit("c1", T0.minusSeconds(300), "Yann", "yblazart", "feat: one"));
         forge.pulls.put("Vidocq/vauban", List.of(new ForgePull(12, "PR", "yblazart", "feat/x", "h",
                 "https://codefloe.com/Vidocq/vauban/pulls/12", T0.minus(Duration.ofDays(3)), T0.minusSeconds(60),
-                T0.minusSeconds(60), false)));
+                T0.minusSeconds(60), T0.minusSeconds(60), false),
+                new ForgePull(13, "Given up", "yblazart", "feat/y", "h2",
+                        "https://codefloe.com/Vidocq/vauban/pulls/13", T0.minus(Duration.ofDays(2)), T0.minusSeconds(90),
+                        null, T0.minusSeconds(90), false)));
 
         loop().tick(ORG);
 
         var p = prs.findById("Vidocq/vauban#12").orElseThrow();
         assertEquals("yblazart", p.getAuthorLogin());
         assertEquals(T0.minusSeconds(60), p.getMergedAt());
+        assertEquals(T0.minusSeconds(60), p.getClosedAt());
+        var givenUp = prs.findById("Vidocq/vauban#13").orElseThrow();
+        assertNull(givenUp.getMergedAt());
+        assertEquals(T0.minusSeconds(90), givenUp.getClosedAt());
     }
 
     @Test

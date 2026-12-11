@@ -12,6 +12,7 @@ import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import io.vidocq.tools.dashboard.domain.Formats;
 import io.vidocq.tools.dashboard.i18n.Messages;
+import io.vidocq.tools.dashboard.store.PullStat;
 import io.vidocq.tools.dashboard.store.RunnerStat;
 import io.vidocq.tools.dashboard.store.StatsQueries;
 import jakarta.enterprise.context.Dependent;
@@ -28,9 +29,10 @@ import java.util.function.Function;
 import java.util.function.IntConsumer;
 
 /**
- * The figures of an org over 7, 30 or 90 days (the period of the committers view): per runner, then per job and
- * runner, how many jobs finished, how many failed or were cancelled, and the spread of their durations. Read when shown
- * and when the period changes, not at each pass of the runners loop: the figures span days.
+ * The figures of an org over 7, 30 or 90 days (the period of the committers view): its pull requests closed, for all
+ * its repositories then each one (time from opening to merge, CI runs, wait after the last job); then per runner, and
+ * per job and runner, how many jobs finished, how many failed or were cancelled, and the spread of their durations.
+ * Read when shown and when the period changes, not at each pass of the loops: the figures span days.
  */
 @Dependent
 public class StatsPanel extends Div {
@@ -88,15 +90,42 @@ public class StatsPanel extends Div {
 
     private void refresh() {
         Instant from = clock.instant().minus(Duration.ofDays(periodDays));
+        List<PullStat> pulls = stats.pullStats(org, from);
         List<RunnerStat> perRunner = stats.runnerStats(org, from, false);
         body.removeAll();
-        if (perRunner.isEmpty()) {
+        if (pulls.isEmpty() && perRunner.isEmpty()) {
             body.add(new Span(messages.text("stats.empty", periodDays, org)));
             return;
         }
-        body.add(Parts.section(messages.text("stats.runners")), grid(perRunner, false),
-                Parts.section(messages.text("stats.jobs")), grid(stats.runnerStats(org, from, true), true),
-                Parts.muted(messages.text("stats.durationsNote")));
+        if (!pulls.isEmpty()) {
+            body.add(Parts.section(messages.text("stats.pulls")), pullGrid(pulls),
+                    Parts.muted(messages.text("stats.pullsNote")));
+        }
+        if (!perRunner.isEmpty()) {
+            body.add(Parts.section(messages.text("stats.runners")), grid(perRunner, false),
+                    Parts.section(messages.text("stats.jobs")), grid(stats.runnerStats(org, from, true), true),
+                    Parts.muted(messages.text("stats.durationsNote")));
+        }
+    }
+
+    private Component pullGrid(List<PullStat> rows) {
+        Grid<PullStat> grid = new Grid<>();
+        grid.addThemeVariants(GridVariant.LUMO_COMPACT, GridVariant.LUMO_NO_BORDER);
+        grid.setSelectionMode(Grid.SelectionMode.NONE);
+        grid.setAllRowsVisible(true);
+        grid.addColumn(r -> r.repo() == null ? messages.text("stats.allRepos") : r.repo())
+                .setHeader(messages.text("stats.column.repo")).setAutoWidth(true).setFlexGrow(1);
+        column(grid, "stats.column.merged", r -> Long.toString(r.merged()));
+        column(grid, "stats.column.givenUp", r -> Long.toString(r.closed()));
+        column(grid, "stats.column.min", r -> duration(r.min()));
+        column(grid, "stats.column.median", r -> duration(r.median()));
+        column(grid, "stats.column.mean", r -> duration(r.mean()));
+        column(grid, "stats.column.p90", r -> duration(r.p90()));
+        column(grid, "stats.column.max", r -> duration(r.max()));
+        column(grid, "stats.column.ciRuns", r -> runs(r.ciRuns()));
+        column(grid, "stats.column.waitAfterCi", r -> duration(r.waitAfterCi()));
+        grid.setItems(rows);
+        return grid;
     }
 
     private Component grid(List<RunnerStat> rows, boolean perJob) {
@@ -110,25 +139,33 @@ public class StatsPanel extends Div {
         }
         grid.addColumn(RunnerStat::runner).setHeader(messages.text("stats.column.runner")).setAutoWidth(true)
                 .setFlexGrow(1);
-        number(grid, "stats.column.jobs", r -> Long.toString(r.jobs()));
-        number(grid, "stats.column.failures", r -> share(r.failures(), r.jobs()));
-        number(grid, "stats.column.cancelled", r -> share(r.cancelled(), r.jobs()));
-        number(grid, "stats.column.min", r -> duration(r.min()));
-        number(grid, "stats.column.median", r -> duration(r.median()));
-        number(grid, "stats.column.mean", r -> duration(r.mean()));
-        number(grid, "stats.column.p90", r -> duration(r.p90()));
-        number(grid, "stats.column.max", r -> duration(r.max()));
+        column(grid, "stats.column.jobs", r -> Long.toString(r.jobs()));
+        column(grid, "stats.column.failures", r -> share(r.failures(), r.jobs()));
+        column(grid, "stats.column.cancelled", r -> share(r.cancelled(), r.jobs()));
+        column(grid, "stats.column.min", r -> duration(r.min()));
+        column(grid, "stats.column.median", r -> duration(r.median()));
+        column(grid, "stats.column.mean", r -> duration(r.mean()));
+        column(grid, "stats.column.p90", r -> duration(r.p90()));
+        column(grid, "stats.column.max", r -> duration(r.max()));
         grid.setItems(rows);
         return grid;
     }
 
-    private void number(Grid<RunnerStat> grid, String header, Function<RunnerStat, String> value) {
+    private <T> void column(Grid<T> grid, String header, Function<T, String> value) {
         grid.addColumn(value::apply).setHeader(messages.text(header)).setAutoWidth(true).setFlexGrow(0)
                 .setTextAlign(ColumnTextAlign.END);
     }
 
     private String duration(Duration d) {
         return d == null ? "—" : Formats.duration(d, messages);
+    }
+
+    /** A median of runs: {@code 2}, or {@code 1.5} between two; {@code —} without a run. */
+    private static String runs(Double median) {
+        if (median == null) {
+            return "—";
+        }
+        return median % 1 == 0 ? Long.toString(median.longValue()) : String.format(Locale.ROOT, "%.1f", median);
     }
 
     /** {@code 0}, or {@code 3 (12 %)}. */

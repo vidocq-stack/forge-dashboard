@@ -188,12 +188,21 @@ class ForgejoJsonTest {
             assertFalse(p.headSha().isBlank());
             assertNotNull(p.createdAt());
             assertNull(p.mergedAt());
+            assertNull(p.closedAt());
         }
     }
 
     @Test
     void commitPullGivesAuthorLogin() {
         assertNotNull(ForgejoJson.toPull(read("commit-pull.json")).authorLogin());
+    }
+
+    /** A pull request closes when it is merged, or when it is given up: Forgejo gives the moment either way. */
+    @Test
+    void mergedPullHasItsCloseTime() {
+        var pull = ForgejoJson.toPull(read("commit-pull.json"));
+        assertEquals(java.time.Instant.parse("2026-11-14T12:10:16Z"), pull.closedAt());
+        assertEquals(pull.mergedAt(), pull.closedAt());
     }
 
     /** The files of a pull request: their paths in the repository. */

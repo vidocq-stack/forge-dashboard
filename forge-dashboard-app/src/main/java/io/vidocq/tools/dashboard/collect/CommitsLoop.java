@@ -230,6 +230,7 @@ public class CommitsLoop {
             s.setAuthorLogin(p.authorLogin() == null ? "?" : p.authorLogin());
             s.setCreatedAt(p.createdAt());
             s.setMergedAt(p.mergedAt());
+            s.setClosedAt(p.closedAt());
             prs.save(s);
             saved++;
         }

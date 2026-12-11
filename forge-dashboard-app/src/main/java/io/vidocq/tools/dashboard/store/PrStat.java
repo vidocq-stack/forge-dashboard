@@ -19,6 +19,7 @@ public class PrStat {
     private String authorLogin;
     private Instant createdAt;
     private Instant mergedAt;
+    private Instant closedAt;
 
     public PrStat() {
     }
@@ -37,4 +38,6 @@ public class PrStat {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getMergedAt() { return mergedAt; }
     public void setMergedAt(Instant mergedAt) { this.mergedAt = mergedAt; }
+    public Instant getClosedAt() { return closedAt; }
+    public void setClosedAt(Instant closedAt) { this.closedAt = closedAt; }
 }

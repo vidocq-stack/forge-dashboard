@@ -63,7 +63,7 @@ public final class ForgejoJson {
     public record RawPull(int number, String title, RawUser user, RawBranchRef head,
                           @JsonbProperty("html_url") String htmlUrl, @JsonbProperty("created_at") String createdAt,
                           @JsonbProperty("updated_at") String updatedAt, @JsonbProperty("merged_at") String mergedAt,
-                          boolean draft) {
+                          @JsonbProperty("closed_at") String closedAt, boolean draft) {
     }
 
     public record RawStatus(String context, String status, String state,
@@ -229,7 +229,8 @@ public final class ForgejoJson {
     private static ForgePull pull(RawPull p) {
         return new ForgePull(p.number(), p.title(), login(p.user()),
                 p.head() == null ? null : p.head().ref(), p.head() == null ? null : p.head().sha(),
-                p.htmlUrl(), instant(p.createdAt()), instant(p.updatedAt()), instant(p.mergedAt()), p.draft());
+                p.htmlUrl(), instant(p.createdAt()), instant(p.updatedAt()), instant(p.mergedAt()), instant(p.closedAt()),
+                p.draft());
     }
 
     private static <T> List<T> list(String json, Class<T[]> type) {
