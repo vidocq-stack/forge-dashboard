@@ -218,6 +218,56 @@ class SecurityReportTest {
         assertEquals(List.of("20261299-F1"), report.unknownRefs());
     }
 
+    /** What remains is open or has no issue; fixed and dismissed findings do not remain. */
+    @Test
+    void remainingFindingsBySeverity() {
+        List<Finding> found = List.of(
+                finding("20261201-F1", "HIGH", "c/core/cassini/A.java"),
+                finding("20261201-F2", "MEDIUM", "c/core/cassini/B.java"),
+                finding("20261201-F3", "LOW", "c/core/cassini/C.java"),
+                finding("20261201-F4", "CRITICAL", "c/core/cassini/D.java"),
+                finding("20261201-F5", "LOW", "c/core/cassini/E.java"));
+        List<ForgeIssue> issues = List.of(
+                issue(1, "closed", "- `20261201-F1`"),
+                issue(2, "open", "- `20261201-F2`"),
+                issue(3, "closed", "- `20261201-F4`", "wontfix"));
+        Counts cassini = unit(report(List.of(new Scan("CLAUDE-SECURITY-cassini-20261201-000000", found, null)),
+                issues), "cassini").counts();
+        assertEquals(List.of(0, 0, 1, 2), List.of(cassini.remainingCritical(), cassini.remainingHigh(),
+                cassini.remainingMedium(), cassini.remainingLow()));
+    }
+
+    /**
+     * The worst severity remaining decides: high or critical, then medium, then low; nothing left on a scanned unit
+     * is clean; a unit never scanned is neutral whatever its findings. A profile takes the worst of its scanned units.
+     */
+    @Test
+    void theWorstSeverityRemainingDecides() {
+        List<Finding> found = List.of(
+                finding("20261201-F1", "CRITICAL", "c/core/cassini/A.java"),
+                finding("20261201-F2", "LOW", "c/core/vauban/B.java"),
+                finding("20261201-F3", "HIGH", "c/web/foy/C.java"),
+                finding("20261201-F4", "MEDIUM", "c/web/noether/D.java"),
+                finding("20261201-F5", "LOW", "c/micro/ravel/E.java"));
+        List<ForgeIssue> issues = List.of(issue(1, "closed", "- `20261201-F3`"));
+        SecurityReport report = report(List.of(scan("CLAUDE-SECURITY-x-20261201-000000", found,
+                "2026-12-02T09:47:13Z", "aaaa111", "c/core/cassini", "c/core/vauban", "c/web/foy",
+                "c/micro/ravel", "c/transport/chappe")), issues);
+
+        assertEquals(Remaining.REMAINING_HIGH, unit(report, "cassini").remaining(), "a critical counts as high");
+        assertEquals(Remaining.REMAINING_LOW, unit(report, "vauban").remaining());
+        assertEquals(Remaining.CLEAN, unit(report, "foy").remaining(), "its high is fixed");
+        assertEquals(Remaining.NOT_SCANNED, unit(report, "noether").remaining(), "never scanned: neutral");
+        assertEquals(Remaining.CLEAN, unit(report, "chappe").remaining(), "scanned, no finding");
+        assertEquals(Remaining.REMAINING_HIGH, profile(report, Profile.CORE).remaining());
+        assertEquals(Remaining.CLEAN, profile(report, Profile.WEB).remaining(), "noether, not scanned, is left out");
+        assertEquals(Remaining.NOT_SCANNED, profile(report, Profile.RUNTIME).remaining());
+        assertEquals(Remaining.REMAINING_HIGH, report.remaining());
+        assertEquals(new Remainder(0, 0, 0, 0), profile(report, Profile.WEB).remainder(),
+                "the profile's remainder leaves the unscanned units out");
+        assertEquals(new Remainder(1, 0, 0, 2), report.remainder());
+    }
+
     /** As status.py writes it: « {:.0f} », half to even. */
     @Test
     void percentagesRoundHalfToEven() {

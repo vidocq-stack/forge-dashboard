@@ -59,6 +59,21 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
   answers 404 for a private repository it hides), and the data otherwise. A failed pass keeps the last data; the
   freshness badge says the loop is late.
 
+## Colour of a name (2026-12-12, second request)
+
+Each name (component, runtime module, profile, total) takes the colour of the worst severity still **remaining**: a
+finding remains while it is open or has no issue; fixed and dismissed ones do not. A high or critical left: red; a
+medium: orange; only lows: a lighter, yellower green; nothing left on a scanned row: green with a tick ✓. A row never
+scanned stays neutral and keeps its « not scanned » pill, whatever its findings (humboldt). A profile, and the total,
+take the worst of their scanned rows. The tooltip gives the reason, worst first: « 2 medium, 5 low remaining »,
+« nothing remaining », in the 7 languages. The decision is `security/Remaining` (`UnitStatus`, `ProfileStatus` and
+`SecurityReport.remaining()`), the colours are `--dash-remaining-*` and `--dash-clean` on `:root`.
+
+Contrast: the dashboard has only its light, high-contrast theme (option A; a dark theme is out of its scope). Every
+colour keeps 4.5:1 on a white row and on the total's tint `#eef0f3` (`ThemeTest`). That leaves no room for a much
+lighter green: the « only lows » green `#4b7718` is as dark as the clean `#0a7a3d` but yellower, and the clean one
+has the tick. The medium orange is `#a64b07`, darker than Lumo's warning `#b45309`, which falls to 4.4:1 on the tint.
+
 ## Collection
 
 - `SecurityLoop`, every 10 min (`dashboard.collect.security.seconds`), on its own scheduler like the other loops

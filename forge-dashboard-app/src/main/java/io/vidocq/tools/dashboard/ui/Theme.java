@@ -35,9 +35,19 @@ final class Theme {
     /** A button with a long text (a PR's title): short of room, it shrinks to an ellipsis. */
     static final String TITLE = "dash-title";
 
+    /** A name of the security tab with a high or critical finding still remaining: red. */
+    static final String REMAINING_HIGH = "dash-remaining-high";
+    /** A medium still remaining, the worst: orange. */
+    static final String REMAINING_MEDIUM = "dash-remaining-medium";
+    /** Only lows remaining: a lighter, yellower green than {@link #CLEAN}. */
+    static final String REMAINING_LOW = "dash-remaining-low";
+    /** Scanned, nothing remaining: green, with a tick. */
+    static final String CLEAN = "dash-clean";
+
     /** The CSS classes the views use. */
     static final List<String> CLASSES = List.of(PILL, PILL_OK, PILL_ERR, PILL_WARN, PILL_PENDING, PILL_ZERO, PILL_WIP,
-            PILL_TAG, PILLS, MUTED, HEADER, TOGGLE, CARD, TITLE);
+            PILL_TAG, PILLS, MUTED, HEADER, TOGGLE, CARD, TITLE, REMAINING_HIGH, REMAINING_MEDIUM, REMAINING_LOW,
+            CLEAN);
 
     /** Cells of a projects grid row in error (red main, red pull request, failed gate). */
     static final String ERROR_ROW = "error";

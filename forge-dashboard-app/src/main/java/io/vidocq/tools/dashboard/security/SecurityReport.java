@@ -44,6 +44,17 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
         unknownRefs = List.copyOf(unknownRefs);
     }
 
+    /** What remains in the scanned rows of every profile; the files outside the components are left out. */
+    public Remainder remainder() {
+        return profiles.stream().map(ProfileStatus::remainder).reduce(Remainder.NONE, Remainder::plus);
+    }
+
+    /** The worst severity remaining in the scanned rows of every profile. */
+    public Remaining remaining() {
+        return Remaining.of(profiles.stream().anyMatch(p -> p.units().stream().anyMatch(UnitStatus::scanned)),
+                remainder());
+    }
+
     /** The refs an issue's body lists, each once, in their order. */
     public static List<String> refs(String body) {
         Set<String> refs = new LinkedHashSet<>();

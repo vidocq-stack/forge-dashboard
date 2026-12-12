@@ -7,4 +7,9 @@ import java.time.Instant;
  * and the figures of its findings.
  */
 public record UnitStatus(SecurityUnit unit, boolean scanned, Instant lastScan, String commit, Counts counts) {
+
+    /** Its colour: the worst severity remaining, clean when nothing is left, neutral when never scanned. */
+    public Remaining remaining() {
+        return Remaining.of(scanned, counts.remainder());
+    }
 }

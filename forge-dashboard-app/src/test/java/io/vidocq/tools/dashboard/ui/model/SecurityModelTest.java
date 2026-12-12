@@ -3,6 +3,8 @@ package io.vidocq.tools.dashboard.ui.model;
 import io.vidocq.tools.dashboard.i18n.Messages;
 import io.vidocq.tools.dashboard.security.IssueState;
 import io.vidocq.tools.dashboard.security.Profile;
+import io.vidocq.tools.dashboard.security.Remainder;
+import io.vidocq.tools.dashboard.security.Remaining;
 import io.vidocq.tools.dashboard.security.SecurityFixtures;
 import io.vidocq.tools.dashboard.security.SecurityReport;
 import org.junit.jupiter.api.BeforeAll;
@@ -122,6 +124,41 @@ class SecurityModelTest {
     void theComponentsOfTheFilter() {
         assertEquals(List.of("champollion", "cassini"), SecurityModel.components(report, Profile.CORE));
         assertTrue(SecurityModel.components(report, null).containsAll(List.of("chappe", "foy", "cervantes")));
+    }
+
+    /**
+     * Each name takes the colour of the worst severity remaining, its reason in the tooltip; a component never scanned
+     * stays neutral, without a reason; the total takes the worst of the profiles.
+     */
+    @Test
+    void theColourOfANameAndItsReason() {
+        List<SecurityModel.Row> rows = rows(EnumSet.of(Profile.CORE, Profile.WEB));
+        SecurityModel.Row core = row(rows, "Core");
+        assertEquals(Remaining.REMAINING_MEDIUM, core.remaining());
+        assertEquals("11 medium, 26 low remaining", core.remainingText());
+        SecurityModel.Row vauban = row(rows, "vauban");
+        assertEquals(Remaining.NOT_SCANNED, vauban.remaining());
+        assertNull(vauban.remainingText());
+        SecurityModel.Row foy = row(rows, "foy");
+        assertEquals(Remaining.REMAINING_LOW, foy.remaining());
+        assertEquals("13 low remaining", foy.remainingText());
+        assertEquals(Remaining.REMAINING_MEDIUM, row(rows, "kerckhoffs").remaining());
+        SecurityModel.Row runtime = row(rows, "Runtime");
+        assertEquals(Remaining.CLEAN, runtime.remaining());
+        assertEquals("Nothing remaining", runtime.remainingText());
+        SecurityModel.Row total = rows.getLast();
+        assertEquals(Remaining.REMAINING_MEDIUM, total.remaining());
+        assertEquals("14 medium, 64 low remaining", total.remainingText());
+
+        Messages fr = Messages.forLocale(Locale.FRENCH);
+        assertEquals("Restent : 11 moyennes, 26 basses",
+                SecurityModel.rows(report, Set.of(), COMMITS, fr).getFirst().remainingText());
+        assertEquals("Restent : 1 critique, 1 haute", SecurityModel.remainingText(Remaining.REMAINING_HIGH,
+                new Remainder(1, 1, 0, 0), fr));
+    }
+
+    private static SecurityModel.Row row(List<SecurityModel.Row> rows, String name) {
+        return rows.stream().filter(r -> r.name().equals(name)).findFirst().orElseThrow();
     }
 
     @Test

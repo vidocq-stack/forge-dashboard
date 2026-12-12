@@ -14,6 +14,11 @@
   --lumo-error-text-color: #a51717;
   --lumo-warning-color: #b45309;
   --dash-border: #c9ced6;
+  /* The security tab's names, by the worst severity remaining: 4.5:1 at least on white and on the total's tint. */
+  --dash-remaining-high: #c81e1e;
+  --dash-remaining-medium: #a64b07;
+  --dash-remaining-low: #4b7718;
+  --dash-clean: #0a7a3d;
 }
 
 /* Grids: header row in small bold capitals on grey, ruled from the body; body rows separated by a firm line. */
@@ -49,6 +54,30 @@ vaadin-grid::part(summary) {
 vaadin-grid::part(total) {
   font-weight: 700;
   background: #eef0f3;
+}
+
+/*
+ * Names of the security tab (Theme.REMAINING_…, Theme.CLEAN), by the worst severity remaining. A profile's name is a
+ * button: its own colour, not Lumo's primary blue.
+ */
+.dash-remaining-high,
+vaadin-button.dash-remaining-high {
+  color: var(--dash-remaining-high);
+}
+
+.dash-remaining-medium,
+vaadin-button.dash-remaining-medium {
+  color: var(--dash-remaining-medium);
+}
+
+.dash-remaining-low,
+vaadin-button.dash-remaining-low {
+  color: var(--dash-remaining-low);
+}
+
+.dash-clean,
+vaadin-button.dash-clean {
+  color: var(--dash-clean);
 }
 
 /* Pills (Theme.PILL…): a Sonar gate, the PR counts. Tabular figures so the counts line up from row to row. */

@@ -19,6 +19,7 @@ import io.vidocq.tools.dashboard.live.SecurityState;
 import io.vidocq.tools.dashboard.security.Counts;
 import io.vidocq.tools.dashboard.security.IssueState;
 import io.vidocq.tools.dashboard.security.Profile;
+import io.vidocq.tools.dashboard.security.Remaining;
 import io.vidocq.tools.dashboard.security.SecurityReport;
 import io.vidocq.tools.dashboard.ui.model.SecurityModel;
 import jakarta.enterprise.context.Dependent;
@@ -154,21 +155,46 @@ public class SecurityPanel extends Div {
         wideOnly.add(column);
     }
 
-    /** A profile: a button that folds or unfolds it; a component: its name, indented. */
-    private Component name(SecurityModel.Row row) {
+    /**
+     * A profile: a button that folds or unfolds it; a component: its name, indented. Either is coloured by the worst
+     * severity remaining, the reason in its tooltip; a clean one ends with a tick; one never scanned stays neutral.
+     */
+    Component name(SecurityModel.Row row) {
+        String tick = row.remaining() == Remaining.CLEAN ? " ✓" : "";
+        Component name;
         if (row.unfoldable()) {
-            Button b = Parts.action((row.unfolded() ? "▾ " : "▸ ") + row.name(), () -> toggle(row.profile()));
+            Button b = Parts.action((row.unfolded() ? "▾ " : "▸ ") + row.name() + tick, () -> toggle(row.profile()));
             String hint = messages.text(row.unfolded() ? "security.fold" : "security.unfold", row.name());
-            b.getElement().setAttribute("title", hint).setAttribute("aria-label", hint)
+            String title = row.remainingText() == null ? hint : hint + "\n" + row.remainingText();
+            b.getElement().setAttribute("title", title).setAttribute("aria-label", hint)
                     .setAttribute("aria-expanded", Boolean.toString(row.unfolded()));
             b.getStyle().set("font-weight", "inherit");
-            return b;
+            name = b;
+        } else {
+            Span span = new Span(row.name() + tick);
+            if (row.kind() == SecurityModel.Kind.UNIT) {
+                span.getStyle().set("padding-left", "1.5em");
+            }
+            if (row.remainingText() != null) {
+                span.getElement().setAttribute("title", row.remainingText());
+            }
+            name = span;
         }
-        Span name = new Span(row.name());
-        if (row.kind() == SecurityModel.Kind.UNIT) {
-            name.getStyle().set("padding-left", "1.5em");
+        String colour = colourOf(row.remaining());
+        if (colour != null) {
+            name.getElement().getClassList().add(colour);
         }
         return name;
+    }
+
+    private static String colourOf(Remaining remaining) {
+        return switch (remaining) {
+            case REMAINING_HIGH -> Theme.REMAINING_HIGH;
+            case REMAINING_MEDIUM -> Theme.REMAINING_MEDIUM;
+            case REMAINING_LOW -> Theme.REMAINING_LOW;
+            case CLEAN -> Theme.CLEAN;
+            case NOT_SCANNED -> null;
+        };
     }
 
     /** The day and commit of the latest scan; « not scanned » for a component or profile no scan covered. */

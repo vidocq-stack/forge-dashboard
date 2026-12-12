@@ -89,6 +89,24 @@ class ThemeTest {
         assertEquals("ellipsis", label.get("text-overflow"));
     }
 
+    /**
+     * The names of the security tab, coloured by the worst severity remaining: readable (4.5:1) on a white row and on
+     * the total's tint, and the light green of « only lows left » is another green than « clean ».
+     */
+    @Test
+    void remainingColoursAreReadable() {
+        String totalBackground = rule("vaadin-grid::part(total)").get("background");
+        for (String name : List.of(Theme.REMAINING_HIGH, Theme.REMAINING_MEDIUM, Theme.REMAINING_LOW, Theme.CLEAN)) {
+            String colour = colour(rule("." + name).get("color"));
+            for (String background : List.of("#ffffff", totalBackground)) {
+                double ratio = contrast(colour, background);
+                assertTrue(ratio >= 4.5, name + " on " + background + ": " + String.format("%.2f", ratio) + ":1");
+            }
+        }
+        assertTrue(!colour(rule("." + Theme.REMAINING_LOW).get("color"))
+                .equalsIgnoreCase(colour(rule("." + Theme.CLEAN).get("color"))), "two greens");
+    }
+
     /** A pill never shrinks: beside a long title, it keeps its size. */
     @Test
     void aPillKeepsItsSize() {

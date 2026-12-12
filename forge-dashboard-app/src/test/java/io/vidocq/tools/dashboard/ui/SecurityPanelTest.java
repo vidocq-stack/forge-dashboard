@@ -1,6 +1,7 @@
 package io.vidocq.tools.dashboard.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
@@ -74,6 +75,37 @@ class SecurityPanelTest {
 
         panel.narrow(true);
         assertEquals(List.of("Profil", "Dernier scan", "Findings", "% corrigés"), visibleHeaders(summary));
+    }
+
+    /**
+     * A name takes the class of the worst severity remaining and gives the reason in its tooltip; a clean one has a
+     * tick; one never scanned stays neutral.
+     */
+    @Test
+    void namesAreColouredByWhatRemains() {
+        SecurityPanel panel = panel(ready());
+        panel.toggle(Profile.WEB);
+        @SuppressWarnings("unchecked")
+        Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
+        List<SecurityModel.Row> rows = rows(summary);
+
+        Component foy = TestUi.get(Locale.FRENCH, () -> panel.name(row(rows, "foy")));
+        assertTrue(foy.getElement().getClassList().contains(Theme.REMAINING_LOW));
+        assertEquals("Restent : 13 basses", foy.getElement().getAttribute("title"));
+        Component web = panel.name(row(rows, "Web"));
+        assertTrue(web.getElement().getClassList().contains(Theme.REMAINING_MEDIUM));
+        assertTrue(web.getElement().getAttribute("title").endsWith("Restent : 1 moyenne, 16 basses"),
+                web.getElement().getAttribute("title"));
+        Component runtime = panel.name(row(rows, "Runtime"));
+        assertTrue(runtime.getElement().getClassList().contains(Theme.CLEAN));
+        assertTrue(((Button) runtime).getText().endsWith("✓"), ((Button) runtime).getText());
+        Component peano = panel.name(row(rows, "peano"));
+        assertTrue(peano.getElement().getClassList().isEmpty(), "never scanned: neutral");
+        assertEquals(null, peano.getElement().getAttribute("title"));
+    }
+
+    private static SecurityModel.Row row(List<SecurityModel.Row> rows, String name) {
+        return rows.stream().filter(r -> r.name().equals(name)).findFirst().orElseThrow();
     }
 
     /** The issues, filtered by state. */

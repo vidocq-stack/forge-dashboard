@@ -97,6 +97,27 @@ class SecurityReportFixtureTest {
         assertEquals(Instant.parse("2026-12-12T11:59:55Z"), profile(Profile.MICRO).lastScan());
     }
 
+    /**
+     * The worst severity still remaining (open or without an issue): foy has only lows left (its highs and mediums
+     * are fixed); cassini, kerckhoffs and cervantes have mediums open; humboldt, never scanned, stays neutral.
+     */
+    @Test
+    void theWorstSeverityRemaining() {
+        assertEquals(Remaining.REMAINING_LOW, unit("foy").remaining());
+        assertEquals(Remaining.REMAINING_MEDIUM, unit("cassini").remaining());
+        assertEquals(Remaining.REMAINING_MEDIUM, unit("kerckhoffs").remaining());
+        assertEquals(Remaining.REMAINING_MEDIUM, unit("cervantes").remaining());
+        assertEquals(Remaining.REMAINING_LOW, unit("chappe").remaining());
+        assertEquals(Remaining.NOT_SCANNED, unit("humboldt").remaining());
+        assertEquals(Remaining.NOT_SCANNED, unit("vauban").remaining());
+        assertEquals(Remaining.CLEAN, unit("vidocq-runtime-cassini-rest-extension").remaining(),
+                "its two findings are fixed");
+        assertEquals(List.of(Remaining.REMAINING_MEDIUM, Remaining.REMAINING_MEDIUM, Remaining.REMAINING_MEDIUM,
+                Remaining.REMAINING_LOW, Remaining.CLEAN), report.profiles().stream().map(ProfileStatus::remaining)
+                .toList(), "Core, Web, Micro, Transport, Runtime");
+        assertEquals(Remaining.REMAINING_MEDIUM, report.remaining());
+    }
+
     private static List<Integer> figures(Counts c) {
         return List.of(c.findings(), c.noIssue(), c.open(), c.fixed(), c.dismissed(), c.fixedPercent());
     }

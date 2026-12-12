@@ -14,6 +14,17 @@ public record ProfileStatus(Profile profile, List<UnitStatus> units, int scanned
         units = List.copyOf(units);
     }
 
+    /** What remains in its scanned rows; a row never scanned is left out, as its colour is neutral. */
+    public Remainder remainder() {
+        return units.stream().filter(UnitStatus::scanned).map(u -> u.counts().remainder())
+                .reduce(Remainder.NONE, Remainder::plus);
+    }
+
+    /** The worst severity remaining among its scanned rows; neutral when none was scanned. */
+    public Remaining remaining() {
+        return Remaining.of(units.stream().anyMatch(UnitStatus::scanned), remainder());
+    }
+
     /** The names of the rows that count and that no scan covered yet, in their order. */
     public List<String> notScanned() {
         return units.stream().filter(u -> u.unit().counted() && !u.scanned()).map(u -> u.unit().name()).toList();
