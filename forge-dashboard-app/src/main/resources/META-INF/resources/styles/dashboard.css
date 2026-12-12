@@ -41,6 +41,16 @@ vaadin-grid::part(error details-cell) {
   box-shadow: inset 4px 0 var(--lumo-error-color);
 }
 
+/* The security tab: a profile row sums up its components, the total sums up everything. */
+vaadin-grid::part(summary) {
+  font-weight: 600;
+}
+
+vaadin-grid::part(total) {
+  font-weight: 700;
+  background: #eef0f3;
+}
+
 /* Pills (Theme.PILL…): a Sonar gate, the PR counts. Tabular figures so the counts line up from row to row. */
 .dash-pill {
   display: inline-block;

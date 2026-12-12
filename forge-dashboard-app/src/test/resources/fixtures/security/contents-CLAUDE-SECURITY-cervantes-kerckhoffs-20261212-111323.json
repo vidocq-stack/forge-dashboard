@@ -1,0 +1,22 @@
+[
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.jsonl",
+  "path": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.jsonl",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.md",
+  "path": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.md",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.sarif",
+  "path": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.sarif",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-REVISION-19d9557fc153.json",
+  "path": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-REVISION-19d9557fc153.json",
+  "type": "file"
+ }
+]

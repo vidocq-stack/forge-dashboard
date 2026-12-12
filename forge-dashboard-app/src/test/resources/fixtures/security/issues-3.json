@@ -1,0 +1,1302 @@
+[
+ {
+  "id": 103757,
+  "number": 89,
+  "title": "[CHAMPOLLION] JSON-B: a customised JsonbConfig does not switch off generated bindings found later through the type's class loader",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/triage"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "`ChampollionJsonb` (constructor, `ChampollionJsonb.java:130-137`) replaces the generated bindings by `StaticBindings.EMPTY` under a configuration that changes the mapping (adapters, serializers, visibility strategy, naming, order...) only when `generated.view()` is non-empty. When the loaders scanned at construction held no binding, `view()` is empty but `StaticBindings.later` is still set (`StaticBindings.java:72`, `get` 125-128, `lookLater` 138-148), so a type whose own class loader lists a `$$Binding` is served by the generated binding anyway, ignoring the configuration. Seen in the triage test: a `Jsonb` built with `PropertyOrderStrategy.ANY` and a context class loader without bindings wrote `{\"name\":\"bob\",\"role\":\"admin\"}` for a type whose generated binding exposes `role` (the runtime hides it). Effect: `JsonbConfig.withSerializers/withAdapters/withPropertyVisibilityStrategy` (for example a redacting serializer) are bypassed for such types. Likely situations: `vidocq dev` hot reload (the case `later` was added for, BUG-20261102-01) and a `Jsonb` built from a parent layer. Fix: decide on the configuration, not on `view()`: when the mapping is customised, never consult generated bindings (set `later` off too), and test it with a binding visible only through the type's loader.\n\n## Origin\n\nNoticed on 2026-12-04 while triaging the scan findings.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/89",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:56:57Z",
+  "updated_at": "2026-12-10T23:57:29Z",
+  "closed_at": "2026-12-10T23:57:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103756,
+  "number": 88,
+  "title": "[CHAMPOLLION] JSON: no nesting depth limit, a deep body ends in StackOverflowError (20261202-F15)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Symptom\nThe JSON parser and every JSON-B reader (runtime, generated REST bindings, `@JsonbStatic` bindings) recurse once per nesting level with no limit, so a body of a few hundred KB ends in `StackOverflowError`.\n\n## Where\n`ChampollionJsonParser` (no depth limit, `pushNest`), `RestBindingEmitter.java:562`, `JsonbStaticProcessor.java:904`, the runtime readers in `RuntimeReadRegistry`.\n\n## How it was checked\nReproduced: 300 KB body nesting `Node` 20,000 levels -> `StackOverflowError` for the generated and the `@JsonbStatic` binding. Chappe contains the error per request (`HttpConnection`), so the impact is one failed request; a transport that only catches `Exception` is worse off.\n\n## Suggested fix\nA configurable maximum nesting depth in `ChampollionJsonParser` (Jackson and Parsson default around 1000), enforced in `pushNest` with a `JsonParsingException`, so every reader above it is bounded.\n\n## Findings\n\n- `20261202-F15`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/88",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:56:57Z",
+  "updated_at": "2026-12-09T12:15:00Z",
+  "closed_at": "2026-12-09T12:14:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103755,
+  "number": 87,
+  "title": "[CHAMPOLLION] Protobuf: Protobuf.parser runs a ServiceLoader lookup per call, once per embedded message in static parsers (F84)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\n`Protobuf.parser(Class)` creates a `ServiceLoader` and iterates the providers on every call, uncached. The parser generated for `@ProtobufStatic` calls it for every embedded message on the wire, so a message made of many empty embedded messages (2 bytes each) costs one service lookup per 2 bytes.\n\n## Where\n`Protobuf.java:55-65`; generated `readNested` in `ProtobufStaticProcessor.java:201-209`, used for every MESSAGE field (377). `ProtobufJsonRuntime` and `Any.unpack` also call it per value.\n\n## How it was checked\nMeasured ~8 us per `Protobuf.parser` call (no provider on the class path; each provider adds a class load and instantiation): the ~2,000,000 embedded messages of a 4 MiB message cost about 16 s of CPU instead of tens of ms. The per-message call is read from the generated code, not run.\n\n## Suggested fix\nCache the resolved parser per class (`ClassValue<Parser<?>>`, including the runtime fallback), and have the generated parser reference the nested type's static parser directly when it is `@ProtobufStatic`.\n\n## Findings\n\n- `20261201-F84`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/87",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:56:26Z",
+  "updated_at": "2026-12-10T12:40:51Z",
+  "closed_at": "2026-12-10T12:40:51Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103754,
+  "number": 86,
+  "title": "[CHAMPOLLION] Protobuf JSON: Any inside Any is unwrapped without a depth limit and copies the payload per level (F50, F58)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\nThe protobuf JSON mapping unwraps an `Any` that holds an `Any` recursively, with no depth limit and with a fresh decoder (recursion depth 0) per level; each level copies the remaining payload. `google.protobuf.Any` is always registered, so no application type is needed.\n\n## Where\n- Write (binary -> JSON): `ProtobufJsonRuntime.java:409-449` `writeAny` (`parseFrom(any.value())` at 433, `writeWktAsValue` at 440).\n- Read (JSON -> binary): `readAnyFromObject` (461-502) and `wktAnyValue` (505-516, `Protobuf.toByteArray` per level); a registered message type also re-prints and re-parses its subtree (499-500).\n\n## How it was checked\nReproduced:\n- `ProtobufJson.toJson` of a 145 KB binary Any nested 1000 levels allocates 129 MiB; 5000 levels (325 KB) -> `StackOverflowError`; a 1 MiB message nested 200 levels -> `OutOfMemoryError` in a 96 MiB heap, while the same payload at depth 1 is written.\n- `ProtobufJson.fromJson(Any.class)` of 160 KB JSON with 1000 levels allocates 119 MiB.\nReach needs an application that converts a peer's message containing an `Any` to or from JSON (logging, transcoding, error details).\n\n## Suggested fix\nCarry a depth counter through `writeAny`/`readAnyFromObject` (and into the decoder: parse `any.value()` on a stream that inherits the recursion depth), fail above the protobuf limit of 100, and avoid the per-level copy (decode from offset/length, write the inner bytes directly).\n\n## Findings\n\n- `20261201-F50`\n- `20261201-F58`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/86",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:55:55Z",
+  "updated_at": "2026-12-10T20:38:52Z",
+  "closed_at": "2026-12-10T20:38:52Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103753,
+  "number": 85,
+  "title": "[CHAMPOLLION] Protobuf: the stream decoder allocates the declared length before reading any payload (F40)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\n`Parser.parseFrom(InputStream)` allocates `new byte[size]` for a length-delimited field as soon as it reads the length, up to 2 GiB from a 6-byte message. The array decoder checks the bytes present first; the stream decoder cannot and has no total size limit.\n\n## Where\n`CodedInputStream.java:625-643` (`StreamDecoder.readRawBytes`), checked only against `getBytesUntilLimit()` which is `Integer.MAX_VALUE` at top level (610-613); reached from `skipField` (336), string/bytes reads and `RuntimeBinding.bufferMessage`.\n\n## How it was checked\nReproduced: a 6-byte message declaring 256 MiB, read through `parseFrom(InputStream)`, allocates 257 MiB before failing as truncated; `parseFrom(byte[])` of the same bytes allocates nothing. No caller of `parseFrom(InputStream)` in the repository; any application that parses a request body stream with this public API is exposed.\n\n## Suggested fix\nRead large values in bounded chunks so memory grows only with the bytes received (as protobuf-java does above its buffer size), give the stream decoder a total size limit that is on by default, and use `skipRawBytes` in `skipField` when no recorder is set.\n\n## Findings\n\n- `20261201-F40`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/85",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:55:55Z",
+  "updated_at": "2026-12-10T12:40:50Z",
+  "closed_at": "2026-12-10T12:40:50Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103751,
+  "number": 84,
+  "title": "[CHAMPOLLION] Protobuf: unknown groups recurse without limit and are re-emitted as top-level fields (20261202-F1, 20261202-F3)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\n`skipGroup` and `skipField` recurse into each other for nested unknown groups with no depth counter, and they record the group's inner fields under their own numbers as if they were fields of the message. With the `unknownFields` component, re-serialising emits them after the known fields, so a field value hidden in an unknown group overrides the validated one on the next parse.\n\n## Where\n`CodedInputStream.java:345-346` and `357-371` (`skipGroup` -> `skipField(nextTag, unknownFields)` at 364); `RuntimeBinding.writeMessage` re-emits unknown fields at the end (233-237).\n\n## How it was checked\nReproduced:\n- F1: 10,000 bytes of START_GROUP tags of an unknown field -> `StackOverflowError` (Chappe's gRPC runner contains it per call).\n- F3: `record Known(@ProtobufField(1) String name, UnknownFieldSet unknownFields)` fed `name=\"alice\"` then group 99 `{1: \"admin\"}`: first parse `name=alice`, unknown fields `[1]`; after `toByteArray()` and a second parse, `name=admin`. An intermediary that validates and forwards is bypassed.\n\n## Suggested fix\nRewrite `skipGroup` iteratively (or with the recursion counter), and record an unknown group as one group entry of its field number (START_GROUP ... END_GROUP bytes), never its inner fields as top-level fields. Tests for both cases.\n\n## Findings\n\n- `20261202-F1`\n- `20261202-F3`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/84",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:55:24Z",
+  "updated_at": "2026-12-05T18:35:50Z",
+  "closed_at": "2026-12-05T18:35:50Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103749,
+  "number": 83,
+  "title": "[CHAMPOLLION] JSON-P: JSON Patch `copy` has no size budget, a 1 KB patch builds a document of billions of nodes (F30)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\n`copy` inserts the source value by reference with no limit on repetitions or resulting size. Repeating `{\"op\":\"copy\",\"from\":\"/z\",\"path\":\"/z/-\"}` doubles the logical size at each operation; applying is instant, but every later traversal (`toString`, writing, `hashCode`, `equals`) visits all nodes. A failing `test` operation also puts both values in its exception message.\n\n## Where\n`champollion-jsonp` `ChampollionJsonPatch.java:104` (`applyCopy`), `:116` (test failure message).\n\n## How it was checked\nReproduced: on `{\"z\":[0]}`, n copy operations apply in < 1 ms; `toString` then yields 262,149 chars for n=16 (641-byte patch), 16,777,221 chars for n=22 (881 bytes). About 32 operations (~1.3 KB) is ~17 GB. No production caller of `Json.createPatch` in the repository: reach needs an application that applies a client JSON Patch, which is what the API is for.\n\n## Suggested fix\nAccount for the size of every value inserted by `copy`/`add` during one `apply` and fail with a `JsonException` above a limit (configurable, on by default); cap the number of operations; truncate the values in the `test` failure message.\n\n## Findings\n\n- `20261201-F30`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/83",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:54:54Z",
+  "updated_at": "2026-12-09T12:14:42Z",
+  "closed_at": "2026-12-06T16:11:46Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103748,
+  "number": 82,
+  "title": "[CHAMPOLLION] Codegen: a generated REST binding exposes a property hidden on another class of the hierarchy (F54, F62)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\nThe generated `<Type>$$Binding`, used first under the default configuration, writes and reads properties the runtime hides, when the hiding annotation sits in another class of the hierarchy than the members the binding models:\n- a subclass overrides the getter/setter with `@JsonbTransient` (F54);\n- the `@JsonbTransient` or `transient` field is declared in a superclass and the accessors in a subclass (F62).\n\n## Where\n`champollion-codegen-apt` `RestBindings.java`: `classProperties` (715-735) models one level at a time; `levelProperties` (738-762) pairs accessors with a field of the same class only; `classProperty` returns at 954 for a non-public field without accessors before any annotation check, and `transientReason` (1271-1275) returns null for an all-transient level, so nothing enters `seen` and the conflict check (726) never fires.\n\n## How it was checked\nReproduced with the module's `GeneratedBindings` harness (JAX-RS resource taking/returning the types), compared with the same sources compiled with `-proc:none` (pure runtime):\n- F54: generated writes `{\"name\":\"bob\",\"role\":\"admin\"}` and reads `role=admin` from a request; runtime writes `{\"name\":\"bob\"}`, reads `role=null`.\n- F62: generated writes `{\"name\":\"bob\",\"pin\":\"1234\",\"secret\":\"s3cr3t\"}` and reads both; runtime hides and ignores both.\nThe processor emitted no note for either type.\n\n## Suggested fix\nDecide transience per property over the whole hierarchy, as the runtime does (`hidesProperty`, `isHiddenSetter`): look the field up along the superclasses and consider every declaration of an accessor; when a level hides a property another level declares, drop it (or leave the type to the runtime with a note). Add both fixtures to `RestBindingsTest` and a differential test against the runtime.\n\n## Findings\n\n- `20261201-F54`\n- `20261201-F62`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/82",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:54:53Z",
+  "updated_at": "2026-12-05T23:08:03Z",
+  "closed_at": "2026-12-05T23:08:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103747,
+  "number": 81,
+  "title": "[CHAMPOLLION] JSON-B: @JsonbTransient on an overridden or implemented getter is lost (20261202-F8)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\nA getter marked `@JsonbTransient` in a superclass or an interface is written again as soon as a subclass overrides or implements it without repeating the annotation. Other customisations (`@JsonbProperty`, formats) are inherited through `overriddenWith`; this one is not.\n\n## Where\n`RuntimeBindingRegistry.java:999-1003` (`hidesProperty` checks only the most specific declaration from `accessorCandidates`, 959-984), versus `overriddenWith` (1053) used for the other annotations. Behaviour since 258313934 (BUG-20261029-02), which stopped walking the declarations of the superclasses.\n\n## How it was checked\nReproduced: `TBase { @JsonbTransient public String getToken() }`, `TSub extends TBase { @Override public String getToken() }` -> `{\"name\":\"n\",\"token\":\"sub-token\"}` (TBase alone -> `{\"name\":\"n\"}`). An interface `@JsonbTransient String getSecret()` implemented by a class -> `{\"secret\":\"iface-secret\",...}`.\n\n## Suggested fix\nUse `overriddenWith(m, JsonbTransient.class)` in `hidesProperty` (and the setter-side check in `RuntimeReadRegistry`), and keep `RestBindings` in step (it should refuse or hide such a property, as the runtime will).\n\n## Findings\n\n- `20261202-F8`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/81",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:54:23Z",
+  "updated_at": "2026-12-05T23:08:02Z",
+  "closed_at": "2026-12-05T23:08:02Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103731,
+  "number": 80,
+  "title": "[CHAMPOLLION] JSON-B: class-level @JsonbTypeAdapter, @JsonbTypeSerializer and @JsonbTypeDeserializer are ignored (20261202-F5, 20261202-F11)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\nAn adapter, serializer or deserializer declared on the class itself is never applied: the type is written and read by the default mapping. A serializer meant to mask a value leaks it; a deserializer meant to validate or to restrict members is bypassed, and every public setter/field becomes bindable. The reference page promises \"Adapter on a property or class\".\n\n## Where\n- Write: `RuntimeBindingRegistry.java:169-204` (`resolveClassNow`) and `writerFor` (206-232): `adapterWriterFor` / `serializerWriterFor` (241, 270) only consult `JsonbConfig` registrations; annotations are read on members only (294-296, 541-557).\n- Read: `RuntimeReadRegistry.java:184-211` (`resolveClassNow`), annotations read on members only (391-393, 2056-2068).\n\n## How it was checked\nReproduced:\n- `@JsonbTypeSerializer(MaskSer.class) class Card` -> `{\"number\":\"4111111111111111\"}` as root and as a member, instead of `\"****\"`.\n- `@JsonbTypeAdapter(TokAdapter.class) class Tok` -> `{\"value\":\"secret-token\"}` instead of `\"redacted\"`; on read the adapter is skipped too.\n- `@JsonbTypeDeserializer(StrictDeser.class) class Order` (rejects `qty < 0`, never takes `approved`): `{\"qty\":-5,\"approved\":true}` binds `qty=-5, approved=true`.\n\n## Suggested fix\nIn `resolveClassNow` (both registries), before the default mapping, look up `@JsonbTypeAdapter` / `@JsonbTypeSerializer` / `@JsonbTypeDeserializer` on the class (spec §4.7.1 / §4.7.2) and build the same writer/reader as for a member. Check what `RestBindings` does for such a class (it should leave it to the runtime). Add the cases above as tests.\n\n## Findings\n\n- `20261202-F5`\n- `20261202-F11`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/80",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:11Z",
+  "updated_at": "2026-12-10T12:41:01Z",
+  "closed_at": "2026-12-10T12:41:01Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103730,
+  "number": 79,
+  "title": "[CHAMPOLLION] JSON-B: a @JsonbTypeInfo subtype ignores @JsonbTransient, transient fields and visibility on read and write (F19, F20)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Symptom\nA class below a `@JsonbTypeInfo` type is read and written by a separate code path that skips the property filters of an ordinary bean. Members the application hid are bound from client JSON (mass assignment) and written to responses (disclosure).\n\n## Where\n- Read: `RuntimeReadRegistry.java:195-197` -> `polymorphicReader` -> `readMembersOnly` (1943-1965) -> `subtypeWriters` (2002-2021): every public setter and public field, keyed by Java name, no `isHiddenSetter`, no `@JsonbTransient` getter check, no visibility strategy, no `@JsonbProperty` names, rebuilt on every read.\n- Write: `RuntimeBindingRegistry.java:187-188` -> `polymorphicWriter` (1574) -> `propertiesFromPojo` (1634-1654): skips only a getter that itself carries `@JsonbTransient`; no `hidesProperty`, no visibility strategy, no member `@JsonbTypeAdapter`/`@JsonbTypeSerializer` (`polymorphicGetterProperty` 1656-1662).\n- Records are not affected. The generated bindings leave class hierarchies with `@JsonbTypeInfo` to the runtime (`RestBindings.polymorphicBase`, `typeAnnotations`).\n\n## How it was checked\nReproduced: subtype with a `@JsonbTransient` getter+setter `admin`, a `@JsonbTransient` field `role`, a `transient` field `pin`.\n- Read `{\"@type\":\"user\",\"name\":\"eve\",\"admin\":true,\"role\":\"root\",\"pin\":\"9999\"}` as the base or the subtype: all three set. Same class without `@JsonbTypeInfo`: none set.\n- Write: `{\"@type\":\"user\",\"role\":\"root\",\"pin\":\"1234\",\"name\":\"bob\"}` vs `{\"name\":\"bob\"}` for the plain bean.\n\n## Suggested fix\nBuild the readers and writers of a polymorphic subtype with the ordinary bean code (`resolvePojo` on both sides) and only add the discriminator members; cache them per class. Add differential tests: a class must map the same members with and without a `@JsonbTypeInfo` parent.\n\n## Findings\n\n- `20261201-F19`\n- `20261201-F20`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/79",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:11Z",
+  "updated_at": "2026-12-10T12:41:00Z",
+  "closed_at": "2026-12-10T12:41:00Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103729,
+  "number": 78,
+  "title": "[CHAMPOLLION] Protobuf: singular embedded messages are copied per level and reset the recursion limit (F35, F63)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Symptom\nThe reflective protobuf reader buffers every singular message field, copies it twice more and parses it on a brand-new `CodedInputStream` whose recursion depth is 0. The recursion limit of 100 never applies to a chain of singular messages, the stack is the only bound, and each level keeps copies of the rest of the message: memory grows as depth x size.\n\n## Where\n`champollion-protobuf` `internal/RuntimeBinding.java`: `readFields` (620-622) -> `bufferMessage` (633-641, `readRawBytes` + `ByteArrayOutputStream`) -> `parseMergedMessages` (659-669, `toByteArray` + `CodedInputStream.newInstance(merged)`); depth is incremented only on the repeated and map paths (773, 812). The well-known `Value`/`Struct`/`ListValue` always take this path (no static parser) and contain themselves through singular fields.\n\n## How it was checked\nReproduced with `google.protobuf.Value` nested through `list_value`:\n- depth 150 parses (the limit is 100); `StackOverflowError` from ~1000 levels (6 KB).\n- 4 MiB message nested 40 levels: `OutOfMemoryError` in a 96 MiB heap; the same 4 MiB at depth 1 parses.\n- 1 MiB message at depth 100 allocates 304 MiB (9 MiB at depth 1).\nWith gRPC's 4 MiB message limit and ~900 usable levels, one message can hold several GB: an `OutOfMemoryError` that hits the whole JVM. Precondition: a request type that contains `Value`/`Struct`/`ListValue` or any self-recursive message, read with the default reflective runtime (or a static parser whose nested type is not `@ProtobufStatic`).\n\n## Suggested fix\nParse a singular embedded message in place with `pushLimit` + `incrementRecursionDepth`, as the repeated path does; buffer only when the same field occurs a second time, and then parse the merged bytes on a stream that inherits the parent's depth and limit (or merge the parsed records instead of the bytes). Add tests: depth 101 must fail with the recursion-limit error, and memory at depth 50 must stay near the message size.\n\n## Findings\n\n- `20261201-F35`\n- `20261201-F63`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/78",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:10Z",
+  "updated_at": "2026-12-04T15:16:12Z",
+  "closed_at": "2026-12-04T15:16:12Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103728,
+  "number": 77,
+  "title": "[CHAMPOLLION] JSON-B: each array level wraps the parser again, so nested JSON costs depth x tokens of CPU (F49, F55, F56)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Symptom\nReading a JSON array element wraps the current parser in a new `PrimedParser`/`PrimedJsonParser`, whose delegate is the wrapper of the enclosing array. At array depth D every `next()`, `getString()`, `skipObject()`... walks D delegates, so a body that nests a few thousand arrays and then carries many tokens costs depth x tokens.\n\n## Where\n- Runtime: `RuntimeReadRegistry.readDynamicArray` (champollion-jsonb, `RuntimeReadRegistry.java:1888-1896`), `collectionReader` (1597/1606), `collectArray` (1791/1802): any target typed `Object`, `Map<String,Object>`, `List<Object>`, a type variable, an abstract class, or a type holding a collection of itself.\n- Generated bindings: `RestBindingEmitter.java:504, 562, 654` (`binding.read(new PrimedJsonParser(e, p), ctx)`), `JsonbStaticProcessor.java:768, 904`.\n- `PrimedJsonParser.java:53-74` forwards every call.\n- No nesting limit anywhere (`ChampollionJsonParser` keeps a growing bit stack).\n\n## How it was checked\nReproduced on the current tree (test in a scratch copy):\n- `Object.class`, 800 KB body, 400k tokens: 27 ms flat, 2.2 s at depth 500, 4.4 s at depth 1000.\n- On a virtual thread, 1 MB body at depth 8000: 45.6 s vs 29 ms flat (~1500x). A 10 MiB body (Chappe's default limit) is minutes of CPU per request, and a virtual thread busy in CPU pins its carrier: a handful of requests stall the server.\n- `record Node(String name, List<Node> children)`: generated REST binding 4.5 s, `@JsonbStatic` binding 4.5 s, reflective runtime 4.65 s at depth 1000 for 2.4 MB (vs 10-18 ms at depth 1).\n\n## Suggested fix\nNever stack wrappers: when the parser to prime is already a `PrimedJsonParser` whose primed event is consumed, prime its delegate instead (a static factory `PrimedJsonParser.of(event, p)` that unwraps), or pass the pending event down explicitly instead of wrapping. Add a regression test that times depth 1 vs depth 2000 with the same tokens. A nesting depth limit (issue on F15) bounds the stack but not this cost.\n\n## Findings\n\n- `20261201-F49`\n- `20261201-F55`\n- `20261201-F56`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/77",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:10Z",
+  "updated_at": "2026-12-04T15:11:00Z",
+  "closed_at": "2026-12-04T15:11:00Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103727,
+  "number": 76,
+  "title": "[FOY] A mapping added in code to a declared filter is recorded but never routed (20261202-F14)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`getFilterRegistration(name)` returns the registration of a filter declared in `web.xml` or by `@WebFilter`, which accepts `addMappingForUrlPatterns` / `addMappingForServletNames` and reports the mapping, but the deployer builds the chain from the model's mappings only and skips declared names among dynamic registrations. A security filter mapped that way never runs, with no warning.\n\n## Code\n\n- `foy-core` `internal/container/VidocqServletContext.java:936-939`\n- `foy-core` `internal/boot/WebAppDeployer.java:464-467`, `:585-597`\n\n## How it was checked\n\nReproduced: an initializer adds `/data` to a declared refusing filter; `getUrlPatternMappings()` shows `/data`, yet `GET /data` answers 200. The same filter mapped in the model answers 403.\n\n## Suggested fix\n\nBuild the chain from every registration's `allMappings()` (declared and dynamic, in Servlet 6.1 order), so that a mapping added in code to a declared filter is routed like one in the descriptor.\n\n## Findings\n\n- `20261202-F14`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/76",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:09Z",
+  "updated_at": "2026-12-10T15:40:07Z",
+  "closed_at": "2026-12-10T15:40:07Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103726,
+  "number": 75,
+  "title": "[FOY] WebSocket: the session URI is built from the raw request target, not the matched path (F88)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`HandshakeRequestImpl.requestUriOf` concatenates `request.getRequestURI()` (raw: dot segments, `;params`, a raw `#`) into the URI returned by `HandshakeRequest.getRequestURI()` and `Session.getRequestURI()`, while the endpoint match and the security constraint use the canonical path. `/ctx/push/admin#/../chat` is matched and authorized as `/push/chat` but its URI path reads `/ctx/push/admin`. The method's own Javadoc states the invariant this breaks (and enforces it for `Host`).\n\n## Code\n\n`foy-websocket` `HandshakeRequestImpl.java:170`; `foy-core` `RequestPaths` accepts a raw `#`.\n\n## How it was checked\n\nRead only. No code in the repository routes or authorizes on this URI; harm depends on a framework (Atmosphere per the project's notes) doing so, with a client speaking raw HTTP.\n\n## Suggested fix\n\nBuild the URI from the context path plus the percent-encoded canonical path, then the query; or refuse the handshake when the raw target is not canonical. Refuse a raw `#` in any request target.\n\n## Findings\n\n- `20261201-F88`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/75",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:09Z",
+  "updated_at": "2026-12-10T15:40:07Z",
+  "closed_at": "2026-12-10T15:40:07Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103725,
+  "number": 74,
+  "title": "[FOY] A namespace-prefixed web.xml loses its security constraints without an error (F53)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`WebXmlParser` parses non-namespace-aware and matches top-level elements by local name, but nested lookups (`childrenByTag`, `firstChild`, `firstText`) compare the qualified tag name. In a descriptor whose elements carry a prefix (`<j:web-app xmlns:j=...>`), `<j:security-constraint>` is accepted with no collection and no role, so it protects nothing, and nothing is logged.\n\n## Code\n\n`foy-core` `internal/webxml/WebXmlParser.java:79`, `:162` (`localName`), `:565-568` (`childrenByTag`).\n\n## How it was checked\n\nReproduced: parsing a prefixed descriptor with one constraint on `/admin/*` (role admin) gives `SecurityConstraintDef[collections=[], rolesAllowed=null]`.\n\n## Suggested fix\n\nMatch nested elements by local name too (or parse namespace-aware and compare `getLocalName()`), and fail the deployment on a `<security-constraint>` without a `<web-resource-collection>` / `<url-pattern>`.\n\n## Findings\n\n- `20261201-F53`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/74",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:09Z",
+  "updated_at": "2026-12-10T15:40:06Z",
+  "closed_at": "2026-12-10T15:40:06Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103724,
+  "number": 73,
+  "title": "[FOY] encodeURL appends the session id to URLs that a browser resolves elsewhere (F47)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`HttpServletResponseImpl.targetsThisApplication` treats any string that does not start with `//`, `/` or a strict scheme as relative to this application, without parsing it. `\" https://evil.example/\"`, `\"\\\\evil.example/\"`, `\"ht\\ttps://evil.example/\"` and `\"../other-app/x\"` get `;jsessionid=<id>` from `encodeURL` / `encodeRedirectURL`, and browsers strip the leading space or tab and treat `\\` as `/`.\n\n## Code\n\n`foy-core` `internal/bridge/HttpServletResponseImpl.java:709-742`.\n\n## How it was checked\n\nRead only. Needs an application that passes an attacker-influenced URL to `encodeURL` and writes the result itself (the container's `sendRedirect` percent-encodes these characters), URL tracking (the default) and a request without the session cookie.\n\n## Suggested fix\n\nReturn the URL unchanged when it contains whitespace, control characters or a backslash, or does not parse as a `URI`; resolve a relative reference against the request URL and require the request's scheme, host, port and a path under the context path, as Tomcat's `isEncodeable` does.\n\n## Findings\n\n- `20261201-F47`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/73",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:08Z",
+  "updated_at": "2026-12-10T15:40:05Z",
+  "closed_at": "2026-12-10T15:40:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103723,
+  "number": 72,
+  "title": "[FOY] The asterisk-form target `*` reaches the application's `/` servlet past constraints and filters (F36)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`ChappeServletBridge.resolve` returns `*` unchanged for every method, `admitted()` returns true for `*` before `WebSecurity.admit`, and the dispatcher maps it to the application's `/` servlet; filters mapped to `/*` do not match it. `GET *`, `POST *` and so on therefore run the `/` servlet with no constraint, transport guarantee, deny-uncovered rule or filter.\n\n## Reach\n\nOnly when the Foy handler is the Chappe server handler itself (`getting-started.adoc:75` for a root context, `foy-zap-target`). The Vidocq runtime mounts through a Chappe Router, whose `dispatchToMount` never routes `*`.\n\n## How it was checked\n\nReproduced: with a `/*` constraint (role admin) and a refusing filter on `/*`, `GET /x` -> 401, `GET *` -> 200 with the `/` servlet's body, `POST *` -> 200.\n\n## Suggested fix\n\nAccept `*` only with OPTIONS and answer it in the bridge (an `Allow` header) without dispatching to an application servlet; answer 400 to any other method with `*`. Do not exempt any dispatched request from `WebSecurity.admit`.\n\n## Findings\n\n- `20261201-F36`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/72",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:08Z",
+  "updated_at": "2026-12-10T12:40:50Z",
+  "closed_at": "2026-12-10T12:40:50Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103721,
+  "number": 71,
+  "title": "[FOY] A %3F in the request path steers a relative getRequestDispatcher past a security constraint (20261202-F29)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`HttpServletRequestImpl.getRequestDispatcher` resolves a relative path against the decoded `servletPath + pathInfo`, and `VidocqServletContext.getRequestDispatcher` then splits the joined path at the first `?`. A client's `%3F` thus cuts the dispatch path where it chooses. Constraints are checked on the REQUEST path only, so a forward lands on a resource an exact or extension constraint protects.\n\n## Code\n\n- `foy-core` `internal/bridge/HttpServletRequestImpl.java:921-931`\n- `foy-core` `internal/container/VidocqServletContext.java:727`\n\n## How it was checked\n\nReproduced: a front servlet on `/pages/*` forwards to the relative `view`; `/pages/admin` (exact) requires role admin. `GET /pages/admin` -> 401; `GET /pages/admin%3F/x` -> 200 with the admin servlet's body. Needs an application doing relative dispatch from a prefix or default servlet.\n\n## Suggested fix\n\nPercent-encode the parent path before joining (Tomcat's `dispatchersUseEncodedPaths`, on by default) and decode once in the context, or refuse a decoded `?` (and `#`) in the parent.\n\n## Findings\n\n- `20261202-F29`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/71",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:08Z",
+  "updated_at": "2026-12-04T15:16:13Z",
+  "closed_at": "2026-12-04T15:16:13Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103720,
+  "number": 70,
+  "title": "[FOY] WebSocket: the asynchronous send queue of a session has no bound (F85)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nEvery `getAsyncRemote()` send goes into an unbounded `ConcurrentLinkedQueue` drained by one thread that a peer slows by not reading. The default send timeout is 0, and with a timeout only the send being written has a deadline. An endpoint that broadcasts or pushes through the async remote lets a peer that reads slowly enough to dodge Chappe's per-write `writeTimeout` grow the heap without limit.\n\n## Code\n\n`foy-websocket` `AsyncRemote.java:57`, `:139-141`.\n\n## How it was checked\n\nReproduced with the test peer holding writes: 10,000 sends of 4 KiB were all accepted, none failed, 42 MiB retained. The send-timeout path (close waiting on Chappe's write lock while `closed` stays false) was read, not run.\n\n## Suggested fix\n\nBound the queue by entries and bytes; fail the send and close the session on overflow. Fail queued sends whose deadline passed wherever they are in the queue; on a send-timeout expiry abort the transport and mark the remote closed at once.\n\n## Findings\n\n- `20261201-F85`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/70",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:07Z",
+  "updated_at": "2026-12-10T15:40:05Z",
+  "closed_at": "2026-12-10T15:40:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103719,
+  "number": 69,
+  "title": "[FOY] A HEAD, 204 or 304 commit releases the exchange while the servlet still runs (F83, 20261202-F4)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nAt the first commit of a HEAD request, or of a 204/304 response, `commitHead` hands Chappe an empty body, so `handle()` returns and Chappe ends the exchange while the servlet's pipeline thread keeps running. Two consequences:\n\n1. The suppressed body drops every write and never fails, so a servlet that streams until a write fails (SSE, long polling, exports) never ends after the client leaves. Pipelines are no longer bounded by connections or by `SETTINGS_MAX_CONCURRENT_STREAMS`: each HEAD leaves one running forever.\n2. On HTTP/1.1, Chappe resets and refills its single per-connection `HttpRequestImpl` with the next request, which `HttpServletRequestImpl` reads lazily: the still-running servlet reads the next request's method, URI and headers (behind a proxy that reuses backend connections, another user's `Authorization` or `Cookie`).\n\n## Code\n\n- `foy-core` `internal/bridge/ChappeServletBridge.java:312-314` (`commitHead`)\n- `foy-core` `internal/bridge/ServletOutputStreamImpl.java:393-405`\n- `chappe-http` `HttpRequestImpl.java:178` (`reset`), `HttpConnection` request loop\n\n## How it was checked\n\nReproduced on the current tree:\n- a servlet that flushes then writes 1 KiB every 20 ms: GET then client close ends it with an IOException; HEAD then client close leaves it writing 3 s later (64 -> 127 iterations), never ended.\n- a servlet that flushes on HEAD and reads its request 500 ms later saw `bob /next Bearer bob-token`, the next request on the connection, instead of `alice /peek`.\n\n## Suggested fix\n\nKeep the exchange open until the pipeline ends for a body-less commit (a body whose end is signalled by `finishBody`, as for a live body), or snapshot the request before releasing it and make writes to a suppressed body fail once the client is gone or the stream reset; bound the pipelines a connection may have in flight.\n\n## Findings\n\n- `20261201-F83`\n- `20261202-F4`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/69",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:07Z",
+  "updated_at": "2026-12-06T15:17:47Z",
+  "closed_at": "2026-12-06T15:17:41Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103718,
+  "number": 68,
+  "title": "[FOY] Session id rotation at login sends the new id to other requests in flight on the old id (F46)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`changeSessionId` renames the same `HttpSessionImpl` in place, and at the end of every request the bridge emits `Set-Cookie` with the session's current id whenever it differs from the id the request sent. A request still in flight on the pre-login id when the victim logs in therefore receives the new, authenticated id. This defeats the session fixation defence of the login.\n\n## Code\n\n- `foy-core` `internal/bridge/ChappeServletBridge.java:1352-1357` (`sessionCookieHeader`)\n- `foy-core` `internal/session/SessionManager.java` `changeSessionId`\n- the same rule in `HttpServletResponseImpl.encodeURL`\n\n## How it was checked\n\nReproduced: a request on the old id, held in a servlet that never touches the session, ended after another request called `changeSessionId()` and got `Set-Cookie: JSESSIONID=<new id>`.\n\nThe attacker still needs to plant the pre-login id (URL tracking, on by default, with a URL-encoded login form action, or cookie injection), then keep a request open on it (any slow endpoint, or a trickled body).\n\n## Suggested fix\n\nEmit the cookie (and encode the id in URLs) only on the request that created the session or called `changeSessionId`, recorded on that `HttpServletRequestImpl`; never on requests that merely share the session object.\n\n## Findings\n\n- `20261201-F46`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/68",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:07Z",
+  "updated_at": "2026-12-06T16:32:40Z",
+  "closed_at": "2026-12-06T16:32:35Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103717,
+  "number": 67,
+  "title": "[FOY] No limit on the number of request parameters: a 2 MiB form retains ~57 MiB (F44)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`HttpServletRequestImpl.decodeInto` splits the query and the urlencoded body on `&` with no cap on the number of pairs; each distinct name costs a String, a map entry and a list. `RequestLimits` bounds the body size (2 MiB) but not the count. FORM login parses `j_username` before authentication, so no application code is needed where FORM is configured.\n\n## Code\n\n- `foy-core` `internal/bridge/HttpServletRequestImpl.java:470-475`\n- `foy-core` `internal/http/RequestLimits.java`\n\n## How it was checked\n\nReproduced on the current tree: a 2,097,138-byte body of 245,361 distinct names, read with `getParameterMap()`, retains 57 MiB after GC while the request holds it (about 28 times the body). About 18 parallel requests fill a 1 GiB heap.\n\n## Suggested fix\n\nA `maxParameterCount` in `RequestLimits` (Tomcat caps it with its connector's `maxParameterCount`), enforced across query, form body and multipart fields, failing with 400 or 413; parse the body incrementally rather than through `split`.\n\n## Findings\n\n- `20261201-F44`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/67",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:06Z",
+  "updated_at": "2026-12-06T19:17:09Z",
+  "closed_at": "2026-12-06T19:17:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103716,
+  "number": 66,
+  "title": "[FOY] WebSocket: an upgraded connection has no idle bound by default (F34)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`FoyServerContainer.maxSessionIdleTimeout` defaults to 0 and nothing in the repository (runtime included) sets it; Chappe bounds reads inside a message (BUG-20261203-20) but not the wait between two messages, and has no connection limit. A client that completes a handshake on any endpoint reachable without authentication (no `Origin` passes the origin policy) and then stays silent holds a socket and a thread forever; many such clients exhaust file descriptors. Plain HTTP connections are bounded by `idleTimeout` (CHAPPE-005, CHAPPE-028).\n\n## Code\n\n- `foy-websocket` `FoyServerContainer.java:70`\n- Chappe `WebSocketConnection` (wait between messages), `ChappeServer` accept loop\n\n## How it was checked\n\nThe existing `SessionEndToEndTest.anIdleConnectionOutlivesChappesIdleTimeout` (a silent connection outlives `idleTimeout` = 1 s) passes on the current tree. The default is documented in WEBSOCKET.md and usage.adoc:272.\n\n## Suggested fix\n\nA finite default session idle timeout in the container (with server pings so a live page is not cut), or a transport-level idle bound for upgraded connections in Chappe; separately, a configurable maximum number of connections in Chappe.\n\n## Findings\n\n- `20261201-F34`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/66",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:06Z",
+  "updated_at": "2026-12-10T15:40:04Z",
+  "closed_at": "2026-12-10T15:40:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103715,
+  "number": 65,
+  "title": "[FOY] No limit on live HTTP sessions: each anonymous GET of a FORM-protected URL creates one (F28, F45)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`SessionManager.createNew` adds to `InMemorySessionStore` with no limit on the count, and the FORM challenge (`FormAuthenticator.challenge`) calls `getSession(true)` for every anonymous GET/HEAD of a protected URL, storing the request URI and query (up to Chappe's URI limit) as a note. A session lives 30 minutes by default and never expires with a timeout of 0 or less. A client that sends no cookie makes the server keep one session per request; over HTTP/2 a few bytes on the wire retain a session of about 1 KiB or more. Any endpoint that calls `getSession()` for anonymous clients does the same.\n\n## Code\n\n- `foy-core` `internal/security/FormAuthenticator.java:89`, `:121` (`savedTarget`)\n- `foy-core` `internal/session/SessionManager.java:183-187`\n- `foy-core` `internal/boot/WebAppDeployer.java:189` (store hard-wired)\n\n## How it was checked\n\nRead only: no session cap anywhere in foy-core, foy-api or foy-chappe. Heap cost per session not measured.\n\n## Suggested fix\n\nA configurable maximum of live sessions (refuse new ones with 503 above it, or evict the oldest never-joined), exposed on the builder and the runtime configuration. Give a session created by a FORM challenge a short timeout until login, and bound the saved target's length (or keep it out of the session).\n\n## Findings\n\n- `20261201-F28`\n- `20261201-F45`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/65",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:05Z",
+  "updated_at": "2026-12-09T12:54:28Z",
+  "closed_at": "2026-12-09T12:54:21Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103714,
+  "number": 64,
+  "title": "[FOY] A filter whose init() throws is left out and its URLs are served without it (F17)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nWhen a filter's `init()` throws (`ServletException` or a runtime exception) at deployment, `WebAppDeployer.initFilters` logs one WARNING and drops every mapping of that filter; the deployment completes. Every URL the filter guarded is then served without it. Applications put authentication, authorization and CSRF checks in filters, and their `init()` often reaches a key store or an identity provider, so an outage at start opens the application. Servlets fail closed (`InitFailureServlet` answers 500), listeners abort the deployment; Tomcat and Jetty fail the context start.\n\n## Code\n\n- `foy-core` `internal/boot/WebAppDeployer.java:708-722` (`initFilters`)\n- documented as intended in `foy/docs/en/modules/ROOT/pages/internals.adoc:228`\n\nSame family, to fix together: `runInitializers` (`WebAppDeployer.java:437-444`) logs and swallows a `ServletException` from `ServletContainerInitializer.onStartup`, so a security filter that initializer would add is silently absent; and `instantiate` (`:545-567`) skips a dynamic filter that cannot be instantiated with a WARNING.\n\n## How it was checked\n\nReproduced on the current tree: a guard filter mapped to `/*` whose `init()` throws; anonymous `GET /data` answers 200 with the servlet's body. The existing `WebAppDeployerEndToEndTest.runtimeExceptionFromInitIsAnInitFailure` asserts that same 200.\n\n## Suggested fix\n\nFail the deployment when a filter's `init()` throws (as for a failing listener or initializer), or keep its mappings and put a stub filter in its place that answers 503. Treat a `ServletException` of an initializer and a dynamic filter that cannot be instantiated the same way. Update internals.adoc.\n\n## Also: [FOY] A ServletContainerInitializer that throws ServletException is skipped and the deployment continues\n\n`WebAppDeployer.runInitializers` (`foy-core` `internal/boot/WebAppDeployer.java:437-444`) catches `ServletException` from `onStartup`, logs a WARNING and goes on, while a `RuntimeException` fails the deployment. An initializer that registers the application's security filter (or its constraints through `setServletSecurity`) and fails with a `ServletException` leaves the application served without them. internals.adoc:228 says an initializer failure fails the deployment. Read only. Same fix family as the init-failing filter issue (20261201-F17).\n\n## Also: [FOY] A dynamic filter that cannot be instantiated is skipped with a warning\n\n`WebAppDeployer.instantiate` (`foy-core` `internal/boot/WebAppDeployer.java:545-567`) returns null on `ClassNotFoundException`, `ServletException` or a runtime exception of the factory, and `dynamicFilter` then leaves the filter and its mappings out: a security filter added with `addFilter(name, Class)` whose construction fails (a CDI injection failure, for instance) is absent and the deployment completes. Read only. Fix with 20261201-F17.\n\n## Findings\n\n- `20261201-F17`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/64",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:05Z",
+  "updated_at": "2026-12-04T15:38:35Z",
+  "closed_at": "2026-12-04T15:38:35Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103713,
+  "number": 63,
+  "title": "[CHAPPE] Accept loop spins and logs a WARNING per iteration when accept() fails (descriptor exhaustion)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/triage"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Seen while checking F33/F42, read only. `ChappeServer.acceptOne` catches any `IOException` from `ch.accept()` (EMFILE/ENFILE included), logs it at WARNING with its stack trace and returns `true`, so the loop calls `accept()` again at once. Once a client has exhausted the descriptors (for example with silent WebSocket sessions, see the WebSocket idle issue), the accept loop busy-spins and floods the log until a descriptor frees. Suggested fix: back off (a short sleep growing to some hundreds of ms) after a failed accept and rate-limit the log.\n\n## Origin\n\nNoticed on 2026-12-04 while triaging the scan findings.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/63",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:05Z",
+  "updated_at": "2026-12-09T12:57:28Z",
+  "closed_at": "2026-12-09T12:57:22Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103712,
+  "number": 62,
+  "title": "[CHAPPE] gRPC client: connection setup holds the client lock with per-read timeouts only (F51)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`GrpcClient.connection` opens a new connection while holding the client's lock. `ClientConnection.open` bounds the TLS handshake and the wait for the server's SETTINGS with `setSoTimeout`, a bound per read: a server that trickles bytes keeps the opening caller past its deadline, and every other call (`lock.lock()`, not interruptible) and `close()` wait behind it. The Javadoc says the timeout bounds the connect, the handshake and the preface.\n\n## Code\n\n`chappe-grpc-client`, `GrpcClient.connection`, `GrpcClient.close`, `ClientConnection.open`/`handshake`/`start`.\n\n## Certainty\n\nRead only. The attacker is the configured server, or an on-path host for h2c.\n\n## Suggested fix\n\nBound the whole setup with one deadline (a watchdog that closes the socket), open outside the lock (or with `tryLock` bounded by the call deadline), and let `close()` not wait for an opening connection.\n\n## Findings\n\n- `20261201-F51`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/62",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:04Z",
+  "updated_at": "2026-12-10T15:40:12Z",
+  "closed_at": "2026-12-10T15:40:12Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103711,
+  "number": 61,
+  "title": "[CHAPPE] Accept loop: an accepted socket leaks when its setup fails (F42, F52)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nIn `acceptOne`, a failure of `configureBlocking`, `setOption(TCP_NODELAY)` or `setSoTimeout` is logged and the accepted channel is never closed nor registered. On macOS a connection reset before `accept()` makes `setOption` fail with EINVAL, so a client leaks one descriptor per reset connection. In `handleConnection`, both `bufferPool.acquire()` calls sit before the `try`: an `OutOfMemoryError` from `allocateDirect` leaves the channel open and in `activeConnections`.\n\n## Code\n\n`chappe-core`, `ChappeServer.acceptOne`, `ChappeServer.handleConnection`.\n\n## Certainty\n\nKernel half reproduced on macOS (setOption throws `SocketException: Invalid argument` on a reset connection, the channel stays open); the leak read, not run. Linux does not fail TCP_NODELAY this way. The OOM path was read only.\n\n## Suggested fix\n\nClose the channel in the `IOException` catch of `acceptOne` once accepted; move the buffer acquisition inside the `try` (null-safe release) and close the channel in `finally`.\n\n## Findings\n\n- `20261201-F42`\n- `20261201-F52`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/61",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:04Z",
+  "updated_at": "2026-12-09T12:57:28Z",
+  "closed_at": "2026-12-09T12:57:21Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103710,
+  "number": 60,
+  "title": "[CHAPPE] HTTP/2: an unknown :method ends the connection with a WARNING and a stack trace (F81)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`:method` is not checked; `HttpMethod.of` throws `IllegalArgumentException` on the frame loop, which logs the raw value (any octets HPACK decodes, up to the header-list limit) with a stack trace at WARNING and sends `GOAWAY(INTERNAL_ERROR)`, ending every stream of the connection. HTTP/1.1 answers 501 for the same request.\n\n## Code\n\n`chappe-http`, `Http2Connection.applyPseudoHeader`, `run()`'s `RuntimeException` catch.\n\n## Certainty\n\nRead only.\n\n## Suggested fix\n\nValidate `:method` as a token in `checkField`; answer an unknown one with 501 (or a stream error), not a connection error; never log raw request values unescaped.\n\n## Findings\n\n- `20261201-F81`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/60",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:04Z",
+  "updated_at": "2026-12-10T12:40:58Z",
+  "closed_at": "2026-12-10T12:40:58Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103709,
+  "number": 59,
+  "title": "[CHAPPE] Filter.gzip buffers the whole response body on the heap (F39)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`Filter.gzip` compresses the whole body into a `ByteArrayOutputStream` before sending it, with no size bound, file and streaming bodies included: a large compressible file costs its compressed size per concurrent request, and a live or endless stream is buffered until memory runs out (and stops streaming).\n\n## Code\n\n`chappe-api`, `Filter.gzipped` / `shouldGzip`.\n\n## Certainty\n\nRead only. The filter is opt-in (`--gzip`).\n\n## Suggested fix\n\nStream the compression (a `Body` whose stream wraps `GZIPOutputStream` over a pipe or a deflating `InputStream`), or skip compression for unknown-length and large bodies.\n\n## Findings\n\n- `20261201-F39`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/59",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:03Z",
+  "updated_at": "2026-12-10T15:40:11Z",
+  "closed_at": "2026-12-10T15:40:11Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103708,
+  "number": 58,
+  "title": "[CHAPPE] gRPC: the message of a handler's exception is sent to the client (F64, F92)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nWhen a gRPC or gRPC-Web handler throws, the call ends with `INTERNAL` and `grpc-message` set to the exception's message (driver, file or class names included). The gRPC-Web over HTTP/1.1 path does not log the failure at all.\n\n## Code\n\n`chappe-http` `GrpcCallRunner` (the catch around the handler), `chappe-api` `DefaultRouterBuilder.runGrpcWebBuffered`.\n\n## Certainty\n\nRead only. Sensitivity depends on the application's exceptions.\n\n## Suggested fix\n\nSend a fixed description (or `UNKNOWN` without message, as grpc-java does) for unexpected exceptions, keep the message only for an explicit status exception, and log the failure at WARNING as the HTTP paths do.\n\n## Findings\n\n- `20261201-F64`\n- `20261201-F92`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/58",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:03Z",
+  "updated_at": "2026-12-10T15:40:10Z",
+  "closed_at": "2026-12-10T15:40:10Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103707,
+  "number": 57,
+  "title": "[CHAPPE][FOY] HTTP/1.1: a request body stream can read the pooled buffer after the connection released it (F91, 20261202-F10)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nThe HTTP/1.1 body streams read the connection's pooled parse buffer, and nothing revokes them when the connection thread ends and returns the buffer to the shared pool. Foy's hand-back on the response body's release stops a `ReadListener` pump only; a servlet doing blocking reads on its own thread after commit goes straight to Chappe's stream. When the response write fails (client reset, `writeTimeout`) the connection ends while the servlet may still read: it then reads, or compacts, a buffer that another connection now uses (another client's request bytes; the other connection loses its own).\n\n## Code\n\n`chappe-http` `FixedLengthInputStream`, `ChunkedInputStream`; `chappe-core` `ChappeServer.handleConnection` (finally: `bufferPool.release`); Foy `InputHandBackResponse`, `ServletInputStreamImpl.read`/`handBack`.\n\n## Certainty\n\nRead only, not reproduced (timing race, needs a servlet reading after commit).\n\n## Suggested fix\n\nRevoke the body stream before the buffer leaves the connection (a closed flag checked under a lock by each read, or a copy-on-handoff buffer), and make the hand-back wait for, or fail, a blocking reader on another thread. Do not release the buffer to the pool while a body stream may still be read.\n\n## Findings\n\n- `20261201-F91`\n- `20261202-F10`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/57",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:03Z",
+  "updated_at": "2026-12-06T15:17:47Z",
+  "closed_at": "2026-12-06T15:17:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103706,
+  "number": 56,
+  "title": "[CHAPPE] StaticFileHandler: the in-memory cache has no bound and is keyed by the raw path (F27)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nWith `cacheInMemory(true)` every distinct request path that resolves to a file of 64 KiB or less adds a new entry with its own copy of the bytes. `PathSource` normalizes the path, so `/./f.txt`, `/././f.txt`, `a//b.css`, ... are all different keys for one file. No count, byte or eviction limit.\n\n## Code\n\n`chappe-api`, `StaticFileHandler.serveFromSources` / `cacheResource`; enabled by the runtime property `cache-in-memory` (`StaticMountHandlerProvider`).\n\n## Certainty\n\nReproduced: a 60 KiB file, 1,500 alias requests on one connection, all 200, heap grew about 82 MiB. Opt-in (off by default).\n\n## Suggested fix\n\nKey the cache by the resolved, normalized resource (real path or classpath entry name), and bound it in entries and bytes.\n\n## Findings\n\n- `20261201-F27`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/56",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:02Z",
+  "updated_at": "2026-12-10T15:40:09Z",
+  "closed_at": "2026-12-10T15:40:09Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103705,
+  "number": 55,
+  "title": "[CHAPPE] WebSocket: a silent upgraded connection is held for ever (F26, F33)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nSince BUG-20261203-20 a frame or a fragmented message once begun is bounded by `readTimeout`, but the wait for the next message reads the raw channel with no deadline. Chappe's WebSocket API has no idle timeout and sends no ping, and the accept loop has no connection cap, so a client that completes a handshake and stays silent holds a descriptor, a virtual thread and two pooled 16 KiB buffers for ever. Foy's `Session.setMaxIdleTimeout` defaults to 0.\n\n## Code\n\n`chappe-http`, `HttpConnection.runWebSocket` (raw `readChannel` in `WebSocketChannels`), `WebSocketConnection.readFrameOrNull`; `chappe-core` `ChappeServer.acceptOne`.\n\n## Certainty\n\nRead only, not reproduced. Needs an application WebSocket route.\n\n## Suggested fix\n\nAn idle timeout for WebSocket sessions (setting on `WebSocket`/`ServerConfig`, a finite default such as `idleTimeout`), optionally a server ping, and Foy mapping `setMaxIdleTimeout` onto it. Consider a global connection cap in `ChappeServer`.\n\n## Findings\n\n- `20261201-F26`\n- `20261201-F33`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/55",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:02Z",
+  "updated_at": "2026-12-10T15:40:08Z",
+  "closed_at": "2026-12-10T15:40:08Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103704,
+  "number": 54,
+  "title": "[CHAPPE] Request.uri() trusts a Host header that holds '/', '?' or '#' (20261202-F2)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`HttpRequestImpl.buildUri` concatenates the scheme, the raw `Host` value and the request target. Nothing validates `Host` (nor an HTTP/2 `:authority`, which becomes `host`), so `Host: x/public?` with target `/admin/secret` gives `uri()` = `http://x/public?/admin/secret`, whose path is `/public`, while `path()`/`pathInfo()` (what the router uses) stay `/admin/secret`. Cassini routes on Chappe's `pathInfo` but `UriInfo.getPath()` reads `requestUri().getRawPath()`: a path-based `ContainerRequestFilter` sees `/public` while the `/admin` resource runs.\n\n## Code\n\n`chappe-http`, `HttpRequestImpl.buildUri`; Host check in `HttpConnection.readRequestHead` (count only); `Http2Connection.applyPseudoHeaders`. Consumers: `cassini-chappe` `ChappeHttpExchange.requestUri`, `CassiniUriInfo`.\n\n## Certainty\n\nReproduced with the parser and `HttpRequestImpl` (unit test). The Cassini filter bypass was read, not run.\n\n## Suggested fix\n\nValidate `Host` and `:authority` as RFC 3986 `uri-host [ \":\" port ]` (RFC 9112 section 3.2: 400 for an invalid Host), and build `uri()` with the multi-argument `URI` constructor or from the authority only. Add a Cassini test where UriInfo.getPath equals the routed path.\n\n## Findings\n\n- `20261202-F2`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/54",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:02Z",
+  "updated_at": "2026-12-05T19:13:48Z",
+  "closed_at": "2026-12-05T19:13:48Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103703,
+  "number": 53,
+  "title": "[CHAPPE] HTTP/1.1: chunked trailer fields have no count limit (F37)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`ChunkedInputStream.consumeTrailers` turns every `name:` line of the trailer section into a header entry, with no count limit. Request headers are capped at 100 fields and 8 KiB, trailers only by line length and by the wire bytes of the body. Short lines such as `a:\\n` cost about 23 times their wire size on the heap.\n\n## Code\n\n`chappe-http`, `ChunkedInputStream.consumeTrailers` / `addTrailer`.\n\n## Certainty\n\nReproduced (unit test): a terminal chunk followed by 1,000,000 `a:` lines (3 MB) gave 1,000,000 trailers and about 70 MB retained. At the default `maxRequestSize` (10 MiB) that is about 240 MB per request whose handler reads the body; through the drain of an unread body (any route, 1 MiB) about 24 MB per connection, held for up to `readTimeout`. Not run end to end.\n\n## Suggested fix\n\nApply the request-head limits to the trailer section: at most `MAX_HEADER_COUNT` fields and `maxHeaderSize` bytes, then fail the body (and close the connection).\n\n## Findings\n\n- `20261201-F37`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/53",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:01Z",
+  "updated_at": "2026-12-05T18:48:49Z",
+  "closed_at": "2026-12-05T18:48:49Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103702,
+  "number": 52,
+  "title": "[CHAPPE] HTTP/1.1: bare CR and control bytes in the request head are dropped instead of refused (F41, 20261202-F6, F89)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nThe request-head parser deletes every bare CR wherever it stands and never checks that an LF follows, and `Content-Length` is trimmed with `String.trim()`, which strips C0 control bytes. So `Content-Length: 4<CR>2` reads as 42, `Transfer-Encoding: chun<CR>ked` as chunked, a line `<CR>Content-Length: 42` becomes a real framing header, and `Content-Length: <0x01>42<0x00>` reads as 42. A front proxy that forwards these bytes and reads the head another way (CR as a line end, an unknown field name, a number stopped at the CR) disagrees with Chappe on the body length: request smuggling.\n\n## Code\n\n`chappe-http`, `HttpRequestParser`: `onHeaderValueByte`, `onHeaderValueOwsByte`, `onHeaderLineStartByte`, `onVersionByte`. `HttpConnection.parseContentLength` (`token.trim()`).\n\n## Certainty\n\nReproduced with the parser alone (unit test): the four inputs above parse as described. The proxy side was not tested. Same class as #49 (chunked framing), separate code.\n\n## Suggested fix\n\nRFC 9112 section 2.2: a CR must be followed by LF, otherwise 400. Refuse CTL bytes (other than HTAB) in field values, at least in framing fields, and trim only SP/HTAB in `parseContentLength`.\n\n## Findings\n\n- `20261201-F41`\n- `20261202-F6`\n- `20261201-F89`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/52",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:01Z",
+  "updated_at": "2026-12-05T22:51:10Z",
+  "closed_at": "2026-12-05T22:51:10Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103701,
+  "number": 51,
+  "title": "[CHAPPE] HTTP/1.1: a file body sent with sendfile ignores writeTimeout and spins while the client does not read (F14)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nOn a cleartext connection a `FileBody` (the static handler's filesystem source, `chappe serve`) is sent by `HttpResponseWriter.transferFile`, which never arms the connection watchdog. When the client stops reading, `FileChannel.transferTo` returns 0 (macOS) and the loop retries with `Thread.yield()` for ever, burning a core; on Linux `sendfile` on the blocking socket blocks with no deadline. `writeTimeout` never applies. A file that shrinks below the captured size also makes `transferTo` return 0 for ever.\n\n## Code\n\n`chappe-http`, `HttpResponseWriter.transferFile` (about lines 564-583), called from `writeBody` (line 540) for a raw `SocketChannel` only. TLS takes the stream path, which is bounded.\n\n## Certainty\n\nReproduced on macOS: `StaticFileHandler.of(dir)`, a 32 MiB file, `writeTimeout` 500 ms, a client with a 4 KiB receive buffer that stops reading for 4 s. The connection was never closed (the whole file arrived when the client read again) and the JVM used 9.6 s of CPU during the 4 s stall. Linux behaviour (block rather than spin) was read, not run.\n\n## Suggested fix\n\nPut the socket in non-blocking mode for the transfer or bound each `transferTo` by the watchdog (`watchdog.write`-style arming with `writeTimeout`), stop on 0 progress past the deadline instead of yielding, and end the loop when the file is shorter than announced (close the connection: the response is already truncated). Test: a stalled reader is cut within `writeTimeout`, and process CPU stays low while it stalls.\n\n## Findings\n\n- `20261201-F14`\n\n## Origin\n\nTriage of 2026-12-04 on the then current `main`.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/51",
+  "pull_request": null,
+  "created_at": "2026-12-04T13:38:00Z",
+  "updated_at": "2026-12-04T15:34:16Z",
+  "closed_at": "2026-12-04T15:34:16Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103564,
+  "number": 50,
+  "title": "[CHAPPE] HTTP/2: a client's GOAWAY cancels its streams in flight",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nOn a client GOAWAY the server ends the connection at once and cancels the streams in flight, against RFC 9113 §6.8: a\nclient that shuts down gracefully (grpc-java and Netty send GOAWAY, then wait) loses its pending responses.\n\n## Code\n\n`Http2Connection.handleGoaway` and the end of `frameLoop`.\n\n## Certainty\n\nReproduced during the review of #27. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-04 while reviewing the fix of #27 and #28.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/50",
+  "pull_request": null,
+  "created_at": "2026-12-04T09:27:52Z",
+  "updated_at": "2026-12-10T12:40:55Z",
+  "closed_at": "2026-12-10T12:40:55Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103563,
+  "number": 49,
+  "title": "[CHAPPE] HTTP/1.1: lenient chunked parsing can disagree with a front proxy (request smuggling)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nThe chunked reader accepts any byte as the line end after a chunk's data (`1 CRLF xZ` passes), skips a bare CR inside\nthe size line (`1 CR 5` reads as 0x15) and accepts lines ending in LF alone. A front proxy that parses strictly can see\nanother message boundary than Chappe. Related: an end of stream inside the trailers counts as a finished body.\n\n## Code\n\n`chappe-http`, `ChunkedInputStream.consumeCrlf`, `readChunkSize`, `consumeTrailers`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-04 while reviewing the fix of #44.\n\n## Findings added by triage\n\nTriage of 2026-12-04: still present. To test too: `;ext` before any digit is read as the terminal chunk.\n\n- `20261201-F38`\n- `20261201-F90`\n- `20261202-F7`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/49",
+  "pull_request": null,
+  "created_at": "2026-12-04T09:21:31Z",
+  "updated_at": "2026-12-05T18:48:49Z",
+  "closed_at": "2026-12-05T18:48:49Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103561,
+  "number": 48,
+  "title": "[CHAPPE] HTTP/2: stream handler threads start outside the server's executor",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`Server.stop()` neither interrupts nor waits for the handlers of HTTP/2 streams.\n\n## Code\n\n`Http2Connection`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-04 while fixing and reviewing #24, #27 and #28.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/48",
+  "pull_request": null,
+  "created_at": "2026-12-04T09:20:43Z",
+  "updated_at": "2026-12-10T12:40:55Z",
+  "closed_at": "2026-12-10T12:40:55Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103560,
+  "number": 47,
+  "title": "[CASSINI] Some error messages still quote whole request values",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`MediaTypes` quotes the whole media type value, `FieldInjector` and `ParamExtractor` the read error of a form body, the router's `NotFoundException` the whole path, and the exception kept as a cause still quotes a refused value in full.\n\n## Code\n\n`cassini-core`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-04 while fixing and reviewing #24, #27 and #28.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/47",
+  "pull_request": null,
+  "created_at": "2026-12-04T09:20:42Z",
+  "updated_at": "2026-12-04T09:45:17Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103559,
+  "number": 46,
+  "title": "[CASSINI] Generated adapters inline String constructors that throw checked exceptions",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nFor a parameter type whose String constructor declares a checked exception (a `@QueryParam URI` field, for instance), the processor's source should not compile, and the runtime bytecode lets the exception escape the 404 mapping.\n\n## Code\n\n`CassiniResourceProcessor`, `gen/RuntimeAdapterGenerator`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-04 while fixing and reviewing #24, #27 and #28.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/46",
+  "pull_request": null,
+  "created_at": "2026-12-04T09:20:42Z",
+  "updated_at": "2026-12-04T09:45:17Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103558,
+  "number": 45,
+  "title": "[CASSINI] A List field of an enum or a String-constructor type fails with VerifyError",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`RuntimeAdapterGenerator.generate` emits invalid bytecode for a `@*Param` field of type `List<E>` where `E` is a public enum or a type with a String constructor: one local slot holds both the list size and a String. The registry catches `Exception` only, so there is probably no reflective fallback and requests fail.\n\n## Code\n\n`cassini-core`, `gen/RuntimeAdapterGenerator`.\n\n## Certainty\n\nThe VerifyError was reproduced; the effect on requests was read only. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-04 while fixing and reviewing #24, #27 and #28.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/45",
+  "pull_request": null,
+  "created_at": "2026-12-04T09:20:42Z",
+  "updated_at": "2026-12-04T09:45:17Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103367,
+  "number": 44,
+  "title": "[CHAPPE] HTTP/1.1: the drain of an unread body is bounded per read only",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nA client can drip an unread body, up to `maxDrainSize` (1 MiB), one byte per `readTimeout`, with no handler involved; chunk framing and trailers are bounded per read too.\n\n## Code\n\n`HttpConnection`, the drain.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while reviewing the fix of #40 and #18.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/44",
+  "pull_request": null,
+  "created_at": "2026-12-03T22:54:52Z",
+  "updated_at": "2026-12-04T10:29:34Z",
+  "closed_at": "2026-12-04T10:29:34Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103366,
+  "number": 43,
+  "title": "[CHAPPE] HTTP/1.1: 100 Continue is written without writeTimeout",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nA client that pipelines requests carrying `Expect: 100-continue` and never reads can block the write of `100 Continue` for good, with its connection and thread. Related, read only: it is also sent when the request has no body, and to HTTP/1.0 clients, which RFC 9110 §10.1.1 forbids.\n\n## Code\n\n`HttpConnection.sendContinue`.\n\n## Certainty\n\nReproduced during the review: with every timeout at 1 s, the thread was still blocked after 20 s, 3 runs of 3. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while reviewing the fix of #40 and #18.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/43",
+  "pull_request": null,
+  "created_at": "2026-12-03T22:54:51Z",
+  "updated_at": "2026-12-03T23:36:33Z",
+  "closed_at": "2026-12-03T23:36:26Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103354,
+  "number": 42,
+  "title": "[CHAPPE] The cleartext protocol sniff can wait several times idleTimeout",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nThe loop that reads the first bytes to choose between HTTP/1.1 and HTTP/2 can wait up to six times `idleTimeout`.\n\n## Code\n\n`ChappeServer`, the protocol detection.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #17.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/42",
+  "pull_request": null,
+  "created_at": "2026-12-03T21:32:52Z",
+  "updated_at": "2026-12-10T23:57:29Z",
+  "closed_at": "2026-12-10T23:57:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103353,
+  "number": 41,
+  "title": "[CHAPPE] HTTP/2: a stream being served can hold its connection without limit",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nA client that reads its response very slowly (1-byte `WINDOW_UPDATE`s), uploads one byte just under `readTimeout` each time, or feeds a gRPC route that has no body bound, holds up to 100 streams and their threads per connection for as long as it likes.\n\n## Code\n\n`Http2Connection`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #17.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/41",
+  "pull_request": null,
+  "created_at": "2026-12-03T21:32:51Z",
+  "updated_at": "2026-12-10T23:57:28Z",
+  "closed_at": "2026-12-10T23:57:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103352,
+  "number": 40,
+  "title": "[CHAPPE] HTTP/1.1: a request head, once begun, is read without any timeout",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nOnce the first byte of a request head arrived, the rest is read with no deadline: a client holds the connection and its thread for as long as it likes, over cleartext, in the default configuration.\n\n## Code\n\n`HttpRequestParser` reads the untimed read channel, called from `HttpConnection`.\n\n## Certainty\n\nReproduced during the review: with `idleTimeout` and `readTimeout` at 1 s, a client sent one byte, stayed silent 30 s, sent the rest and got `200 OK`. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #17.\n\n## Findings added by triage\n\nTriage of 2026-12-04: closed by the fix of this issue.\n\n- `20261201-F15`\n- `20261201-F22`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/40",
+  "pull_request": null,
+  "created_at": "2026-12-03T21:32:51Z",
+  "updated_at": "2026-12-04T13:56:59Z",
+  "closed_at": "2026-12-03T23:36:23Z",
+  "user": {
+   "login": "yblazart"
+  }
+ }
+]

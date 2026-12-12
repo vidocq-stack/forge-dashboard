@@ -35,6 +35,7 @@ Spec : `docs/superpowers/specs/` ; plan v2 : `docs/superpowers/plans/2026-11-14-
 | `forge`, `forge/cyrano` | Port `ForgeApi` et clients Cyrano CodeFloe (API + pages web pour les logs) |
 | `sonar`, `sonar/cyrano` | Port Sonar et client |
 | `domain` | Règles pures : classification des commits, occupation, en-tête de log… |
+| `security` | Scans de sécurité : portage de `status.py` du dépôt des scans, couverture par profil (onglet Sécurité) |
 | `collect` | Boucles de collecte, backoff, ordonnanceur, admin des orgs |
 | `live` | Snapshots en mémoire et `ChangeBus` |
 | `store` | Entités et repositories Mansart, requêtes de stats |

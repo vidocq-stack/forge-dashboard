@@ -1,0 +1,1295 @@
+[
+ {
+  "id": 109160,
+  "number": 139,
+  "title": "[CASSINI] The buffered SSE fallback keeps every event and waits forever for a client that is gone (20261203-F25)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nWhen the transport gives no streaming sink, `CassiniSseEventSink.send` appends to an unbounded buffer and never fails, so a broadcaster never drops the sink, and `awaitClose` waits with no timeout; no client disconnect closes an SSE sink (CWE-400). Only `cassini-servlet` falls back to it, when `flushBuffer` throws on a third-party container.\n\n## Impact\n\nA client that disconnects at the wrong moment leaves a request thread parked and a buffer that grows with every broadcast. Chappe, Foy and the JDK transport always stream and are not affected.\n\n## Code (at the checked commit)\n\n- [`CassiniSseEventSink.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/sse/CassiniSseEventSink.java) (buffered mode, `awaitClose`)\n- [`ServletHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-servlet/src/main/java/io/vidocq/cassini/servlet/ServletHttpExchange.java) (`openForStreaming`)\n\n## Suggested fix\n\nWhen `flushBuffer` throws, give a closed sink rather than none; cap the buffer of the buffered mode; close the sink on client disconnect and bound `awaitClose`.\n\n## Findings\n\n- `20261203-F25`: F25 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (a servlet response whose `flushBuffer` throws)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/139",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:08Z",
+  "updated_at": "2026-12-09T09:36:08Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109159,
+  "number": 138,
+  "title": "[CASSINI] The SSE broadcaster waits for each subscriber in turn, so one client that does not read stops delivery to all (20261203-F15)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`CassiniSseBroadcaster.broadcast` sends to each sink in turn on the caller's thread. On Chappe, `ChunkQueueInputStream.put` waits with no limit for room in the client's queue of 64 chunks; on the JDK and servlet transports the write blocks on the socket (CWE-400).\n\n## Impact\n\nA client that subscribes and keeps the connection open without reading stops the delivery to every later subscriber and holds the broadcasting thread. Affects every transport, the runtime included.\n\n## Code (at the checked commit)\n\n- [`CassiniSseBroadcaster.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/sse/CassiniSseBroadcaster.java) (`broadcast`)\n- [`ChappeHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-chappe/src/main/java/io/vidocq/cassini/chappe/ChappeHttpExchange.java) (`ChunkQueueInputStream.put`)\n\n## Suggested fix\n\nDeliver to each sink independently (one virtual thread or queue per sink), and close a sink whose queue stays full past a timeout, so that the broadcaster drops it.\n\n## Findings\n\n- `20261203-F15`: F15 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (a broadcaster with one subscriber that never reads)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/138",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:08Z",
+  "updated_at": "2026-12-09T09:36:08Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109158,
+  "number": 137,
+  "title": "[CHAPPE] The in-memory cache of the static file handler has no bound and keys aliases of one file apart (20261203-F6)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`StaticFileHandler` keeps a `ConcurrentHashMap` with no count or size bound and no eviction, keyed on the request path, raw but for `..` and NUL; only one entry is capped (64 KiB). `PathSource` resolves the key with `normalize()`, so `/./a.js`, `/.//a.js` or `/a.js/` reach the same file under a new entry each, up to the 8 KiB request target (CWE-770).\n\n## Impact\n\nUnauthenticated requests grow the heap without end. The cache is off by default (`cache-in-memory=false`), but every runtime example turns it on; jars and named modules refuse `.` and empty segments, so the aliases need a file system source or an exploded class path (dev mode).\n\n## Code (at the checked commit)\n\n- [`StaticFileHandler.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-transport/chappe/chappe-api/src/main/java/io/vidocq/chappe/api/StaticFileHandler.java) (the cache)\n\n## Suggested fix\n\nCanonicalize the relative path before the lookup (drop empty and `.` segments, keep refusing `..`), or key the cache on the resolved resource; bound the cache by entry count and total bytes.\n\n## Findings\n\n- `20261203-F6`: F6 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [x] A test reproduces the problem (`StaticFileHandlerCacheTest`, in `chappe-api`)\n- [x] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#1021](https://codefloe.com/Vidocq/vidocq/pulls/1021), commits `4bf506f10` (the key drops empty and `.` segments; at most 1024 entries and 16 MiB) and `ce603f5af` (every source resolves the canonical path, which is the key)\n- [x] The `BUG.md` of `chappe` has its entry (`BUG-20261210-2`)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/137",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:07Z",
+  "updated_at": "2026-12-10T16:50:54Z",
+  "closed_at": "2026-12-10T15:40:09Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109157,
+  "number": 136,
+  "title": "[CASSINI] The JAX-RS client reads every response body into one byte array, with no limit and no timeout on the body (20261203-F11)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`CassiniInvocationBuilder.sendHttp` reads every response with `BodyHandlers.ofByteArray()` (sync, async and rx invokers alike), with no cap; timeouts default to none, and a `readTimeout` becomes `HttpRequest.timeout`, which stops once the headers arrive (CWE-770, CWE-400).\n\n## Impact\n\nA hostile or compromised upstream exhausts the caller's heap with one large response, or holds the call forever by stalling after the headers. No runtime extension uses `cassini-client` (Cyrano has its own transport), but the migration guides tell applications to declare it as their JAX-RS client.\n\n## Code (at the checked commit)\n\n- [`CassiniInvocationBuilder.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-client/src/main/java/io/vidocq/cassini/client/internal/CassiniInvocationBuilder.java) (`sendHttp`)\n\n## Suggested fix\n\nRead with `BodyHandlers.ofInputStream()`; buffer only for `readEntity` of a non-stream type or `bufferEntity()`, up to a client property with a safe default; make `readTimeout` an idle timeout between body pieces, as Cyrano's `WatchedExchange` does; release the stream on `Response.close()`.\n\n## Findings\n\n- `20261203-F11`: F11 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (a server that sends headers and stalls)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/136",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:07Z",
+  "updated_at": "2026-12-09T09:36:07Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109156,
+  "number": 135,
+  "title": "[CASSINI] Route templates with several variables in one segment backtrack cubically on paths that do not match (20261203-F24)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`UriTemplate` turns each `{param}` into a greedy `[^/]+` group and `UriRouter.matchAll` tries every route of the method on each request, before any filter (CWE-1333). Timed with the same pattern: `/reports/{year}-{month}-{day}` against `/reports/` followed by dashes takes 65 ms at 500 characters, 531 ms at 1,000, 41 s at 4,000 and 303 s at 8,150, the HTTP/1.1 bound.\n\n## Impact\n\nA handful of unauthenticated requests keep every carrier thread busy for minutes in an application with such a template; no `@Path` of the monorepo has that shape. Affects every transport, the runtime included.\n\n## Code (at the checked commit)\n\n- [`UriTemplate.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/UriTemplate.java) (`compile`, `match`)\n- [`UriRouter.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/UriRouter.java) (`matchAll`)\n\n## Suggested fix\n\nMatch templates whose variables use the default expression with a linear matcher that keeps §3.7.3's greedy result (a backtracking matcher that remembers failed positions); bound the length of a routing path or segment a custom-regex template is tried on; reuse the matching result when answering 404 or 405 instead of matching again.\n\n## Findings\n\n- `20261203-F24`: F24 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [x] A test reproduces the problem (`UriTemplateBacktrackingTest`: timeouts on 8 KiB paths, and a differential test against the former regex on 240,000 paths)\n- [x] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#1015](https://codefloe.com/Vidocq/vidocq/pulls/1015), merged as `654bff352`\n- [x] The `BUG.md` of `cassini` has its entry (`BUG-20261210-36`)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/135",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:06Z",
+  "updated_at": "2026-12-10T20:17:28Z",
+  "closed_at": "2026-12-10T20:17:28Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109155,
+  "number": 134,
+  "title": "[CASSINI] The media-type caches are bounded by entry count only, so request headers can pin hundreds of megabytes (20261203-F12)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`MediaTypes.parse` and `parseList` cache up to 1024 entries each, keyed on the raw `Content-Type` and `Accept` of the request, with no bound on an entry's size; `negotiate` parses both before any post-matching filter, so before authentication (CWE-770). Measured: an 8 KiB `Accept` of distinct tokens retains about 472 KB, and both caches filled hold about 736 MB after about 17 MB of requests on Chappe HTTP/1.1; on `cassini-jdk-http` (380 KiB of headers) one request pins about 22 MB.\n\n## Impact\n\nUnauthenticated requests exhaust the heap of any Cassini application, the runtime included.\n\n## Code (at the checked commit)\n\n- [`MediaTypes.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/MediaTypes.java) (`parse`, `parseList`, `remember`)\n\n## Suggested fix\n\nCache only short client values (for example 256 characters, a few parameters and tokens) and parse the others each time; cap the tokens read from one `Accept`. The cache of `@Produces`/`@Consumes` values stays as it is.\n\n## Findings\n\n- `20261203-F12`: F12 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (`MediaTypesTest` with an 8 KiB `Accept`)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/134",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:05Z",
+  "updated_at": "2026-12-09T09:36:05Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109154,
+  "number": 133,
+  "title": "[CASSINI] No limit on the number of urlencoded form fields: a 10 MiB body retains about 30 times its size (20261203-F27)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`FormDecoder` splits the whole `application/x-www-form-urlencoded` body and keeps a map entry and a list for each name, cached on the exchange; no field-count limit exists in Cassini, Chappe or Foy (Foy's applies to `getParameter` only) (CWE-770). Measured on a 10 MiB body: 1.7 to 2 million distinct names retain 314 to 363 MB.\n\n## Impact\n\nA few concurrent unauthenticated requests to any `@FormParam` or `Form` endpoint exhaust the heap. Affects every transport, the runtime included.\n\n## Code (at the checked commit)\n\n- [`FormDecoder.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/FormDecoder.java) (`decode`)\n\n## Suggested fix\n\nScan the body with `indexOf('&')` instead of `split`, count the fields and answer 400 past `io.vidocq.cassini.form.maxFields` (1000 by default, as Foy and Tomcat). Document it with the multipart limits.\n\n## Findings\n\n- `20261203-F27`: F27 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (`FormDecoderTest` with 10,001 fields)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/133",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:05Z",
+  "updated_at": "2026-12-09T09:36:05Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109153,
+  "number": 132,
+  "title": "[CASSINI] java.io.File entities are spooled to temp files with no size limit and are never deleted while the server runs (20261203-F20)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`MessageBodyRegistry.FileReader` copies the whole body to a temporary file with no cap and only registers it with `deleteOnExit`. When the copy fails (a client that aborts, a body over Chappe's limit) the partial file is neither deleted nor registered, and outlives a restart (CWE-459). `RequestCompletion.release` would delete it at the end of the request and is not used.\n\n## Impact\n\nRepeated uploads to a resource method with a `File` entity fill the temporary file system (up to 10 MiB per request on Chappe, without limit on the JDK and servlet transports), and the `deleteOnExit` registry grows on the heap. Affects every transport, the runtime included.\n\n## Code (at the checked commit)\n\n- [`MessageBodyRegistry.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/MessageBodyRegistry.java) (`FileReader`)\n\n## Suggested fix\n\nCount the bytes while copying and answer 413 past the entity limit; delete the file on any failure; delete it at the end of the request through `RequestCompletion.release` instead of `deleteOnExit`, and document that an application moves the file to keep it.\n\n## Findings\n\n- `20261203-F20`: F20 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (`FileReader` with a failing stream, and a dispatch to `@POST void up(File f)`)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/132",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:04Z",
+  "updated_at": "2026-12-09T09:36:04Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109152,
+  "number": 131,
+  "title": "[CASSINI] Request entities are read whole with no size limit on the JDK and servlet transports (20261203-F7)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`ResponsePipeline.readWhole` reads every entity, `InputStream` parameters included, with no cap, as do the form readers and `MultipartFormDataProvider`; `cassini-jdk-http` and `cassini-servlet` pass the raw stream, and Cassini has no limit of its own (CWE-770). `reference.adoc` says the body is \"bounded by the transport\", which only Chappe does (10 MiB by default).\n\n## Impact\n\nOne request of a few gigabytes exhausts the heap of an application served by `cassini-jdk-http`, by `cassini-servlet` on a third-party container (whose `maxPostSize` applies to `getParameter` only), or by Chappe with a raised `maxRequestSize`. The runtime keeps Chappe's default and is not affected.\n\n## Code (at the checked commit)\n\n- [`ResponsePipeline.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/ResponsePipeline.java) (`readWhole`)\n- [`JdkHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-jdk-http/src/main/java/io/vidocq/cassini/jdkhttp/JdkHttpExchange.java) (`requestBody`)\n- [`ServletHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-servlet/src/main/java/io/vidocq/cassini/servlet/ServletHttpExchange.java) (`requestBody`)\n\n## Suggested fix\n\nRead entities through one bounded helper in cassini-core (`io.vidocq.cassini.maxEntitySize`, 10 MiB by default): 413 when `Content-Length` is over it, else read at most the limit plus one byte and answer 413 on overflow; give `InputStream` parameters a bounded stream. Correct `reference.adoc`.\n\n## Findings\n\n- `20261203-F7`: F7 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (an endless body without `Content-Length` through `InMemoryExchange`)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/131",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:04Z",
+  "updated_at": "2026-12-09T09:36:04Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109151,
+  "number": 130,
+  "title": "[CASSINI] Link header parameter values are written in quotes without escaping (20261203-F33)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`LinkDelegate.toString` and `StubLink.toString` write each parameter as `name=\"value\"` without escaping `\"` or `\\` and without checking the name: a `\"` in a title or another value ends the quoted string and adds parameters or link-values (CWE-116).\n\n## Impact\n\nAn application that puts client data in a `Link` header (a title, a relation) lets that client add relations or targets the receiving client may follow. Chappe refuses CR and LF in a header.\n\n## Code (at the checked commit)\n\n- [`CassiniRuntimeDelegate.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/runtime/CassiniRuntimeDelegate.java) (`LinkDelegate`, `StubLink`)\n\n## Suggested fix\n\nSerialize parameters as RFC 8288 quoted-strings in one shared helper: escape `\\` and `\"`, refuse controls, and check that names are tokens.\n\n## Findings\n\n- `20261203-F33`: F33 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (a `Link` with a `\"` in its title)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/130",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:03Z",
+  "updated_at": "2026-12-09T09:36:03Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109150,
+  "number": 129,
+  "title": "[CASSINI] The Set-Cookie serializer drops SameSite and Expires, and writes values and attributes without validation (20261203-F14, 20261203-F34)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`NewCookieDelegate.toString` writes `Version`, `Path`, `Domain`, `Max-Age`, `Comment`, `Secure` and `HttpOnly`, never `SameSite` nor `Expires`, and `fromString` parses neither, so a response filter that reads the cookies back loses them too (CWE-1275). It writes the name as is, and the value, `Path`, `Domain` and `Comment` through `quoteIfNeeded`, which wraps a value holding a space, `;` or `,` in quotes without escaping a `\"` inside; user agents split `Set-Cookie` on `;` regardless of quotes (RFC 6265 §5.2), so a `;` in data adds attributes (CWE-116).\n\n## Impact\n\nA cookie the application marks `SameSite=Strict` leaves without the attribute, and browsers apply their default: the cross-site request protection the application asked for is lost. An application that puts client data in a cookie lets that client add `Domain`, `Path`, `Max-Age` or `SameSite` attributes. Chappe refuses CR and LF in a header, so there is no response splitting.\n\n## Code (at the checked commit)\n\n- [`CassiniRuntimeDelegate.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/runtime/CassiniRuntimeDelegate.java) (`NewCookieDelegate`, `quoteIfNeeded`)\n\n## Suggested fix\n\nWrite `SameSite` and `Expires` (IMF-fixdate) when set, and parse them back. Validate the name as an RFC 6265 token, the value as cookie-octets (or a quoted string of them), and `Path`, `Domain` and `Comment` as attribute values without `;` or controls: refuse anything else with `IllegalArgumentException`.\n\n## Findings\n\n- `20261203-F14`: F14 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n- `20261203-F34`: F34 in the same report\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (`NewCookie` round trips with `SameSite`, `Expires` and a `;` in a value)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/129",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:02Z",
+  "updated_at": "2026-12-09T09:36:02Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109149,
+  "number": 128,
+  "title": "[CASSINI] SSE events are framed on LF only, and their id and name are not checked, so a CR or LF in event text injects fields or events (20261203-F5)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`CassiniSseEventSink.serializeEvent` splits comments and serialized data on `\\n` only, while the SSE format ends a line on CR, LF or CRLF: a lone CR in an event's text starts a new field (`id:`, `event:`, `retry:`) or, followed by an empty line, a whole new event in the client. The event's `id` and `name` are written with no check at all, and `CassiniOutboundSseEventBuilder` accepts any value (CWE-93).\n\n## Impact\n\nA client that gets its text into an SSE event (a chat message, a notification) forges events, ids or reconnection delays in the streams of other users. Affects every transport, the runtime included.\n\n## Code (at the checked commit)\n\n- [`CassiniSseEventSink.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/sse/CassiniSseEventSink.java) (`serializeEvent`)\n- [`CassiniOutboundSseEventBuilder.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/sse/CassiniOutboundSseEventBuilder.java) (`id`, `name`)\n\n## Suggested fix\n\nSplit comments and data on CRLF, CR and LF, each piece as its own `:` or `data:` line; refuse (`IllegalArgumentException`) an `id` or `name` that holds CR or LF, and an `id` that holds NUL.\n\n## Findings\n\n- `20261203-F5`: F5 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (`CassiniSseEventSink` with CR in data, comment, id and name)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/128",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:02Z",
+  "updated_at": "2026-12-09T09:36:02Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109148,
+  "number": 127,
+  "title": "[RUNTIME] A declarative restful mount serves the application's resources on Chappe in servlet mode, outside Foy's security (20261203-F23)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`CassiniMountHandlerProvider.create` builds a Cassini stack for each `vidocq.http.mount.<name>.type=restful` mount and never reads `vidocq.rest.mode`; `CassiniExtension.onStart` returns on a declarative mount before its SERVLET check. Chappe routes the longest prefix first, and on a shared prefix runs `MountOrder.RESTFUL` (200) before `SERVLET` (300): with Foy and `cassini-servlet`, the restful mount answers before Foy's `CassiniServlet`, without Foy's filters, security constraints or principal (CWE-288). `include-packages` naming the application's packages does not help: the mount then serves exactly those resources outside Foy.\n\n## Impact\n\nResources that rely on Foy (web.xml constraints, servlet filters, Jakarta Security) are served unauthenticated. No example or `vidocq create` project combines the three, and nothing warns: the INFO line names obsolete keys. `@Provider` checks (Cervantes) still run on Chappe.\n\n## Code (at the checked commit)\n\n- [`CassiniMountHandlerProvider.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension/src/main/java/io/vidocq/runtime/extensions/jakartaee/core/cassini/CassiniMountHandlerProvider.java) (`create`)\n- [`CassiniExtension.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension/src/main/java/io/vidocq/runtime/extensions/jakartaee/core/cassini/CassiniExtension.java) (`onStart`)\n\n## Suggested fix\n\nWhen the REST mode resolves to SERVLET, refuse to start a restful mount that would serve application resources (classes outside the platform's own operations endpoints), naming them and the ways out: `vidocq.rest.mode=chappe`, a mount restricted to operations packages, or an explicit per-mount opt-in. Document that a declarative restful mount is outside Foy's security.\n\n## Findings\n\n- `20261203-F23`: F23 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (a runtime IT with Foy, `cassini-servlet`, a constraint and a restful mount)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `vidocq-runtime` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/127",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:01Z",
+  "updated_at": "2026-12-11T10:25:19Z",
+  "closed_at": "2026-12-11T10:25:19Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109147,
+  "number": 126,
+  "title": "[CASSINI] With a bean provider, every CDI resource is served by every Application, whatever getClasses() returns (20261203-F19)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`CassiniStackBuilderImpl.build` adds `BeanProvider.getResourceClasses()` to the classes of the `Application` even when `getClasses()` or `getSingletons()` is not empty, and `CassiniStack.builder()` picks a bean provider by itself whenever `cassini-cdi-vauban` or `cassini-cdi` is on the path. `CassiniServletInitializer` registers one servlet per `@ApplicationPath` class, so each of them also serves the resources of the others (CWE-668). Jakarta REST 4.0 §2.3.2 publishes only what an `Application` returns when either set is non-empty.\n\n## Impact\n\nA resource that the application restricted to one `Application`, protected by a constraint on its URL space, answers under another `Application`'s path. Affects `cassini-servlet` (the runtime's servlet mode included) and `SeBootstrap` with a bean provider on the path; the runtime's Chappe mode mounts every bean once, by design.\n\n## Code (at the checked commit)\n\n- [`CassiniStackBuilderImpl.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/CassiniStackBuilderImpl.java) (`build`)\n- [`CassiniStack.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-api/src/main/java/io/vidocq/cassini/spi/http/CassiniStack.java) (bean provider lookup)\n- [`CassiniServlet.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-servlet/src/main/java/io/vidocq/cassini/servlet/CassiniServlet.java) (`init`)\n\n## Suggested fix\n\nWhen the `Application` lists classes or singletons, take from the bean provider only the instances of those classes, and the providers that the platform's extensions register (Cervantes' JWT and `@RolesAllowed` filters, Humboldt): dropping those would remove security checks, as F3 did. Merge every discovered resource only for an `Application` that lists nothing.\n\n## Findings\n\n- `20261203-F19`: F19 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (two `Application`s with a bean provider)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/126",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:01Z",
+  "updated_at": "2026-12-09T09:36:01Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109146,
+  "number": 125,
+  "title": "[CASSINI] HTTP methods are matched case-insensitively, so 'delete' runs a @DELETE method past method-specific constraints (20261203-F22)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`UriRouter.matchAll` matches the request method with `equalsIgnoreCase`, as do the HEAD and OPTIONS handling of `DefaultCassiniHttpAdapter`, `DynamicLocatorDispatch` and the safe-method test of `CassiniRequest`. RFC 9110 §9.1 makes method names case-sensitive: a container constraint listing `DELETE`, or a filter comparing the method, does not apply to `delete`, which Cassini still routes to the `@DELETE` method. `ContainerRequestContext.getMethod()` returns `delete` as sent, so JAX-RS filters comparing the method exactly are bypassed too (CWE-178).\n\n## Impact\n\nAn unauthenticated client calls write methods protected only by a method-specific constraint or filter. Chappe refuses a method that is not an exact token since `cdfcd2873` (BUG-20261205-104), so Cassini on Chappe, Foy and the runtime are not affected; `cassini-servlet` on a container that keeps the case (Tomcat) and `cassini-jdk-http` are.\n\n## Code (at the checked commit)\n\n- [`UriRouter.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/UriRouter.java) (`matchAll`)\n- [`DefaultCassiniHttpAdapter.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/DefaultCassiniHttpAdapter.java) (HEAD and OPTIONS)\n- [`ServletHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-servlet/src/main/java/io/vidocq/cassini/servlet/ServletHttpExchange.java) (`method`)\n- [`JdkHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-jdk-http/src/main/java/io/vidocq/cassini/jdkhttp/JdkHttpExchange.java) (`method`)\n\n## Suggested fix\n\nCompare methods exactly everywhere (`equals`), so that `delete` finds no route and gets a 405 with `Allow`. Do not upper-case the method in the transports: the container's checks already ran on the original spelling.\n\n## Findings\n\n- `20261203-F22`: F22 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (`UriRouter` with a lower-case method)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/125",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:00Z",
+  "updated_at": "2026-12-09T09:36:00Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109145,
+  "number": 124,
+  "title": "[CASSINI] The servlet transport routes on the raw request URI, so '..' segments get past the container's path constraints (20261203-F17)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`ServletHttpExchange.routingPath()` is `getRequestURI()` with the context and servlet path cut off as a string; `UriRouter` only drops a trailing `/`, and a template variable (`[^/]+`) accepts `..`. The container decides servlet mapping, filters and security constraints on the canonical path: Foy resolves `..`, `%2e%2e` and `..;x` (`RequestPaths.canonicalize`) but hands the raw URI on. `DELETE /api/admin/../users/42` is admitted as `/api/users/42`, outside a constraint on `/api/admin/*`, and Cassini runs `admin/{tenant}/users/{id}` with `tenant=\"..\"` (CWE-436).\n\n## Impact\n\nAn unauthenticated client runs resource methods that the deployment protects with a URL-pattern security constraint or a servlet filter. The default servlet deployment of the runtime (`vidocq.rest.mode=auto` with Foy and `cassini-servlet`) is affected; checks Cassini runs itself (`@RolesAllowed`) still hold.\n\n## Code (at the checked commit)\n\n- [`ServletHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-servlet/src/main/java/io/vidocq/cassini/servlet/ServletHttpExchange.java) (`routingPath`)\n- [`UriRouter.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/UriRouter.java) (`normalize`, `stripMatrixParams`)\n- [`RequestPaths.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/http/RequestPaths.java) (`canonicalize`)\n\n## Suggested fix\n\nRefuse with 400, before dispatch, a routing path that holds a `.` or `..` segment, decoded and without its `;` parameters; as a second check, answer 400 when the dot-resolved routing path differs from what the container mapped (`getServletPath()` + `getPathInfo()`), so that Cassini never routes to another resource than the one the container authorised.\n\n## Findings\n\n- `20261203-F17`: F17 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [x] A test reproduces the problem (`DotSegmentRoutingTest` in `cassini-core`, `CassiniServletTest.aDotSegmentTheContainerResolvesIsRefused` in `cassini-servlet`; no Foy IT)\n- [x] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#1011](https://codefloe.com/Vidocq/vidocq/pulls/1011), merged as `786c27fb3`\n- [x] The `BUG.md` of `cassini` has its entry (`BUG-20261209-143`)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/124",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:00Z",
+  "updated_at": "2026-12-10T09:02:58Z",
+  "closed_at": "2026-12-10T04:07:34Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 108469,
+  "number": 123,
+  "title": "[CASSINI] Per-request @Context and @*Param values are written into the fields of shared resources (20261203-F10, 20261203-F16)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nA resource that lives longer than one request is shared by concurrent requests: an `Application.getSingletons()` instance (`CassiniStackBuilderImpl.resolver` returns it on every request), or a CDI bean of a scope wider than the request (`@ApplicationScoped`, `@Singleton`), whose contextual instance `injectionTarget` unwraps. On every request, `Invoker.injectResourceFields` writes into its fields that request's `@Context` objects (`HttpHeaders`, `SecurityContext`, `UriInfo`, ...) and its `@*Param` values, with no lock and no proxy. A request that runs between the injection and the method's read of a field reads another request's value (CWE-488, CWE-362). The deployment's `Application` gets the same per-request injection (`ParamExtractor.application`), `@*Param` fields included. Jakarta REST 4.0 §9.1 requires an injected value to resolve the request being processed; §3.2 supports `@*Param` fields only for per-request resources and asks to warn about the others.\n\n## Impact\n\nA resource that reads `@Context SecurityContext` or `HttpHeaders` from a field can answer a request with another user's identity or data. A `@*Param` field keeps the value of a previous request when the current one does not send the parameter (the generated adapters skip null values). Reproduced deterministically on `main` at `5c911b8f7` by `SharedResourceFieldsTest`: request A waits inside the method of an `Application.getSingletons()` resource while request B runs through it; A then reads B's `X-User` header. A request without `?who=` reads the `who` of the previous request.\n\n## Code (at the checked commit)\n\n- [`Invoker.java`](https://codefloe.com/Vidocq/vidocq/src/commit/5c911b8f734871dc5038ca3d0e686ec26d769b04/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/Invoker.java) (`injectResourceFields`, `injectFields`)\n- [`CassiniStackBuilderImpl.java`](https://codefloe.com/Vidocq/vidocq/src/commit/5c911b8f734871dc5038ca3d0e686ec26d769b04/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/CassiniStackBuilderImpl.java) (`resolver`)\n- [`ParamExtractor.java`](https://codefloe.com/Vidocq/vidocq/src/commit/5c911b8f734871dc5038ca3d0e686ec26d769b04/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/ParamExtractor.java) (`application`)\n\n## Suggested fix\n\nTell the shared resources apart when the stack is built: the classes of the `Application.getSingletons()` instances, and the beans the `BeanProvider` keeps longer than one request (a new `BeanProvider.sharedAcrossRequests`, answered by the Vauban and CDI adapters from the bean's scope). Inject, into their `@Context` fields, objects shared by every request that resolve the current one through `RequestScope` when they are used, as for providers (`20261203-F8`, `F9`). Leave their `@*Param` and `@BeanParam` fields alone and log a warning once per class (§3.2). Treat the `Application` the same way.\n\n## Findings\n\n- `20261203-F10`: F10 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n- `20261203-F16`: F16 in the same report\n\n## Done when\n\n- [x] A test reproduces the problem (`SharedResourceFieldsTest`)\n- [x] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#994](https://codefloe.com/Vidocq/vidocq/pulls/994), merged as `0a9bd9f13` and `2762d9304`\n- [x] The `BUG.md` of `cassini` has its entry (`BUG-20261208-03`)",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/123",
+  "pull_request": null,
+  "created_at": "2026-12-08T10:56:04Z",
+  "updated_at": "2026-12-08T16:15:24Z",
+  "closed_at": "2026-12-08T16:14:30Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 108427,
+  "number": 122,
+  "title": "[CASSINI] Per-request @Context values are written into the fields of shared providers (20261203-F8, 20261203-F9)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nOn every request, `Invoker.injectProviderContexts` writes objects bound to that request (`ResourceInfo`, `HttpHeaders`, `UriInfo`, `Request`, `SecurityContext`, `ResourceContext`) into the `@Context` fields of the **one** instance of each filter, interceptor and entity provider, with no lock and no proxy. A request that runs between the injection and the provider's read of its field hands its own values to the other (CWE-488, CWE-362). Jakarta REST 4.0 §9.1 requires an injected value to resolve the request being processed.\n\n## Impact\n\nAn authorization filter written in the style the specification endorses (`@Context ResourceInfo` read in `filter()`) can be made to judge a request by another request's matched method; a provider reading `@Context SecurityContext` or `HttpHeaders` can act on another user's identity or data. Reproduced deterministically on `main` at `36f1ae00e` by `SharedProviderContextTest`: request A, to a denied method, waits inside the filter while request B, to an open one, runs through it; A's filter then reads B's method and lets A through.\n\n## Code (at the checked commit)\n\n- [`Invoker.java`](https://codefloe.com/Vidocq/vidocq/src/commit/36f1ae00e1ddfe5a81e5d04d1d8bb008d7db4e0a/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/Invoker.java) (`injectProviderContexts`)\n- [`FieldInjector.java`](https://codefloe.com/Vidocq/vidocq/src/commit/36f1ae00e1ddfe5a81e5d04d1d8bb008d7db4e0a/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/FieldInjector.java) (`CONTEXT_VALUES`)\n\n## Suggested fix\n\nInject, into a provider's `@Context` fields, objects shared by every request that resolve the current one through `RequestScope` (a `ScopedValue`) when they are used, as Jersey and RESTEasy do. The `@Context` fields of singleton **resources** (`20261203-F10`, `F16`) are a separate fix.\n\n## Findings\n\n- `20261203-F8`: F8 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n- `20261203-F9`: F9 in the same report\n\n## Done when\n\n- [x] A test reproduces the problem (`SharedProviderContextTest`)\n- [x] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#993](https://codefloe.com/Vidocq/vidocq/pulls/993), merged as `5c911b8f7`\n- [x] The `BUG.md` of `cassini` has its entry (`BUG-20261208-02`)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/122",
+  "pull_request": null,
+  "created_at": "2026-12-08T09:39:31Z",
+  "updated_at": "2026-12-08T10:36:01Z",
+  "closed_at": "2026-12-08T10:33:06Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 108420,
+  "number": 121,
+  "title": "[CASSINI] text/plain BigInteger, BigDecimal and Number entities were parsed with no length bound (20261203-F13)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nA `text/plain` entity of type `BigInteger`, `BigDecimal` or `Number`, and parameter values of the first two types, were converted with `new BigInteger(text)` / `new BigDecimal(text)` whatever their length, at a cost that grows faster than the length (CWE-407): a body of a few megabytes of digits keeps a carrier thread busy.\n\n## Fixed\n\nFixed by [Vidocq/vidocq#920](https://codefloe.com/Vidocq/vidocq/pulls/920) (`1665130b2`, BUG-20261204-01): a text longer than 1000 characters (`io.vidocq.cassini.maxNumberLength`) is refused as no number, in the `text/plain` reader and in `ParamValueConverter`; the adapter generators no longer inline these two types. Covered by `RequestNumberBoundTest`.\n\n## Findings\n\n- `20261203-F13`: F13 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\n## Done when\n\n- [x] The fix is merged in `Vidocq/vidocq`: [Vidocq/vidocq#920](https://codefloe.com/Vidocq/vidocq/pulls/920)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/121",
+  "pull_request": null,
+  "created_at": "2026-12-08T09:17:12Z",
+  "updated_at": "2026-12-08T10:18:05Z",
+  "closed_at": "2026-12-08T09:17:12Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 108419,
+  "number": 120,
+  "title": "[CASSINI] SeBootstrap ignored PROTOCOL=HTTPS and served cleartext HTTP (20261203-F4, 20261203-F18)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`SeBootstrap` ignored `PROTOCOL=HTTPS`, `SSL_CONTEXT` and `SSL_CLIENT_AUTHENTICATION` on both standalone transports: Chappe (`ChappeRuntimeDelegate`) and the JDK HttpServer (`JdkHttpRuntimeDelegate`) served plain HTTP with no client-certificate check, while the effective configuration still reported HTTPS (CWE-319).\n\n## Fixed\n\nFixed by [Vidocq/vidocq#940](https://codefloe.com/Vidocq/vidocq/pulls/940) (`fa3634585`, \"SeBootstrap serves HTTPS when it is asked for, or does not start\", BUG-20261204-40): HTTPS is served with the given `SSLContext` or `SSLContext.getDefault()`, `sslClientAuthentication` reaches the handshake, and an unknown protocol or an unusable context fails the start. Covered by `ChappeSeBootstrapHttpsTest` and `JdkHttpSeBootstrapHttpsTest`.\n\n## Findings\n\n- `20261203-F4`: F4 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md) (Chappe)\n- `20261203-F18`: F18 in the same report (JDK HttpServer)\n\n## Done when\n\n- [x] The fix is merged in `Vidocq/vidocq`: [Vidocq/vidocq#940](https://codefloe.com/Vidocq/vidocq/pulls/940)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/120",
+  "pull_request": null,
+  "created_at": "2026-12-08T09:17:11Z",
+  "updated_at": "2026-12-08T10:18:05Z",
+  "closed_at": "2026-12-08T09:17:12Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 108382,
+  "number": 119,
+  "title": "[CASSINI] CR/LF in an HTTP/2 :path reaches the Cassini error log (20261203-F30)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nA CR or LF in an HTTP/2 `:path` reached Cassini: `URI.create` on the raw target threw an `IllegalArgumentException` whose message held the whole target, and `DefaultCassiniHttpAdapter` logged it at ERROR, so a client could forge log lines (CWE-117). The root cause was in `chappe-http`, whose HTTP/2 decoder accepted control bytes in `:path`.\n\n## Fixed\n\nFixed at the root by [Vidocq/vidocq#983](https://codefloe.com/Vidocq/vidocq/pulls/983) (`cdfcd2873`, \"refuse ... control bytes in the target\"): [`RequestTargets.isHttp2Path`](https://codefloe.com/Vidocq/vidocq/src/commit/b3779dbaaa9fd6f66ae7af4220db4c079f759df8/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/RequestTargets.java) refuses a `:path` that holds a space, a control byte (CR and LF included), DEL or `#`, and Chappe answers 400 before Cassini sees the request. The HTTP/1.1 head already refused them (`8a65afdeb`). Checked on `main` at `b3779dbaa`.\n\n`DefaultCassiniHttpAdapter` still logs an unmapped exception with its message; no transport hands it these bytes any more.\n\n## Findings\n\n- `20261203-F30`: F30 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\n## Done when\n\n- [x] The fix is merged in `Vidocq/vidocq`: [Vidocq/vidocq#983](https://codefloe.com/Vidocq/vidocq/pulls/983)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/119",
+  "pull_request": null,
+  "created_at": "2026-12-08T07:27:27Z",
+  "updated_at": "2026-12-08T07:33:41Z",
+  "closed_at": "2026-12-08T07:27:27Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 108381,
+  "number": 118,
+  "title": "[CASSINI] The JDK transport writes the request method raw into its error lines (20261203-F29)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`JdkHttpAdapter.failed` (a response that cannot be written, a response header refused) and `JdkHttpExchange.openForStreaming` (a response header refused before streaming) write the request method into their ERROR line as the client sent it, next to the path, which they escape (CWE-117).\n\n## Impact\n\nChecked on JDK 25 with a raw socket: the JDK server answers **400** itself to a method that holds CR, LF or ESC, before any handler runs, so no log line can be forged through `cassini-jdk-http`. It lets a TAB through. The fix makes the line independent of what the JDK accepts.\n\n## Code (at the checked commit)\n\n- [`JdkHttpAdapter.java`](https://codefloe.com/Vidocq/vidocq/src/commit/b3779dbaaa9fd6f66ae7af4220db4c079f759df8/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-jdk-http/src/main/java/io/vidocq/cassini/jdkhttp/JdkHttpAdapter.java) (`failed`)\n- [`JdkHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/b3779dbaaa9fd6f66ae7af4220db4c079f759df8/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-jdk-http/src/main/java/io/vidocq/cassini/jdkhttp/JdkHttpExchange.java) (`openForStreaming`)\n\n## Suggested fix\n\nPass the method through `ResponseHeaders.printable`, as the path already is.\n\n## Findings\n\n- `20261203-F29`: F29 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\n## Done when\n\n- [x] A test reproduces the problem (`JdkHttpAdapterFailureTest`: a method holding a TAB is logged raw)\n- [x] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#992](https://codefloe.com/Vidocq/vidocq/pulls/992), merged as `36f1ae00e`\n- [x] The `BUG.md` of `cassini` has its entry (`BUG-20261208-01`)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/118",
+  "pull_request": null,
+  "created_at": "2026-12-08T07:27:26Z",
+  "updated_at": "2026-12-08T08:50:01Z",
+  "closed_at": "2026-12-08T08:32:30Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 107817,
+  "number": 117,
+  "title": "[CASSINI] A locator returning Object hides the class-level security of a client-proxied sub-resource (20261203-F26)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nA sub-resource locator that returns `Object` and hands back a CDI client proxy of a bean whose **class** carries `@RolesAllowed`, `@DenyAll` or a `@NameBinding` (none on its methods) loses that annotation: the dynamic path scans the proxy class, and `ResourceMethod.onInstanceOf` kept that route unchanged when the runtime class was its resource class, without checking that the class was one a container generated. `ResourceInfo.getResourceClass()` and the name bindings kept reading the proxy, whose class carries no annotation.\n\nBUG-20261205-96 (`bc258b03a`) already fixed the method-level annotations and the typed locator; this class-level case on the `Object` path stayed open (checked on `main` at `7866dbf8a` with one bean class per locator, so that no path configures the method another reaches).\n\n## Impact\n\nUnauthenticated or under-privileged callers run every method of a class-level secured sub-resource reached through a locator returning `Object`, when the returned object is a client proxy (an injected `@RequestScoped` or `@ApplicationScoped` bean).\n\n## Code (at the checked commit)\n\n- [`ResourceMethod.java`](https://codefloe.com/Vidocq/vidocq/src/commit/7866dbf8a1e70dd0c33434ccbb8fb87d7cfba655/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/ResourceMethod.java) (`onInstanceOf`, early return)\n- [`DynamicLocatorDispatch.java`](https://codefloe.com/Vidocq/vidocq/src/commit/7866dbf8a1e70dd0c33434ccbb8fb87d7cfba655/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/DynamicLocatorDispatch.java) (`dispatchOnInstance`)\n\n## Suggested fix\n\nKeep the route in `onInstanceOf` only when the object is of its resource class and that class is no generated one; otherwise move it to the class behind the proxy, as on the typed path.\n\n## Findings\n\n- `20261203-F26`: F26 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nReproduced by `LocatedClassLevelBindingTest` (cassini-core): 200 instead of 403, and the class-level binding ignored, on the `Object` path behind a client proxy.\n\n## Done when\n\n- [x] A test reproduces the problem (`LocatedClassLevelBindingTest`)\n- [x] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#991](https://codefloe.com/Vidocq/vidocq/pulls/991), merged as `b3779dbaa`\n- [x] The `BUG.md` of `cassini` has its entry (`BUG-20261207-01`)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/117",
+  "pull_request": null,
+  "created_at": "2026-12-07T15:06:15Z",
+  "updated_at": "2026-12-07T22:21:21Z",
+  "closed_at": "2026-12-07T22:19:05Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 106590,
+  "number": 116,
+  "title": "[CASSINI] No limit on the number of form fields or query parameters (found while reviewing the Foy parameter limit)",
+  "state": "open",
+  "labels": [],
+  "body": "## Problem\n\nCassini splits urlencoded forms and query strings on `&` with no cap on the number of pairs, the same flaw as the Foy request parameter limit (#67): each distinct name costs a String, a map entry and a list, so a body or query string far under the size limit retains many times its size.\n\n## Code (read, not reproduced)\n\n- `FormDecoder.java:60` splits the form body on `&`.\n- `CassiniUriInfo.java:214` splits the query string on `&`.\n- `CassiniHttpExchange.queryParams` does the same.\n- Chappe's `HttpRequestImpl.queryParams` has no count either, but the request line size bounds it.\n\n## Suggested fix\n\nA configurable maximum number of parameters with a safe default (Foy chose 1,000, the default of Tomcat 11 and Jetty), refused as Cassini's other limits are. Scope: Antoine (Cassini), not handled by the Foy/Chappe/Champollion side.\n\n## Origin\n\nFound by the independent review of Vidocq/vidocq#989 on 2026-12-06, on the then current `main`. Severity: medium (memory amplification, no authentication needed where a form is parsed).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/116",
+  "pull_request": null,
+  "created_at": "2026-12-06T19:17:04Z",
+  "updated_at": "2026-12-06T19:17:04Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105953,
+  "number": 115,
+  "title": "[CHAPPE] HTTP/1.1: Connection: close followed by another token keeps the connection",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nChappe compares the first `Connection` value as a whole, so `Connection: close, TE` keeps the connection.\n\n## Origin\n\nFix of the exchange release in Foy; a test records the behaviour.\n\n## Suggested fix\n\nRead `Connection` as a token list. Foy's copy of the rule has to follow.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/115",
+  "pull_request": null,
+  "created_at": "2026-12-05T22:51:22Z",
+  "updated_at": "2026-12-10T12:40:54Z",
+  "closed_at": "2026-12-10T12:40:54Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105952,
+  "number": 114,
+  "title": "[CHAPPE] HTTP/1.1: a bare LF ends a head line, and identical Content-Length lists are accepted",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nA bare LF still ends a header line (permitted by RFC 9112 §2.2): a front proxy that keeps it inside a value can frame the request otherwise. `Content-Length: 5, 5` and two lines of `5` are accepted, and Foy's `getContentLengthLong` then throws `NumberFormatException` (read only).\n\n## Origin\n\nFix and review of Vidocq/vidocq#983. Left on purpose; recorded in the chappe `BUG.md`.\n\n## Suggested fix\n\nRefuse a bare LF in the header section; refuse or fold identical lengths before the application.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/114",
+  "pull_request": null,
+  "created_at": "2026-12-05T22:51:16Z",
+  "updated_at": "2026-12-10T12:40:54Z",
+  "closed_at": "2026-12-10T12:40:54Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105951,
+  "number": 113,
+  "title": "[CHAPPE] HTTP/2 does not refuse forbidden characters in field names and values",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`Http2Connection.checkRegularField` does not seem to refuse NUL, CR or LF in a field value, nor an uppercase or non-token field name (RFC 9113 §8.2.1 says to treat the request as malformed).\n\n## Origin\n\nFix and review of Vidocq/vidocq#983. Read only, not tested; the severity is an estimate.\n\n## Suggested fix\n\nCheck names and values, refuse the stream.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/113",
+  "pull_request": null,
+  "created_at": "2026-12-05T22:51:11Z",
+  "updated_at": "2026-12-10T12:40:57Z",
+  "closed_at": "2026-12-10T12:40:57Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105839,
+  "number": 112,
+  "title": "[CASSINI] UriInfo.getPath() reads the request URI instead of the routed path",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`CassiniUriInfo.getPath()` reads `requestUri().getRawPath()`, which can differ from the path the request was routed on (absolute-form targets, and now `OPTIONS *`, where it is empty). A filter that decides on it can disagree with the router.\n\n## Origin\n\nFix and review of Vidocq/vidocq#981. Cassini: for its maintainer.\n\n## Suggested fix\n\nRead the routed path.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/112",
+  "pull_request": null,
+  "created_at": "2026-12-05T19:14:33Z",
+  "updated_at": "2026-12-05T19:14:33Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105838,
+  "number": 111,
+  "title": "[CHAMPOLLION] Protobuf: recursion depth leaks after a failed parse, map entries ignore wire types",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`recursionDepth` is not restored when a nested parse fails, so a caller that goes on with the same stream sees a shrunken limit. `RuntimeBinding.readMapEntry` does not check the wire type of the key and value fields.\n\n## Origin\n\nFix and review of Vidocq/vidocq#977, read only. Predates it.\n\n## Suggested fix\n\nRestore the depth in a `finally`; check the wire types as for ordinary fields.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `champollion` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/111",
+  "pull_request": null,
+  "created_at": "2026-12-05T19:14:28Z",
+  "updated_at": "2026-12-10T12:40:52Z",
+  "closed_at": "2026-12-10T12:40:52Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105837,
+  "number": 110,
+  "title": "[CHAPPE] A request body cut short is logged as a 500 with a stack trace",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nA body that ends early (`EOFException`, chunked or fixed length) gives 500 and one `WARNING` with its stack trace per request: a client that drops connections fills the logs.\n\n## Origin\n\nFix and review of Vidocq/vidocq#980. Predates it.\n\n## Suggested fix\n\nTreat it as a client error, logged at `DEBUG`.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/110",
+  "pull_request": null,
+  "created_at": "2026-12-05T19:14:21Z",
+  "updated_at": "2026-12-10T12:40:53Z",
+  "closed_at": "2026-12-10T12:40:53Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105836,
+  "number": 109,
+  "title": "[CHAPPE] HTTP/2 trailers deliver framing fields",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nHTTP/1.1 trailers now drop `Content-Length`, `Transfer-Encoding`, `Host`, `Connection` and the like; HTTP/2 trailers are not filtered the same way.\n\n## Origin\n\nFix of Vidocq/vidocq#980, read only.\n\n## Suggested fix\n\nApply the same list to HTTP/2 trailers.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/109",
+  "pull_request": null,
+  "created_at": "2026-12-05T19:14:16Z",
+  "updated_at": "2026-12-10T12:40:56Z",
+  "closed_at": "2026-12-10T12:40:56Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105835,
+  "number": 108,
+  "title": "[CHAPPE] HTTP/2 accepts a host field that differs from :authority",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nA request whose `host` field differs from `:authority` is served (RFC 9113 §8.3.1 says to treat it as malformed).\n\n## Origin\n\nReview of Vidocq/vidocq#981. Predates it.\n\n## Suggested fix\n\nRefuse the stream.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/108",
+  "pull_request": null,
+  "created_at": "2026-12-05T19:14:11Z",
+  "updated_at": "2026-12-10T12:40:56Z",
+  "closed_at": "2026-12-10T12:40:56Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105834,
+  "number": 107,
+  "title": "[CHAPPE][FOY] An absolute-form request target keeps its whole URI as path()",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nFor `GET http://x/public?/admin`, `path()` is `http://x/public` while the path of `uri()` is `/public`; only a catch-all route matches such a path. Foy does the same, and its `getServerName()` reads the `Host` header and ignores the authority of the target (RFC 9112 §3.2.2).\n\n## Origin\n\nReview of Vidocq/vidocq#981 (reproduced). Predates it; recorded in the chappe `BUG.md`.\n\n## Suggested fix\n\nTake `path()` from the path of an absolute-form target, and the server name from its authority.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/107",
+  "pull_request": null,
+  "created_at": "2026-12-05T19:14:05Z",
+  "updated_at": "2026-12-10T12:40:53Z",
+  "closed_at": "2026-12-10T12:40:53Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105806,
+  "number": 106,
+  "title": "[CASSINI] A DynamicFeature that throws leaves the method open for good",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`FilterRegistry.configure` swallows a `RuntimeException` thrown by a `DynamicFeature` and still marks the method configured. If the feature was a security one (such as the `@RolesAllowed` feature), the method stays without its filter for the life of the application.\n\n## Origin\n\nFound by the independent review of the sub-resource fix for #105, reported by that session. Predates it. Not reproduced here. Cassini: for its maintainer.\n\n## Suggested fix\n\nFail closed: let the failure refuse the request (and try again on the next one) or stop the start.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/106",
+  "pull_request": null,
+  "created_at": "2026-12-05T17:36:59Z",
+  "updated_at": "2026-12-05T18:48:50Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 105791,
+  "number": 105,
+  "title": "[CASSINI] Security annotations on an implementation are still ignored behind a sub-resource locator",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nAfter Vidocq/vidocq#934, a `@RolesAllowed`/`@DenyAll` or name-binding annotation placed on the implementation only is still ignored behind a sub-resource locator: when the locator returns `Object` (a plain instance, no proxy needed), or declares an interface or an abstract class. The method runs for any caller. Not covered by `20261203-F26` (client proxy).\n\n## Origin\n\nFound by the review of #934, reproduced again on `main` at `d94d5b979` on 2026-12-05.\n\n## Suggested fix\n\nResolve the implementation at request time from the class of the located instance (skipping a client proxy), configure the features on it and bind with it. A fix is being prepared in another session; Humboldt's `http.route`, which lost the method path for inherited annotations since #934, goes with it.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/105",
+  "pull_request": null,
+  "created_at": "2026-12-05T16:49:08Z",
+  "updated_at": "2026-12-05T18:48:50Z",
+  "closed_at": "2026-12-05T18:48:50Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 104006,
+  "number": 104,
+  "title": "[RUNTIME] A scoped restful mount may serve a resource class the Vauban index does not know",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nOn a `restful` mount with `include-packages`/`exclude-packages`, a class the Vauban index does not know counts as a provider: if it is in fact a `@Path` resource, it is served on a mount that excludes its package, with no start failure. Today this needs a bean class without a readable class file; it would become general in a native image that does not pack class files. Related: the start-up warning skips every class under `io.vidocq.`, third-party extensions included, and a mount has no way to leave a provider out on purpose.\n\n## Origin\n\nFound by the review of the fix of #97. Read only, not reproduced.\n\n## Suggested fix\n\nLet only the known request scope filter be unknown and stop the start for any other unknown class on a scoped mount, or classify in `VaubanBeanProvider`. Narrow the warning's exclusion. Consider an explicit per-mount provider opt-out by class name.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `vidocq-runtime` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/104",
+  "pull_request": null,
+  "created_at": "2026-12-04T20:24:18Z",
+  "updated_at": "2026-12-11T10:25:20Z",
+  "closed_at": "2026-12-11T10:25:20Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103960,
+  "number": 103,
+  "title": "[CERVANTES] Class-level @RolesAllowed is ignored on an interface or declaring superclass, and an inherited @PermitAll beats the class",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cervantes"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n- A class-level `@RolesAllowed` on an interface, or on the superclass that declares an inherited method that is not overridden, is ignored: the method is open. Jakarta Annotations says the second one applies.\n- A `@PermitAll` on an interface method prevails over the class-level `@RolesAllowed` of the implementing class.\n\n## Origin\n\nFound by the review of the fix proposed for #96. Reproduced; predates that fix.\n\n## Suggested fix\n\nResolve the class-level annotation on the class that declares the method that runs, and decide the precedence of an inherited `@PermitAll` (most restrictive is the safe choice).\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of the component has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/103",
+  "pull_request": null,
+  "created_at": "2026-12-04T19:52:49Z",
+  "updated_at": "2026-12-11T09:40:24Z",
+  "closed_at": "2026-12-11T09:40:24Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103959,
+  "number": 102,
+  "title": "[CASSINI] Dynamic features may not be applied to routes reached through a sub-resource locator",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`FilterRegistry.applyDynamicFeatures` skips the `dynamicLocator()` routes: `@RolesAllowed` on a method reached through a locator may not be enforced. Check together with #96 and `20261203-F26`.\n\n## Origin\n\nLead found by the review of the fix of #97. **Read only, not reproduced.** Raise to high if confirmed.\n\n## Suggested fix\n\nWrite a test with a denying `DynamicFeature` on a method behind a locator.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of the component has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/102",
+  "pull_request": null,
+  "created_at": "2026-12-04T19:52:28Z",
+  "updated_at": "2026-12-04T21:38:41Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103958,
+  "number": 101,
+  "title": "[CASSINI] Providers registered only through Application or a Feature are silently ignored",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n- On Chappe, `Application.getClasses()`/`getSingletons()` are ignored.\n- Cassini never runs a `jakarta.ws.rs.core.Feature`: `FilterRegistry` only handles `DynamicFeature`.\n\n## Origin\n\nFound by the review of the fix of #97. **Read only, not reproduced.** An authentication filter registered this way does not run.\n\n## Suggested fix\n\nReproduce; then honour both, or fail the start. Related: `20261203-F19`.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of the component has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/101",
+  "pull_request": null,
+  "created_at": "2026-12-04T19:52:06Z",
+  "updated_at": "2026-12-04T21:38:41Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103957,
+  "number": 100,
+  "title": "[CASSINI] Servlet REST mode may serve @RolesAllowed methods without MP-JWT enforcement",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nIn servlet REST mode (the default when Foy and `cassini-servlet` are both present), no runtime code sets `CassiniServlet.BEAN_PROVIDER_ATTRIBUTE`: the stack is built from `Application.getClasses()`/`getSingletons()` alone. Unless the `Application` lists the Cervantes providers, nothing checks `@RolesAllowed` there; Foy's own constraints still apply.\n\n## Origin\n\nFound by the review of the fix of #97. **Read only, not reproduced.** Raise to high if a test confirms it.\n\n## Suggested fix\n\nFirst write an assembled-runtime test with an `@RolesAllowed` resource in servlet mode.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of the component has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/100",
+  "pull_request": null,
+  "created_at": "2026-12-04T19:51:45Z",
+  "updated_at": "2026-12-04T21:38:41Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103955,
+  "number": 99,
+  "title": "[CASSINI] The multipart parser and writer disagree with RFC 2046 on delimiters, parameters and escaping",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n- A delimiter counts in the middle of a line, without a CRLF before it: the content of one field can create a second field, where a conforming parser (a filtering proxy) sees one.\n- With `filename=\"x; name=evil\"; name=\"real\"`, the part is named `evil\"`.\n- The writer does not escape `\"`, CR or LF in a part's name or file name, and accepts a boundary over 70 characters, which the reader refuses.\n\n## Origin\n\nFound by the review of the fix of #95. The first two points were reproduced; the last was only read. All predate the fix.\n\n## Suggested fix\n\nRequire CRLF before a delimiter (except at the start of the body) and padding plus CRLF or `--` after it; tokenize parameters with quoted strings; escape or refuse in the writer.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of the component has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/99",
+  "pull_request": null,
+  "created_at": "2026-12-04T19:51:24Z",
+  "updated_at": "2026-12-04T19:51:24Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103952,
+  "number": 98,
+  "title": "[CASSINI] Many short part header lines keep many times the multipart body size on the heap",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nA body of 1000 named parts, each with 8 KiB of distinct short header lines (8.2 MB), keeps 216 MiB on the heap for the whole request. `maxParts` and `maxPartHeaderSize` still allow 8 MiB of header lines per body.\n\n## Origin\n\nFound by the review of the fix of #95. Reproduced; predates the fix, whose limits do not bound it.\n\n## Suggested fix\n\nBound the header lines of a part, or give the headers of a whole body a byte budget. Related: cached part media types are scan finding `20261203-F12`.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of the component has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/98",
+  "pull_request": null,
+  "created_at": "2026-12-04T19:51:02Z",
+  "updated_at": "2026-12-04T19:51:02Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103899,
+  "number": 97,
+  "title": "[CASSINI] include/exclude-packages of a restful mount drops the JWT filter and the @RolesAllowed feature (20261203-F3)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nA `restful` mount with `include-packages` or `exclude-packages` wraps its bean provider in `PackageScopedBeanProvider`, which filters by package everything `VaubanBeanProvider.getResourceClasses()` returns: the `@Path` resources and the `@Provider` beans. `CassiniStackBuilderImpl.build` takes its providers from that filtered set only, since the mount passes no `Application` and no explicit provider. Cervantes' `JwtAuthenticationFilter` and `RolesAllowedDynamicFeature` live in `io.vidocq.cervantes.jaxrs`, so a mount with `include-packages=com.acme.api` (the documented use) loses both, with no error or warning.\n\n## Impact\n\nEvery `@RolesAllowed` or `@DenyAll` method on that mount runs for anonymous callers. Needs a non-default configuration chosen by the operator, but the one the reference documentation describes.\n\n## Code (at the scanned commit)\n\n- [`CassiniMountHandlerProvider.java:129`](https://codefloe.com/Vidocq/vidocq/src/commit/6af4348fd3e483c41f9fddd2d309028ff37544d3/vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension/src/main/java/io/vidocq/runtime/extensions/jakartaee/core/cassini/CassiniMountHandlerProvider.java#L129)\n\n## Suggested fix\n\nApply `include-packages`/`exclude-packages` to the `@Path` classes only and always keep the `@Provider` classes, or at least those outside the application packages. Otherwise fail the start when the filter removes a `ContainerRequestFilter` or a `DynamicFeature`. State in the reference documentation that the keys scope the resources.\n\n## To settle\n\nThe same filter also drops `VaubanRequestScopeFilter` (`io.vidocq.cassini.cdi.vauban`), which may make request-scoped beans fail on such a mount. Not checked.\n\n## Findings\n\n- `20261203-F3`: F3 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nConfirmed by a manual check of the whole chain: [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `vidocq-runtime` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/97",
+  "pull_request": null,
+  "created_at": "2026-12-04T18:16:53Z",
+  "updated_at": "2026-12-04T21:38:41Z",
+  "closed_at": "2026-12-04T21:38:41Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 103898,
+  "number": 96,
+  "title": "[CASSINI] @RolesAllowed/@DenyAll and name bindings on an implementing resource method are ignored (20261203-F2)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nWhen a resource method inherits its JAX-RS annotations from an interface or a superclass (§3.6), the route keeps the annotated declaration as its method, not the implementation. `ResourceScanner.resourceMethods` returns `annotatedMethod(m, cls)`, the generated route tables follow the same rule, and `FilterRegistry.configure` hands that method to every `DynamicFeature` through `ResourceInfo.getResourceMethod()`. Cervantes' `RolesAllowedDynamicFeature` reads `@DenyAll`, `@RolesAllowed` and `@PermitAll` on that method, then on the class only. Name-bound filters are selected the same way (`Invoker`, `fe.appliesTo(inv.route.javaMethod(), ...)`). No other code enforces method-level `@RolesAllowed`.\n\n## Impact\n\nA `@RolesAllowed`, `@DenyAll` or `@NameBinding` annotation placed only on the implementing method registers no filter: the method runs for any caller, unauthenticated included. Common with API-first interfaces (for example generated from OpenAPI) and with abstract CRUD base classes.\n\n## Code (at the scanned commit)\n\n- [`ResourceScanner.java:158`](https://codefloe.com/Vidocq/vidocq/src/commit/6af4348fd3e483c41f9fddd2d309028ff37544d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/ResourceScanner.java#L158)\n- [`FilterRegistry.java:189`](https://codefloe.com/Vidocq/vidocq/src/commit/6af4348fd3e483c41f9fddd2d309028ff37544d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/filter/FilterRegistry.java#L189)\n- [`Invoker.java:567`](https://codefloe.com/Vidocq/vidocq/src/commit/6af4348fd3e483c41f9fddd2d309028ff37544d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/Invoker.java#L567)\n\n## Suggested fix\n\nKeep the implementation method next to the annotated declaration in `ResourceMethod`. Give `ResourceInfo.getResourceMethod()` and `FilterEntry.appliesTo` the implementation method (or the merged non-JAX-RS annotations of both, as Jersey's `AnnotatedMethod` does). Add a test with `@RolesAllowed` on an implementation of an annotated interface and of an annotated abstract superclass.\n\n## Findings\n\n- `20261203-F2`: F2 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nConfirmed by a manual check of the whole chain: [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md). The report lists F36, F37 and F43 under F2: the same defect seen from `FilterRegistry`, `FilterEntry` and `Invoker`.\n\n## Done when\n\n- [x] A test reproduces the problem (`InheritedResourceMethodBindingTest`, `RolesAllowedEnforcementTest`)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here): [Vidocq/vidocq#934](https://codefloe.com/Vidocq/vidocq/pulls/934), open\n- [x] The `BUG.md` of `cassini` has its entry (`BUG-20261204-13`)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/96",
+  "pull_request": null,
+  "created_at": "2026-12-04T18:16:52Z",
+  "updated_at": "2026-12-05T18:48:50Z",
+  "closed_at": "2026-12-05T18:48:50Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 103897,
+  "number": 95,
+  "title": "[CASSINI] multipart/form-data parser takes quadratic CPU time on a body with no CRLF (20261203-F1)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\n`MultipartFormDataProvider` parses a `multipart/form-data` body in quadratic time. For each part, `PartHeaders.read` searches a CRLF from the start of the part to the end of the body; with a body that holds no CRLF (`--B` followed by `x--B` repeated), every search scans the rest of the body and the loop moves on by 4 bytes. The delimiter search (`indexOf`) is also O(body x boundary) with a long, client-chosen boundary. Nothing limits the number of parts, the boundary length or the time spent.\n\n## Impact\n\nUnauthenticated denial of service on any endpoint whose entity parameter is `List<EntityPart>` (the reader is registered by default). Measured on the real parser: 434 ms for 128 KiB, 1.7 s for 256 KiB (fourfold when the size doubles); extrapolated to the 10 MiB Chappe default, about 45 minutes of CPU for one request. A few requests stall every carrier thread.\n\n## Code (at the scanned commit)\n\n- [`MultipartFormDataProvider.java:198`](https://codefloe.com/Vidocq/vidocq/src/commit/6af4348fd3e483c41f9fddd2d309028ff37544d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/multipart/MultipartFormDataProvider.java#L198) (header search)\n- [`MultipartFormDataProvider.java:255`](https://codefloe.com/Vidocq/vidocq/src/commit/6af4348fd3e483c41f9fddd2d309028ff37544d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/multipart/MultipartFormDataProvider.java#L255) (delimiter search)\n\n## Suggested fix\n\nParse in one linear pass: look for the end of the headers only up to the next delimiter, cap the header section of a part and the number of parts, cap the boundary at 70 characters (RFC 2046), and use a linear-time search (KMP or Boyer-Moore-Horspool) for the delimiter. Answer 400 or 413 past a limit.\n\n## Findings\n\n- `20261203-F1`: F1 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n- `20261203-F21`: F21 in the same report (long boundary)\n\nF1 is confirmed by a manual check and a measure: [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md). F21 was checked by independent verifiers only; nothing was executed for it.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/95",
+  "pull_request": null,
+  "created_at": "2026-12-04T18:16:52Z",
+  "updated_at": "2026-12-04T19:51:24Z",
+  "closed_at": "2026-12-04T19:46:24Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 103794,
+  "number": 94,
+  "title": "[FOY] A javax.servlet listener or a jsp-file without engine is accepted and does nothing",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n- A leftover `javax.servlet.ServletContextListener` declared in `web.xml` passes the type check (`java.util.EventListener`), is registered and never called, with no warning: what it should set up silently does not happen.\n- `addJspFile` (and a static `<jsp-file>`) without a page engine is ignored: its URL falls to the default servlet and any security set on it is dropped.\n\nRead only, noticed while reviewing the fix of #64.\n\nSuggested: refuse, or at least warn about, an `EventListener` implementing no `jakarta.servlet` listener interface; keep the constraints of a jsp-file servlet that cannot be served.\n\n## Origin\n\nNoticed on 2026-12-04.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/94",
+  "pull_request": null,
+  "created_at": "2026-12-04T15:02:04Z",
+  "updated_at": "2026-12-10T23:21:32Z",
+  "closed_at": "2026-12-10T23:21:32Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103790,
+  "number": 93,
+  "title": "[CHAMPOLLION] Protobuf JSON: trailing content is accepted and a non string @type throws ClassCastException",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`fromJson` accepts content after the document (`{...} x` parses), and an `@type` that is not a JSON string throws `ClassCastException` instead of `IOException`. Noticed while fixing and reviewing #78.\n\n## Origin\n\nNoticed on 2026-12-04.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/93",
+  "pull_request": null,
+  "created_at": "2026-12-04T14:55:53Z",
+  "updated_at": "2026-12-10T12:40:51Z",
+  "closed_at": "2026-12-10T12:40:51Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103789,
+  "number": 92,
+  "title": "[CHAMPOLLION] Protobuf JSON: writing nested Any payloads recurses without a bound",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`ProtobufJson.toJson` unpacks each nested `Any` on a new stream starting at depth 0 and recurses without a bound: a binary message with deeply nested `Any.value` parses cheaply and can overflow the stack when written as JSON. Noticed while fixing #78, read only.\n\n## Origin\n\nNoticed on 2026-12-04.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/92",
+  "pull_request": null,
+  "created_at": "2026-12-04T14:55:52Z",
+  "updated_at": "2026-12-05T18:35:51Z",
+  "closed_at": "2026-12-05T18:35:51Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103788,
+  "number": 91,
+  "title": "[IBARRA] A relative page dispatch splits on a decoded '?' of the request path",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/ibarra"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`IbarraPageContext.dispatcher` joins a relative page path to the decoded servlet path and path info, then calls `ServletContext.getRequestDispatcher`, which splits at the first `?`: the same defect as #71. Reachable when a page is served at a client controlled path (a `jsp-file` servlet on a prefix or default mapping). Read only.\n\nSuggested: let the page request resolve the relative path when no include is in progress.\n\n## Origin\n\nNoticed on 2026-12-04.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/91",
+  "pull_request": null,
+  "created_at": "2026-12-04T14:55:52Z",
+  "updated_at": "2026-12-11T10:25:21Z",
+  "closed_at": "2026-12-11T10:25:21Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103787,
+  "number": 90,
+  "title": "[CHAMPOLLION] JSON-B: a member deserializer that recurses through the context still costs depth x tokens",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nA `@JsonbTypeDeserializer` member whose deserializer calls `ctx.deserialize` on its own type adds a `DepthTrackingParser` and a replaying parser per level. Reproduced during the review of the fix of #77: 1.6 MB nested 1,000 levels takes 5.3 s against 50 ms flat. Needs such a deserializer in the application.\n\nSuggested: let an inner depth tracker read from the base parser and add its net depth to the outer one.\n\n## Origin\n\nNoticed on 2026-12-04.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/90",
+  "pull_request": null,
+  "created_at": "2026-12-04T14:55:52Z",
+  "updated_at": "2026-12-10T23:57:29Z",
+  "closed_at": "2026-12-10T23:57:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ }
+]

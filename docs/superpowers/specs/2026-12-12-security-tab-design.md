@@ -1,0 +1,77 @@
+# Security tab — design
+
+Date: 2026-12-12. Request: a « Security » tab that tracks the Claude Security scans of the Vidocq monorepo
+components, from the private repository `Vidocq/vidocq-security-scans` and its issues. Display only.
+
+## Decisions of Yann
+
+- Every signed-in user sees everything, issue titles and links included.
+- The scans repository is configuration (`DASHBOARD_SECURITY_REPO`, default `Vidocq/vidocq-security-scans`), not a
+  constant; so is the monorepo (`DASHBOARD_SECURITY_MONOREPO`, default `Vidocq/vidocq`).
+- The fixtures (the scans repository's reports and issues of 2026-12-12) may live in the dashboard repository.
+
+## Source and semantics (`status.py` of the scans repository, ported)
+
+- **Scan folders**: the root folders named `CLAUDE-SECURITY-<modules>-<YYYYMMDD>-<HHMMSS>`; the date is the
+  second-to-last dash part. Findings come from `FINDINGS-TRIAGE.jsonl` (only `verdict == "valid"`) when the folder
+  has one, else from `CLAUDE-SECURITY-RESULTS.jsonl`. A finding's ref is `<date>-<id>`, its severity in upper case.
+- **Issues** of the scans repository (`state=all&type=issues`, every page): an issue tracks the refs its body lists
+  as lines ``- `<date>-F<n>` `` (each ref once, body order). Issue state: open; closed with a label `wontfix`,
+  `invalid` or `duplicate` = dismissed; any other closed one = fixed. Finding state: no issue; else open if one of
+  its issues is open; else fixed if one is fixed; else dismissed.
+- **Component of a finding**: the components.json entry with the longest folder holding its `file`.
+- **Differences with `status.py`**, on purpose:
+  - a file under `vidocq-runtime/` belongs to the **Runtime** row (its extension module when it is in one, else
+    « vidocq-runtime, other modules »); `status.py` names it `other`. A file outside every tracked component
+    (`vidocq-parent`, the incubator, the root) is « Other files », counted in the total only.
+  - `status.py` stops on a ref that two folders of the same date hold, or that an issue names and no report holds;
+    the dashboard keeps the first finding, skips the unknown ref and names it under the issues list.
+  - The issues that list no ref (« found outside the scans ») are not counted, as in `STATUS.md`; the tab says how
+    many there are.
+
+## Coverage (new)
+
+- A component is **scanned** when the `scope` of a scan's `CLAUDE-SECURITY-REVISION-*.json` holds a path equal to its
+  folder, under it, or above it. Last scan: the latest `generated_at` among those scans (the folder's timestamp
+  when absent), and that scan's `revision.commit` (seven characters, linked to the commit on the monorepo). A triage
+  revision has no scope and counts for nothing.
+- **Profiles**, from components.json `group`: Core = `jakartaee-core`, Web = `jakartaee-webprofile` (preview level
+  included: kerckhoffs, noether), Micro = `microprofile`, Transport = `transport` (chappe), Runtime = `runtime`.
+  Excluded: `build` (vidocq-parent) and the incubator level (tassis).
+- **Runtime**: its units are the extension modules, the folders two levels under
+  `vidocq-runtime/vidocq-runtime-extensions/` on the monorepo's main branch, listed through the contents API (one
+  call for the groups, one per group: six today, 53 modules). Chosen over « the scanned modules only » because it is
+  cheap and is only read again when the monorepo's main branch moves. If the listing cannot be read, the row falls
+  back to the modules some scope names, without a total.
+- The total line counts the components of Core, Web, Micro and Transport; the runtime counts its modules apart.
+
+## What the tab shows
+
+- A flat grid, one summary row per profile (Core, Web, Micro, Transport, Runtime) that unfolds into its components
+  (Runtime: the modules scanned or with findings, then « other modules » when it has findings), then « Other files »
+  when there are any, then the total. Columns: last scan and commit (or a « not scanned » pill), « N of M (%) »
+  scanned, findings by severity (critical, high, medium, low), findings, no issue, open, fixed, dismissed, fixed %,
+  issued % (findings with an issue), issues (count, open, closed). On a phone: name, last scan, findings, fixed %.
+- « Not scanned yet »: per profile, the components (or modules) no scan covers.
+- « Issues »: number (link to the issue), state, highest severity of its findings, components, title, refs;
+  filters by profile, component and state. On a phone: number, state, title.
+- States: « reading… » until the first pass, « no access » when the token cannot read the repository (Forgejo
+  answers 404 for a private repository it hides), and the data otherwise. A failed pass keeps the last data; the
+  freshness badge says the loop is late.
+
+## Collection
+
+- `SecurityLoop`, every 10 min (`dashboard.collect.security.seconds`), on its own scheduler like the other loops
+  (backoff, Retry-After). Each pass: the newest commit of the scans repository's `main` (one call); the folders and
+  their files are read again only when it changed, at that commit (root listing, one listing per folder, the jsonl
+  and revision files). The issues are read at every pass (four pages today): closing an issue does not move `main`.
+  The monorepo's newest commit too; components.json and the runtime modules are read again when it changed. An
+  unreadable components.json or module listing keeps the last one read; a 429 ends the pass.
+- In memory only (`live/SecurityState`), rebuilt at start; `ChangeEvent.SecurityChanged` refreshes the open tabs.
+- The « Rescan » button of the header shows on this tab too and runs a pass now (same guards: one at a time, one
+  per 30 s, none during a rate limit).
+- The production token (`FORGEJO_TOKEN`) must be able to read the private scans repository.
+
+## Out of scope
+
+Writing to the scans repository, regenerating `STATUS.md`, alerts, per-severity history.

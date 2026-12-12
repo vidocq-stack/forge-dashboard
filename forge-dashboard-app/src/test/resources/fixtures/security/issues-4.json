@@ -1,0 +1,1016 @@
+[
+ {
+  "id": 103324,
+  "number": 39,
+  "title": "[CHAPPE] HTTP/2: a frame can be queued after its request body was rejected as too large",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nIf the response rejects the body between the two steps of the limit check, the connection thread queues the frame that passed the limit after the queue was cleared. Only memory is affected: the reader still fails.\n\n## Code\n\n`Http2Stream.passBodyLimit` and `rejectBody`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 by the review of the fix of #36. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/39",
+  "pull_request": null,
+  "created_at": "2026-12-03T20:38:33Z",
+  "updated_at": "2026-12-10T23:21:31Z",
+  "closed_at": "2026-12-10T23:21:31Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103323,
+  "number": 38,
+  "title": "[CHAPPE] HTTP/2: two readers of one request body can lose bytes",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`request.body()` and the gRPC dispatch each build a reader over the same data queue. Bytes buffered by the first are invisible to the second if something read the body before the dispatch.\n\n## Code\n\n`Http2Connection`, `GrpcCallImpl`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 by the review of the fix of #36. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/38",
+  "pull_request": null,
+  "created_at": "2026-12-03T20:38:33Z",
+  "updated_at": "2026-12-10T23:21:31Z",
+  "closed_at": "2026-12-10T23:21:31Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103322,
+  "number": 37,
+  "title": "[CHAPPE] HTTP/2: a body reader on another thread can block forever once a handler threw",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nWhen a handler throws, its stream is reset without being cancelled and is removed from the stream map. A body reader on another thread, such as a gRPC worker in `receive()` without a timeout, gets no wake-up, and the close of the connection no longer reaches the stream.\n\n## Code\n\n`Http2Connection`, the reset after a failed handler.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 by the review of the fix of #36. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/37",
+  "pull_request": null,
+  "created_at": "2026-12-03T20:38:33Z",
+  "updated_at": "2026-12-04T13:38:35Z",
+  "closed_at": "2026-12-04T13:38:35Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103314,
+  "number": 36,
+  "title": "[CHAPPE] HTTP/2: a request body can end before its last DATA is read",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nOn CI, a unary gRPC call over TLS reached the server's handler with no request message: `GrpcCall.receive()` returned\n`null` and the call ended with `INTERNAL`. The client had sent one message. If the request bytes are lost on the way,\na server can take a truncated client stream for a complete one.\n\n## Code\n\n`OtlpGrpcTlsTest.an_https_endpoint_exports_over_tls_with_the_trusted_context` (humboldt), between\n`chappe-grpc-client` and Chappe's HTTP/2 server. [Run 6767](https://codefloe.com/Vidocq/vidocq/actions/runs/6767/jobs/3), commit\n`3199f65e7b971d59ec21c0cdc2347b7ecae7e666`.\n\n## Certainty\n\nSeen once on CI. Not reproduced locally: 40 runs of the test, and 3000 exports over TLS and cleartext, including on a\nloaded machine. The cause is unknown, and so is whether it is a client or a server fault. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 on the pull request of #7. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/36",
+  "pull_request": null,
+  "created_at": "2026-12-03T20:18:24Z",
+  "updated_at": "2026-12-03T23:06:26Z",
+  "closed_at": "2026-12-03T21:00:35Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103306,
+  "number": 35,
+  "title": "[CHAPPE] WebSocket: onClose reports 1005 after the server itself refused with 1009",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nWhen the server refuses a message that is too large, the handler's `onClose` reports 1005 instead of 1009, so an application cannot tell the refusal from a close without a code.\n\n## Code\n\n[`chappe-http`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http), `WebSocketConnection`.\n\n## Certainty\n\nReproduced during the review of #6. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #6. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/35",
+  "pull_request": null,
+  "created_at": "2026-12-03T20:01:39Z",
+  "updated_at": "2026-12-10T19:40:42Z",
+  "closed_at": "2026-12-10T19:40:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103305,
+  "number": 34,
+  "title": "[CHAPPE] WebSocket: pings are not rate limited",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nEach ping of the peer is answered with a pong, with no limit.\n\n## Code\n\n[`chappe-http`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http), `WebSocketConnection`.\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #6. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/34",
+  "pull_request": null,
+  "created_at": "2026-12-03T20:01:39Z",
+  "updated_at": "2026-12-10T19:40:42Z",
+  "closed_at": "2026-12-10T19:40:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103278,
+  "number": 33,
+  "title": "[CHAPPE] gRPC: reading goes on after a framing error that is not a size refusal",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nAn invalid compression flag consumes one byte and does not end the call: a handler that catches the error and reads again parses misaligned bytes. Also, invalid base64 in gRPC-Web text mode throws `IllegalArgumentException` from the constructor of `GrpcWebCallImpl`.\n\n## Code\n\n[`GrpcFrameReader.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/grpc/GrpcFrameReader.java)\n\n## Certainty\n\nThe first part reproduced during the review of #7, the second read only. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #7. No validated finding of the scans was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/33",
+  "pull_request": null,
+  "created_at": "2026-12-03T19:38:11Z",
+  "updated_at": "2026-12-10T19:40:43Z",
+  "closed_at": "2026-12-10T19:40:43Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103277,
+  "number": 32,
+  "title": "[CHAPPE] gRPC-Web over HTTP/1.1: the buffered fallback has no message limit and trusts the length",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`GrpcWebBufferedCall` (about lines 87-113) applies no 4 MiB message limit, only the request body limit, and a length with the high bit set becomes negative and throws `IllegalArgumentException`. The candidate `20261202-F23`, which the triage did not validate, is probably related.\n\n## Code\n\n[`chappe-api`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-api/pom.xml)\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #7. No validated finding of the scans was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/32",
+  "pull_request": null,
+  "created_at": "2026-12-03T19:38:11Z",
+  "updated_at": "2026-12-10T23:21:32Z",
+  "closed_at": "2026-12-10T23:21:32Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103276,
+  "number": 31,
+  "title": "[CHAPPE] gRPC: small compressed messages still cost 4 MiB each, with no budget per connection",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n100 streams on one connection, 410 KB sent in total, kept 419 MB on the heap while the handlers held their messages: about 1000 times, within the per-message limit added for #7. No connection limit exists. A budget of inflated bytes per connection, or a configurable lower limit, would bound it.\n\n## Code\n\n[`GrpcCallImpl.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/grpc/GrpcCallImpl.java)\n\n## Certainty\n\nReproduced during the review of #7. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #7. No validated finding of the scans was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/31",
+  "pull_request": null,
+  "created_at": "2026-12-03T19:38:10Z",
+  "updated_at": "2026-12-04T11:43:54Z",
+  "closed_at": "2026-12-04T11:43:54Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103233,
+  "number": 30,
+  "title": "[CHAPPE] HTTP/2: RFC 9113 conformance gaps (h2spec 128 of 145)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n16 h2spec 2.0.0 failures, the same before and after #16: PRIORITY handling (including between HEADERS and CONTINUATION), `RST_STREAM` and `WINDOW_UPDATE` on idle streams or stream 0, uppercase header names, missing `:scheme`, content-length mismatch, `PUSH_PROMISE`, invalid preface. Also: GOAWAY is followed by a close without lingering, so it can be lost; a client GOAWAY cancels the streams in flight; a client with exactly 100 streams in flight is sometimes refused one, the slot being freed after END_STREAM is sent.\n\n## Code\n\n[`Http2Connection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java)\n\n## Certainty\n\nh2spec run during the review of #16; the three last points read or partly seen. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #5, #15 and #16. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/30",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:20:15Z",
+  "updated_at": "2026-12-11T14:26:00Z",
+  "closed_at": "2026-12-11T14:26:00Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103232,
+  "number": 29,
+  "title": "[CHAPPE] HTTP/2: the number of queued DATA entries of a stream is not bounded",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n1-byte DATA frames give about 65,000 queue entries per unread stream, roughly 6 MB per stream and 650 MB per connection.\n\n## Code\n\n[`Http2Stream.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Stream.java)\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #5, #15 and #16. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/29",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:20:15Z",
+  "updated_at": "2026-12-10T23:21:30Z",
+  "closed_at": "2026-12-10T23:21:30Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103231,
+  "number": 28,
+  "title": "[CHAPPE] HTTP/2: PING, SETTINGS, empty frames and DATA on forgotten streams are not rate limited",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nControl frames and empty frames have no rate limit, and `discardData` writes an `RST_STREAM` for each DATA on a closed stream id the server no longer remembers (CVE-2019-9512 to 9515 class). CPU only.\n\n## Code\n\n[`Http2Connection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java)\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #5, #15 and #16. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/28",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:20:14Z",
+  "updated_at": "2026-12-04T12:51:57Z",
+  "closed_at": "2026-12-04T12:51:57Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103230,
+  "number": 27,
+  "title": "[CHAPPE] HTTP/2: handlers outlive their connection, so closing it bypasses the handler limit",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n10 connections each opened 100 streams on a slow handler and closed the socket: 1,000 handlers kept running. The handler limit added for #16 is per connection and starts at zero on the next one.\n\n## Code\n\n[`Http2Connection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java)\n\n## Certainty\n\nReproduced during the review of #16. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #5, #15 and #16. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/27",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:20:14Z",
+  "updated_at": "2026-12-04T12:51:57Z",
+  "closed_at": "2026-12-04T12:51:57Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103226,
+  "number": 26,
+  "title": "[CHAMPOLLION] Some malformed numbers escape as raw runtime exceptions",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`1e99999999999` throws a raw `NumberFormatException` from the parser; `hashCode` of `100e2147483647` throws `ArithmeticException`; the string `\"abc\"` read as `Number` by JSON-B throws a raw `NumberFormatException`.\n\n## Code\n\n[`champollion`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/pom.xml)\n\n## Certainty\n\nReproduced while fixing #8 and #9. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #4, #8 and #9. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/26",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:14:35Z",
+  "updated_at": "2026-12-10T23:57:30Z",
+  "closed_at": "2026-12-10T23:57:30Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103225,
+  "number": 25,
+  "title": "[PEANO] EL coercion to BigInteger or BigDecimal has no bound",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/peano"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`Coercions` (about lines 176-189) converts a string of any length, and calls `toBigInteger()` on a `BigDecimal` of any exponent.\n\n## Code\n\n[`peano-core`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/peano/peano-core/pom.xml)\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #4, #8 and #9. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/25",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:14:35Z",
+  "updated_at": "2026-12-11T10:25:20Z",
+  "closed_at": "2026-12-11T10:25:20Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103224,
+  "number": 24,
+  "title": "[CASSINI] A text/plain body becomes a BigDecimal or BigInteger without a length bound",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`MessageBodyRegistry` (about line 656) builds `new BigDecimal(s)` or `new BigInteger(s)` from the whole body: super-linear time for a long digit string. The 400 answer (about line 642) also repeats the whole body.\n\n## Code\n\n[`cassini-core`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/pom.xml)\n\n## Certainty\n\nMeasured on the JDK only (1 million digits: more than 5 s), not through Cassini. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #4, #8 and #9. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/24",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:14:34Z",
+  "updated_at": "2026-12-04T09:45:18Z",
+  "closed_at": "2026-12-04T09:45:18Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103223,
+  "number": 23,
+  "title": "[CHAPPE] TLS: post-handshake writes of the engine have no write timeout",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`handlePostUnwrap` and `handshakeWrap` write with a plain `channel.write`. A TLS 1.3 client that floods KeyUpdate requests and never reads could block the reading thread there.\n\n## Code\n\n[`SslHandler.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/SslHandler.java)\n\n## Certainty\n\nRead only, not reproduced. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #4, #8 and #9. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/23",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:14:34Z",
+  "updated_at": "2026-12-10T23:21:30Z",
+  "closed_at": "2026-12-10T23:21:30Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 103222,
+  "number": 22,
+  "title": "[CHAPPE] TLS 1.2: a client-initiated renegotiation makes the writer spin forever",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nThe reader refuses a TLS 1.2 renegotiation without running the engine's delegated tasks. Every later `wrap` returns `OK` with nothing consumed or produced (`NEED_TASK`), so `writeInternal` loops while holding the write lock, and `close()` cannot stop it. One connection keeps one core busy after the client has gone.\n\n## Code\n\n[`SslHandler.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/SslHandler.java)\n\n## Certainty\n\nReproduced end to end over HTTP/1.1 on `main` during the review of #4. Being fixed with #4. The severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #4, #8 and #9. No scan report was found to hold it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/22",
+  "pull_request": null,
+  "created_at": "2026-12-03T18:14:34Z",
+  "updated_at": "2026-12-03T20:40:05Z",
+  "closed_at": "2026-12-03T19:57:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102939,
+  "number": 21,
+  "title": "[CHAPPE] gRPC client: a stream WINDOW_UPDATE is not checked for overflow or a zero increment",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`ClientConnection.onWindowUpdate` applies a stream's `WINDOW_UPDATE` without an overflow check or a zero-increment check. Client side.\n\n## Code\n\n[`pom.xml`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-grpc-client/pom.xml)\n\n## Certainty\n\nRead only, not reproduced; the severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #2 and #3. No scan report holds it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/21",
+  "pull_request": null,
+  "created_at": "2026-12-03T14:56:16Z",
+  "updated_at": "2026-12-10T19:40:43Z",
+  "closed_at": "2026-12-10T19:40:43Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102938,
+  "number": 20,
+  "title": "[CHAPPE] HTTP/2: short padded or prioritized frames are read past their end",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nA padded DATA of length 0, or HEADERS with PRIORITY shorter than 5, reads beyond the frame. It ends as `PROTOCOL_ERROR`, or as a `BufferUnderflowException` that logs a WARNING stack trace each time a client chooses (log flooding). RFC 9113 expects `FRAME_SIZE_ERROR`.\n\n## Code\n\n[`Http2FrameReader.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2FrameReader.java)\n\n## Certainty\n\nRead only, not reproduced; the severity is an estimate.\n\n## Same defect in the scan reports\n\nThe first version of this issue said that no scan report holds it. That was wrong: the findings below describe it. The severity label stays the estimate made then; each finding keeps the scan's own severity.\n\n- `20261201-F117`\n- `20261202-F12`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/20",
+  "pull_request": null,
+  "created_at": "2026-12-03T14:56:15Z",
+  "updated_at": "2026-12-10T12:40:58Z",
+  "closed_at": "2026-12-10T12:40:58Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102937,
+  "number": 19,
+  "title": "[CHAPPE] HTTP/2: the connection send window can be overspent by concurrent streams",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\n`waitForSendWindow` reads the window, `writeFlowControlled` sends, then subtracts, with no lock across the three steps. A strict client then ends the connection with `FLOW_CONTROL_ERROR`.\n\n## Code\n\n[`Http2Connection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java)\n\n## Certainty\n\nRead only, not reproduced; the severity is an estimate.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #2 and #3. No scan report holds it.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/19",
+  "pull_request": null,
+  "created_at": "2026-12-03T14:56:13Z",
+  "updated_at": "2026-12-04T13:38:34Z",
+  "closed_at": "2026-12-04T13:38:34Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102936,
+  "number": 18,
+  "title": "[CHAPPE] TLS: the keep-alive wait is not bounded by idleTimeout",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\n`awaitNextRequest` does not bound the wait between two requests over TLS (a comment there calls it historical behaviour).\n\n## Code\n\n[`HttpConnection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/HttpConnection.java)\n\n## Certainty\n\nRead only, not reproduced; the severity is an estimate.\n\n## Same defect in the scan reports\n\nThe first version of this issue said that no scan report holds it. That was wrong: the findings below describe it. The severity label stays the estimate made then; each finding keeps the scan's own severity.\n\n- `20261201-F18`\n- `20261201-F24`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/18",
+  "pull_request": null,
+  "created_at": "2026-12-03T14:56:13Z",
+  "updated_at": "2026-12-03T23:36:33Z",
+  "closed_at": "2026-12-03T23:36:25Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102935,
+  "number": 17,
+  "title": "[CHAPPE] HTTP/2: idleTimeout is never applied to an HTTP/2 connection (20261201-F5)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nThe preface and the frame loop are read with no deadline. A sound rule is \"no open stream and no frame for `idleTimeout`\", so that gRPC streaming and SSE are not cut. It needs `ConnectionWatchdog` to accept a deadline armed while the frame loop is blocked, and the TLS path. See BUG-20261203-16. An endless run of empty CONTINUATION frames, and a first frame that is not SETTINGS, are accepted too.\n\n## Code\n\n[`Http2Connection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java)\n\n## Certainty\n\nRead only, not reproduced; the severity is an estimate.\n\n## Findings\n\n- `20261201-F5`: the part of it that the fix of #2 leaves open.\n\n## Same defect in the scan reports\n\n- `20261201-F16`\n- `20261201-F25`\n- `20261201-F59`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/17",
+  "pull_request": null,
+  "created_at": "2026-12-03T14:56:12Z",
+  "updated_at": "2026-12-03T23:06:26Z",
+  "closed_at": "2026-12-03T23:06:22Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102934,
+  "number": 16,
+  "title": "[CHAPPE] HTTP/2: Rapid Reset (CVE-2023-44487) and MadeYouReset are not limited",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\n`handleRstStream` and `resetStream` remove the stream from the map, so `maxConcurrentStreams` stops counting it, but its handler thread keeps running. A loop of HEADERS and RST_STREAM starts an unbounded number of handlers. No reset counter or semaphore was found.\n\n## Code\n\n[`Http2Connection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java)\n\n## Certainty\n\nRead only, not reproduced; the severity is an estimate.\n\n## Same defect in the scan reports\n\nThe first version of this issue said that no scan report holds it. That was wrong: the findings below describe it. The severity label stays the estimate made then; each finding keeps the scan's own severity.\n\n- `20261201-F23`\n- `20261201-F43`\n- `20261201-F57`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/16",
+  "pull_request": null,
+  "created_at": "2026-12-03T14:56:11Z",
+  "updated_at": "2026-12-03T19:09:18Z",
+  "closed_at": "2026-12-03T19:09:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102933,
+  "number": 15,
+  "title": "[CHAPPE] HTTP/2: a zero send window holds response threads and bodies without a deadline",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nA client sets `SETTINGS_INITIAL_WINDOW_SIZE` to 0, or never sends a connection `WINDOW_UPDATE`, and opens 100 streams. Each response thread waits forever in `awaitStreamWindow` / `awaitConnectionWindow`, holding its body, and nothing limits the number of connections.\n\nBound the flow-control waits (for example by `writeTimeout`), then `RST_STREAM` or `GOAWAY`.\n\n## Code\n\n[`Http2Connection.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java)\n\n## Certainty\n\nRead only, not reproduced; the severity is an estimate.\n\n## Same defect in the scan reports\n\nThe first version of this issue said that no scan report holds it. That was wrong: the findings below describe it. The severity label stays the estimate made then; each finding keeps the scan's own severity.\n\n- `20261201-F21`\n- `20261201-F32`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/15",
+  "pull_request": null,
+  "created_at": "2026-12-03T14:56:10Z",
+  "updated_at": "2026-12-03T19:09:18Z",
+  "closed_at": "2026-12-03T19:09:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102895,
+  "number": 14,
+  "title": "[FOY] addServlet with a proxy instance probably loses the bean class's MultipartConfig",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`@MultipartConfig` is not `@Inherited`, and the descriptor of a dynamically registered instance is read from `instance.getClass()`: with a proxy or a generated subclass, the bean class's configuration, and its size limits, would not apply.\n\n## Code\n\n[`WebAppDeployer.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/boot/WebAppDeployer.java)\n\n## Certainty\n\nRead only, not verified.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #1. No scan report holds it; the severity is an estimate.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/14",
+  "pull_request": null,
+  "created_at": "2026-12-03T13:42:36Z",
+  "updated_at": "2026-12-10T23:21:32Z",
+  "closed_at": "2026-12-10T23:21:32Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102894,
+  "number": 13,
+  "title": "[FOY] AOT image without class files: an unrecorded ServletSecurity depends on retained annotation metadata",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nWhere no class file can be read, Foy asks the loaded class. If the image kept no annotation metadata for it, the answer is null and the servlet is served without the constraint, without an error. A generated companion that records the constraint avoids this.\n\n## Code\n\n[`LoadedServletSecurity.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/gen/LoadedServletSecurity.java)\n\n## Certainty\n\nNot tested on a native image, medium certainty.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #1. No scan report holds it; the severity is an estimate.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/13",
+  "pull_request": null,
+  "created_at": "2026-12-03T13:42:35Z",
+  "updated_at": "2026-12-11T10:48:19Z",
+  "closed_at": "2026-12-11T10:48:19Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102893,
+  "number": 12,
+  "title": "[FOY] A servlet instance that is an interface proxy exposes no ServletSecurity",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`dynamicDescriptor` reads `instance.getClass()`. A `java.lang.reflect.Proxy` registered with `addServlet` shows none of the target's annotations, so the target's constraint is not applied.\n\n## Code\n\n[`WebAppDeployer.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/boot/WebAppDeployer.java)\n\n## Certainty\n\nRead only, high certainty. Documented as a limit in BUG-20261203-07.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #1. No scan report holds it; the severity is an estimate.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/12",
+  "pull_request": null,
+  "created_at": "2026-12-03T13:42:34Z",
+  "updated_at": "2026-12-10T23:21:33Z",
+  "closed_at": "2026-12-10T23:21:33Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102892,
+  "number": 11,
+  "title": "[FOY] An application with its own copy of the Servlet API is not checked for ServletSecurity",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`Servlet.class.isAssignableFrom` and `getDeclaredAnnotation(ServletSecurity.class)` compare with Foy's `jakarta.servlet` classes. With a second copy in the application, the superclass chain is not walked and the reflective read answers null, without an error.\n\n## Code\n\n[`WebComponentRegistry.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/gen/WebComponentRegistry.java)\n\n## Certainty\n\nRead only, low certainty that it happens: such a deployment would likely fail in other ways first.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #1. No scan report holds it; the severity is an estimate.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/11",
+  "pull_request": null,
+  "created_at": "2026-12-03T13:42:33Z",
+  "updated_at": "2026-12-11T10:48:18Z",
+  "closed_at": "2026-12-11T10:48:18Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102891,
+  "number": 10,
+  "title": "[FOY] Dev mode: class files recompiled in place can drop a ServletSecurity still in force",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nThe reader's stale-bytes check compares only the class name and enum constants. When dev mode recompiles a class in place, the new file is read while the old class keeps running, so a `@ServletSecurity` removed on disk is dropped too early. Dev mode only.\n\n## Code\n\n[`ClassFileDescriptorReader.java`](https://codefloe.com/Vidocq/vidocq/src/branch/main/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/gen/ClassFileDescriptorReader.java)\n\n## Certainty\n\nRead only, medium certainty.\n\n## Origin\n\nNoticed on 2026-12-03 while fixing and reviewing #1. No scan report holds it; the severity is an estimate.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/10",
+  "pull_request": null,
+  "created_at": "2026-12-03T13:42:33Z",
+  "updated_at": "2026-12-11T10:48:18Z",
+  "closed_at": "2026-12-11T10:48:18Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102806,
+  "number": 9,
+  "title": "[CHAMPOLLION] JSON-P: number literals of unlimited length are converted in super-linear time (20261201-F12)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nNeither tokenizer caps the length of a number literal, and the numeric accessors build a `BigDecimal` from the whole literal, at a cost that grows faster than its length.\n\n## Impact\n\nA body of a few megabytes of digits, under the default 10 MiB limit, keeps a carrier thread busy. A few requests in parallel stall the server. Applies to any endpoint that reads a JSON number.\n\n## Code (at the scanned commit)\n\n- [`JsonTokenizer.java:115`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-jsonp/src/main/java/io/vidocq/champollion/jsonp/internal/JsonTokenizer.java#L115)\n\n## Suggested fix\n\nCap the length of a literal in `JsonReaderTokenizer` and `JsonStringTokenizer` (for example 1,000 characters, configurable) and throw `JsonParsingException` beyond it. Let `currentLong()` reject long integral literals without building a `BigDecimal`.\n\n## To settle\n\nThe real CPU time on Java 25 was not measured. Related to #8.\n\n## Findings\n\n- `20261201-F12`: F12 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `champollion` has its entry\n\n## Same defect in the scan reports\n\n- `20261201-F65`\n- `20261201-F86`\n- `20261201-F87`\n- `20261201-F93`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/9",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:09Z",
+  "updated_at": "2026-12-04T18:20:53Z",
+  "closed_at": "2026-12-03T19:27:52Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102805,
+  "number": 8,
+  "title": "[CHAMPOLLION] JSON-B: a BigInteger with a huge exponent exhausts CPU and heap (20261201-F1)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\n`BigDecimal.toBigIntegerExact()` is called on a value whose scale was never checked. A literal of a dozen characters is enough, so a limit on the body or on the literal's length does not help.\n\n## Impact\n\nOne number costs a long CPU computation and hundreds of megabytes. Applies to any endpoint that binds JSON to a type holding a `BigInteger`.\n\n## Code (at the scanned commit)\n\n- [`RuntimeReadRegistry.java:2306`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-jsonb/src/main/java/io/vidocq/champollion/jsonb/internal/RuntimeReadRegistry.java#L2306)\n\n## Suggested fix\n\nReject a scale outside a small bound before converting (Parsson uses 100,000), wherever a parsed `BigDecimal` becomes a `BigInteger`, or enforce the limit once in the JSON-P layer.\n\n## To settle\n\nRelated to #9, but with a different cause: the exponent here, the literal's length there.\n\n## Findings\n\n- `20261201-F1`: F1 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `champollion` has its entry\n\n## Same defect in the scan reports\n\n- `20261201-F48`\n- `20261201-F82`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/8",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:08Z",
+  "updated_at": "2026-12-04T18:20:53Z",
+  "closed_at": "2026-12-03T19:27:51Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102804,
+  "number": 7,
+  "title": "[CHAPPE] gRPC: gzip messages are inflated without a size limit (20261201-F4)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nThe 4 MiB message limit applies to the compressed length only. The result of `GZIPInputStream.readAllBytes()` has no bound.\n\n## Impact\n\nA small compressed message expands far beyond the limit, on up to 100 streams per connection in parallel, and exhausts the heap. Applies to any `Router.grpc` route, and to `Router.grpcWeb` over HTTP/2.\n\n## Code (at the scanned commit)\n\n- [`GrpcCallImpl.java:323`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/grpc/GrpcCallImpl.java#L323)\n\n## Suggested fix\n\nStop inflating at `maxMessageSize + 1` bytes and fail the call with `RESOURCE_EXHAUSTED`. Apply the same limit to the decompressed result in `GrpcFrameReader`, so that any later codec is covered.\n\n## Findings\n\n- `20261201-F4`: F4 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/7",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:07Z",
+  "updated_at": "2026-12-04T18:20:52Z",
+  "closed_at": "2026-12-03T20:39:26Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102803,
+  "number": 6,
+  "title": "[CHAPPE] WebSocket: up to 64 MiB allocated from the declared length, before any payload (20261201-F3)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nThe frame reader allocates an array of the declared payload length, capped only at a fixed 64 MiB, before the payload arrives. The read that follows has no deadline.\n\n## Impact\n\nAbout 16 silent connections per GiB of heap exhaust the memory, with a few kilobytes of traffic. Applies to any WebSocket endpoint reachable without authentication, including those deployed on Foy, whose 64 KiB message limit is applied too late.\n\n## Code (at the scanned commit)\n\n- [`WebSocketFrameReader.java:74`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/ws/WebSocketFrameReader.java#L74)\n\n## Suggested fix\n\nGrow the buffer as bytes arrive. Make the maximum frame and message size configurable with a small default, let Foy pass its session limits down, and bound the read inside a frame with `readTimeout`.\n\n## Findings\n\n- `20261201-F3`: F3 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n\n## Findings added by triage\n\nTriage of 2026-12-04: closed by the fix of this issue.\n\n- `20261201-F60`\n- `20261201-F29`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/6",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:07Z",
+  "updated_at": "2026-12-04T18:20:52Z",
+  "closed_at": "2026-12-03T22:28:31Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102802,
+  "number": 5,
+  "title": "[CHAPPE] HTTP/2: repeated trailers on an ended stream grow an unbounded queue (20261202-F28)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nTrailers HEADERS are accepted again on a stream whose request already ended: they do not get the `remoteEnded` check that DATA frames get (`Http2Connection.java:511`). Each one adds an entry to the stream's unbounded data queue.\n\n## Impact\n\nAn unauthenticated client can exhaust the server's heap with very small frames, in the default configuration. A zero send window keeps the stream open without a deadline.\n\n## Code (at the scanned commit)\n\n- [`Http2Stream.java:342`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Stream.java#L342)\n- [`Http2Connection.java:306`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java#L306)\n\n## Suggested fix\n\nApply the `remoteEnded` check to HEADERS as well, and refuse a frame on an ended stream with `STREAM_CLOSED`.\n\n## To settle\n\nThe wait for the send window has no deadline (`Http2Connection.java:1120`): decide whether to bound it here. The report gives no recommendation for this finding; the fix above is a proposal.\n\n## Findings\n\n- `20261202-F28`: F28 in [CLAUDE-SECURITY-chappe-champollion-foy-20261202-111211/FINDINGS-TRIAGE.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261202-111211/FINDINGS-TRIAGE.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n\n## Same defect in the scan reports\n\n- `20261201-F31`\n- `20261201-F134`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/5",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:06Z",
+  "updated_at": "2026-12-04T18:20:51Z",
+  "closed_at": "2026-12-03T19:09:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102801,
+  "number": 4,
+  "title": "[CHAPPE] TLS: the handshake loop spins on a record larger than the network buffer (20261201-F13)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\n`netInBuffer` is allocated once and never grown. When a record header declares more than it can hold, the engine answers `BUFFER_UNDERFLOW`, the read returns 0 on a full buffer, and the loop repeats without blocking.\n\n## Impact\n\nAny client that reaches the TLS port, before any handshake or certificate, keeps a carrier thread busy. Enough connections stop the server, including the watchdogs meant to close them.\n\n## Code (at the scanned commit)\n\n- [`SslHandler.java:322`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/SslHandler.java#L322)\n\n## Suggested fix\n\nIn `handshakeUnwrap` and `readInternal`, treat `BUFFER_UNDERFLOW` with a full buffer as fatal, or reallocate the buffer when the session's packet size grew. Test a record header declaring 20,000 bytes.\n\n## To settle\n\nThe finding relies on the behaviour of the JDK's `SSLEngine` for oversized records: the test must confirm it.\n\n## Findings\n\n- `20261201-F13`: F13 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/4",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:06Z",
+  "updated_at": "2026-12-04T18:20:51Z",
+  "closed_at": "2026-12-03T19:57:27Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102800,
+  "number": 3,
+  "title": "[CHAPPE] HTTP/2: a peer SETTINGS_MAX_FRAME_SIZE of 0 makes response writers spin forever (20261201-F6, F9, F11)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\n`SETTINGS_MAX_FRAME_SIZE` is stored without a range check. With 0, or 2^31 and above (negative as an int), `waitForSendWindow` can neither send nor wait, so its `while (true)` loop never parks.\n\n## Impact\n\nAn unauthenticated client makes up to 100 streams per connection spin, on any route that answers with a body. Once every carrier thread spins, the server stops accepting and answering.\n\n## Code (at the scanned commit)\n\n- [`Http2Connection.java:1087`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java#L1087)\n\n## Suggested fix\n\nIn `handleSettings`, reject `SETTINGS_MAX_FRAME_SIZE` outside 16384..16777215 (`PROTOCOL_ERROR`) and `SETTINGS_INITIAL_WINDOW_SIZE` above 2^31-1 (`FLOW_CONTROL_ERROR`), as `ClientConnection.onSettings` of the gRPC client already does. Make `waitForSendWindow` fail when it can neither return nor wait.\n\n## To settle\n\nThe validation of the peer's SETTINGS is shared with #2.\n\n## Findings\n\n- `20261201-F6`: F6 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n- `20261201-F9`: F9 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n- `20261201-F11`: F11 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/3",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:05Z",
+  "updated_at": "2026-12-04T18:20:50Z",
+  "closed_at": "2026-12-03T17:22:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102799,
+  "number": 2,
+  "title": "[CHAPPE] HTTP/2: an inbound frame larger than the 16 KiB buffer spins the connection forever (20261201-F2, F5)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\nThe server limits the frames it reads by the client's own `SETTINGS_MAX_FRAME_SIZE`, not by the limit it advertised. A frame longer than the 16,384-byte read buffer is accepted, and `ensureReadable` then loops on a full buffer without blocking.\n\n## Impact\n\nAn unauthenticated client keeps one carrier thread busy per connection. With as many connections as CPU cores, the whole server stops.\n\n## Code (at the scanned commit)\n\n- [`Http2Connection.java:217`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2Connection.java#L217)\n- [`Http2FrameReader.java:255`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-transport/chappe/chappe-http/src/main/java/io/vidocq/chappe/http/h2/Http2FrameReader.java#L255)\n\n## Suggested fix\n\nBound inbound frames by `localSettings.maxFrameSize()`. Make `ensureReadable` fail when the needed length exceeds the buffer capacity.\n\n## To settle\n\nF5 also reports that `idleTimeout` is never applied to an HTTP/2 connection. It is a separate, less severe problem: fix it here or split it out. The validation of the peer's SETTINGS is shared with #3.\n\n## Findings\n\n- `20261201-F2`: F2 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n- `20261201-F5`: F5 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `chappe` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/2",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:04Z",
+  "updated_at": "2026-12-04T18:20:50Z",
+  "closed_at": "2026-12-03T17:22:02Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 102798,
+  "number": 1,
+  "title": "[FOY] ServletSecurity inherited from a superclass is not enforced (20261201-F7, F8, F10)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/high"
+   }
+  ],
+  "body": "## Problem\n\n`@ServletSecurity` is `@Inherited`, but the Class-File tier and `foy-processor` read only the annotations written on the servlet class itself. A servlet whose superclass carries the constraint gets none.\n\n## Impact\n\nAn anonymous client reaches a servlet that its base class restricts to a role. A `CONFIDENTIAL` transport guarantee declared the same way is dropped too. Applies when no `web.xml` constraint and no `setServletSecurity` call covers the same URL pattern.\n\n## Code (at the scanned commit)\n\n- [`ClassFileDescriptorReader.java:267`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/gen/ClassFileDescriptorReader.java#L267)\n- [`ComponentModel.java:116`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-processor/src/main/java/io/vidocq/foy/processor/ComponentModel.java#L116)\n- [`WebAppDeployer.java:320`](https://codefloe.com/Vidocq/vidocq/src/commit/23592d53e1ec0a9f3fc370b37206e849d28afb74/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/main/java/io/vidocq/foy/internal/boot/WebAppDeployer.java#L320)\n\n## Suggested fix\n\nResolve `@ServletSecurity` along the superclass chain, nearest class first, in both tiers. Test an annotated abstract base servlet with an unannotated subclass in the generated, Class-File and `web.xml` paths.\n\n## To settle\n\n`WebAppDeployer.dynamicDescriptor` reads the descriptor of `instance.getClass()`: check whether a CDI proxy or intercepted subclass loses the constraint in the same way.\n\n## Findings\n\n- `20261201-F7`: F7 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n- `20261201-F8`: F8 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n- `20261201-F10`: F10 in [CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md)\n\nFound by reading the code and checked by independent verifiers; nothing was executed.\n\n## Done when\n\n- [ ] A test reproduces the problem\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `foy` has its entry\n\n## Findings added by triage\n\nTriage of 2026-12-04: closed by the fix of this issue.\n\n- `20261201-F61`\n- `20261202-F9`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/1",
+  "pull_request": null,
+  "created_at": "2026-12-03T11:51:03Z",
+  "updated_at": "2026-12-04T18:20:49Z",
+  "closed_at": "2026-12-03T14:10:20Z",
+  "user": {
+   "login": "yblazart"
+  }
+ }
+]

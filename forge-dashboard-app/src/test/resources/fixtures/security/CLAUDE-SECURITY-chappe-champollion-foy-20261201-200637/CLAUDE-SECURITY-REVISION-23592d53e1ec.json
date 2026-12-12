@@ -1,0 +1,201 @@
+{
+  "generated_at": "2026-12-02T09:47:13+00:00",
+  "duration_s": 49227,
+  "scan_id": "6a3e5477-35a8-417f-b3fc-484a67a6f3ac",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-transport/chappe",
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion",
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "23592d53e1ec0a9f3fc370b37206e849d28afb74",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 1663,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 148,
+    "verification_runs": 2,
+    "past_fix_researchers": 3,
+    "past_fix_follow_up": null,
+    "skipped_components": [
+      {
+        "name": "chappe-tests",
+        "paths": [
+          "vidocq-components/vidocq-components-transport/chappe/chappe-tests",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-conformance",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-api/src/test",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-cli/src/test",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-grpc-client/src/test",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-http/src/test",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-static-index-maven-plugin/src/test"
+        ],
+        "reason": "Unit, integration, conformance and architecture tests with their fixtures; never shipped, read only as background."
+      },
+      {
+        "name": "chappe-bench-and-coverage",
+        "paths": [
+          "vidocq-components/vidocq-components-transport/chappe/chappe-bench/src",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-bench/pom.xml",
+          "vidocq-components/vidocq-components-transport/chappe/chappe-coverage"
+        ],
+        "reason": "Benchmark harness sources and the coverage aggregation module; not part of any released artifact (the bench docker scripts are scanned with CI)."
+      },
+      {
+        "name": "chappe-docs-and-notices",
+        "paths": [
+          "vidocq-components/vidocq-components-transport/chappe/docs",
+          "vidocq-components/vidocq-components-transport/chappe/tasks",
+          "vidocq-components/vidocq-components-transport/chappe/licenses",
+          "vidocq-components/vidocq-components-transport/chappe/etc/license-header.txt"
+        ],
+        "reason": "Antora documentation, planning notes, licence texts and root Markdown files; no executable content."
+      },
+      {
+        "name": "foy-tests-and-tck",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-api/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-cdi-vauban/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-chappe/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-core/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-processor/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-websocket/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-architecture-tests",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-tck",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-it-other-containers",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-coverage"
+        ],
+        "reason": "Tests, test keys, the Servlet TCK harness, cross-container integration tests and coverage aggregation; never released."
+      },
+      {
+        "name": "foy-zap-target",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/foy-zap-target"
+        ],
+        "reason": "Sample web application that exists only as the target of the nightly OWASP ZAP scan; documented as never released."
+      },
+      {
+        "name": "foy-docs-and-notices",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/docs",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/licenses",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/foy/etc/license-header.txt"
+        ],
+        "reason": "Documentation, design plans, licence texts and root Markdown files; no executable content."
+      },
+      {
+        "name": "champollion-tests-and-tck",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-api/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-codegen-apt/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-codegen-maven-plugin/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-jsonb/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-jsonb-cdi/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-jsonb-cdi-vauban/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-jsonp/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-protobuf/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-protobuf-codegen/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-protobuf-maven-plugin/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-architecture-tests",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-tck",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-protobuf-tck",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-it-other-containers"
+        ],
+        "reason": "Tests, the 319-file JSON test-suite fixtures, TCK and conformance harnesses with generated protobuf test sources, and cross-container integration tests; never released."
+      },
+      {
+        "name": "champollion-bench-examples-coverage",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-bench",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-coverage",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/champollion-examples"
+        ],
+        "reason": "JMH benchmarks, a coverage aggregation module and an examples module that holds only a pom; not part of released artifacts."
+      },
+      {
+        "name": "champollion-docs-and-notices",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/docs",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/licenses",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/champollion/etc"
+        ],
+        "reason": "Documentation, ADRs, licence texts, licence header and root Markdown or benchmark result files; no executable content."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 1663,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 507,
+      "read": 503,
+      "not_reached": 4,
+      "unaccounted": 0,
+      "outside_components": 1156,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 129,
+    "critical": 0,
+    "high": 13,
+    "medium": 65,
+    "low": 51,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 2,
+        "high": 11
+      },
+      "medium": {
+        "low": 1,
+        "medium": 42,
+        "high": 22
+      },
+      "low": {
+        "low": 10,
+        "medium": 34,
+        "high": 7
+      }
+    }
+  },
+  "verification": {
+    "status": "unverified",
+    "candidates": 371,
+    "candidates_deduped": 213,
+    "panel_votes": 430,
+    "panel_reviewed_findings": 129,
+    "panel_quorum_findings": 129,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 29,
+    "attested_findings": 0,
+    "reason": "29 candidate(s) have no complete panel round in the scan's records: F135, F136, F137, F139, F143, F145, F146, F149, F152, F156, F158, F164, F166, F171, F173, F174, F179, F180, F194, F203, F205, F206, F207, F208, F209, F210, F211, F212, F213",
+    "reason_kind": "candidate-panel-incomplete",
+    "researchers_dispatched": 148,
+    "researchers_returned": 148
+  }
+}

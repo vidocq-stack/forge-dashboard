@@ -1,0 +1,895 @@
+[
+ {
+  "id": 111825,
+  "number": 189,
+  "title": "[KERCKHOFFS] The identity store handler retains every `@Dependent` IdentityStore instance it creates: each unauthenticated login grows the heap",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/kerckhoffs"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "- `20261212-F7` LOW, CWE-401: `DefaultIdentityStoreHandler.validate`, `kerckhoffs-core`, line 63.\n\nThe handler is a Singleton that iterates `Instance<IdentityStore>` on every `validate()`. In Vauban's `InstanceImpl.iterator()` each call creates a new instance of every enabled store, and for a `@Dependent` bean it keeps the instance and its creational context in the Instance's `IdentityHashMap` (`dependentInstances`) and in the parent creational context. Nothing releases them (no `destroy()`, no `releaseAllDependents()`), and the owner lives as long as the application. The same unsynchronized map is mutated by concurrent request threads. The built-in in-memory store is a Singleton and is not affected: the leak needs an application-defined `@Dependent` IdentityStore. Verified 2 of 2, confidence low, from code only; reproduce with a counting `@Dependent` store first, and check whether the fix belongs in Vauban's `Instance` instead.\n\nFix proposed: resolve the stores once, or use `Instance.Handle` and destroy each after the validation.\n\nReport: `CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.md`, F7.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/189",
+  "pull_request": null,
+  "created_at": "2026-12-12T12:55:37Z",
+  "updated_at": "2026-12-12T12:55:37Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111824,
+  "number": 188,
+  "title": "[KERCKHOFFS][FOY] One account can pin 10,000 unevictable sessions: every later session creation answers 503",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "component/kerckhoffs"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "- `20261212-F6` LOW, CWE-770: `MechanismRequestAuthentication.holdsLogin`, `kerckhoffs-foy`, line 92. The report lists with it `AutoApplySessionSupport` (line 81): `@AutoApplySession` creates a login-holding session for each cookie-less authenticated request.\n\nA session that holds a login is never ended to make room (the session limit, `vidocq.servlet.max-active-sessions`, default 10,000). Each FORM login POST without the cookie, and each cookie-less request under `@AutoApplySession`, creates one, and nothing caps them per caller. With every session holding a login, `reservePlace` throws `TooManySessionsException` (503) for everyone, FORM logins included, until the idle timeout (1800 s). The Foy configuration page accepts that one valid account can fill the limit and leaves the rate limit to the operator; this finding is the same trade-off seen from the code, so decide whether a per-caller cap is wanted. Verified 2 of 2, from code only. The code involved is in `foy-core` (`HttpServletRequestImpl`, `SessionManager`).\n\nFix proposed: cap the logins one caller name can pin, or evict that caller's oldest login-held session; for `@AutoApplySession`, create no session when the request sent no session cookie.\n\nReport: `CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.md`, F6 (the `AutoApplySessionSupport` location is merged into it).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/188",
+  "pull_request": null,
+  "created_at": "2026-12-12T12:55:37Z",
+  "updated_at": "2026-12-12T12:55:37Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111823,
+  "number": 187,
+  "title": "[KERCKHOFFS] The `@RememberMe` cookie is sent without a SameSite attribute although it authenticates every request on its own",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/kerckhoffs"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "- `20261212-F5` LOW, CWE-1275 (also CWE-352): `RememberMeSupport.addCookie`, `kerckhoffs-core`, line 179.\n\nThe cookie is built with HttpOnly, Secure, Max-Age (86400 s by default) and Path only. Foy adds `SameSite=Lax` to the session cookie (`ChappeServletBridge.sessionCookieHeader`) but nothing adds it to a cookie given to `addCookie`. `validateRequest` logs the caller in from the cookie alone, so a browser that does not default to Lax attaches it to cross-site POSTs, which defeats the protection the session cookie has. Modern Chromium defaults to Lax, hence the low rating. Verified 2 of 2.\n\nFix proposed: `cookie.setAttribute(\"SameSite\", \"Lax\")` in `addCookie`, configurable like the session cookie's.\n\nReport: `CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.md`, F5.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/187",
+  "pull_request": null,
+  "created_at": "2026-12-12T12:55:37Z",
+  "updated_at": "2026-12-12T12:55:37Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111822,
+  "number": 186,
+  "title": "[CERVANTES] The class-file fallback drops the security annotations of bridged and bounded-type-variable methods (fail-open)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cervantes"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "- `20261212-F3` MEDIUM, CWE-863: `ClassFileDeclarations.overriddenBy`, `cervantes-jaxrs`, line 127.\n- `20261212-F4` LOW, CWE-863: `Signatures.bind` / `erasure` / `overriddenBy`, same file, line 355.\n\nBoth come from the class-file reader used when reflection on a type fails with a `LinkageError` (a method naming an optional class that is missing). F3: it ignores bridge methods and matches only a non-bridge method with equal parameter types, so a typed override is never matched against the erased generic declaration and its `@RolesAllowed` / `@DenyAll` (or the class-level one) is lost. F4: an unbound type variable of the subtype passed to the supertype has no erasure, so `Repo.create(Object)` is compared with `Impl.create(Number)` and the supertype's annotation is dropped; the reflection path falls back to the first bound and does not have this flaw. Either way no role filter is registered and the route is open.\n\nPreconditions: the fallback is taken (an unlinkable method or signature in the hierarchy); the runtime hands over the erased declaration (F3) or the typed implementation (F4); the annotation sits only on the supertype. F3 verified 2 of 2, confidence low (Cassini hands over no such declaration today, so another JAX-RS runtime is needed); F4 verified 3 of 3, severity lowered to LOW by the panel. Cassini side of the same area: #181.\n\nFix proposed: resolve the bridge to its target in the class-file reader and return the erasure of the first bound for a type variable of the owner that nothing binds; treat an unmatched generic declaration as a match (it can only add constraints), or refuse the method like the unreadable-class-file case.\n\nReport: `CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.md`, F3 and F4.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/186",
+  "pull_request": null,
+  "created_at": "2026-12-12T12:55:37Z",
+  "updated_at": "2026-12-12T12:55:37Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111821,
+  "number": 185,
+  "title": "[CERVANTES] The JWKS body read has no deadline and runs under the resolver lock: one stalled fetch blocks every token validation",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cervantes"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "- `20261212-F2` MEDIUM, CWE-400: `JwksSource.Http.fetch`, `cervantes-core`, line 154.\n\n`HttpRequest.timeout` and `connectTimeout` bound the connection and the wait for the headers, not the streamed body (from memory of the JDK semantics, not run). `JwksKeyResolver.refresh()` fetches while holding a `ReentrantLock` taken with `lock()`. Once the snapshot is older than `refreshInterval` (5 min), every `resolve()` queues on it, so one response that sends headers and then stalls freezes every Bearer validation, including tokens whose key is cached. A failed refresh is also retried by every request with no backoff.\n\nPreconditions: remote http(s) JWKS location; an attacker on the path or controlling the endpoint. Verified 2 of 3, confidence low: confirm the JDK behaviour with a test first.\n\nFix proposed: a deadline over the whole fetch, body included; `tryLock` with a timeout, or one refresher while the others keep serving the old snapshot; a backoff after a failure.\n\nReport: `CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.md`, F2.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/185",
+  "pull_request": null,
+  "created_at": "2026-12-12T12:55:36Z",
+  "updated_at": "2026-12-12T12:55:36Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111820,
+  "number": 184,
+  "title": "[KERCKHOFFS] The FORM login redirects to an attacker-chosen host: the saved request URI is not checked for a leading `//`",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/kerckhoffs"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "- `20261212-F1` MEDIUM, CWE-601: `FormAuthenticationMechanism.login`, `kerckhoffs-core`, line 134 (the built-in FORM mechanism). The second location the report lists with it (`callerLogin`, line 148, the custom FORM mechanism) shares the cause.\n\nThe mechanism saves `getRequestURI()` plus the query of an anonymous GET and, after a valid login, passes it unchecked to `context.redirect`. A target such as `//evil.example/x` is a network-path reference: the container emits `Location: https://evil.example/x`. Foy resolves the constraint on the canonical path (it collapses `//`), so `/*` protects it. Foy's own `FormAuthenticator.safeTarget` rejects a `//` prefix and a backslash; the Kerckhoffs mechanism has no such guard.\n\nPreconditions: FORM or custom FORM mechanism; root context path; a constraint such as `/*`; the victim follows the link and logs in. Verified 3 of 3, confidence medium. The report notes one step was not run: how Foy's constraint table matches the canonical path, so reproduce first.\n\nFix proposed: apply the `safeTarget` rule (start with the context path plus a single `/`, no `//` prefix, no backslash or control character, length cap; otherwise the context root), in `remember()` or `requested()`, for both mechanisms.\n\nReport: `CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323/CLAUDE-SECURITY-RESULTS.md`, F1 (F8 is merged into it).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/184",
+  "pull_request": null,
+  "created_at": "2026-12-12T12:55:36Z",
+  "updated_at": "2026-12-12T12:55:36Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111228,
+  "number": 183,
+  "title": "[CHAPPE] framing, HTTP/2 and static file residuals after the side-flaw fixes (side flaws of #1061)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found while fixing the HTTP/2, static file and framing gaps (Vidocq/vidocq#1061). Pre-existing, low to medium severity; all recorded in the Chappe `BUG.md`.\n\n- An HTTP/2 application `content-length` that differs from the DATA bytes is passed through (the HTTP/1.1 variant is fixed: the body length wins).\n- `Transfer-Encoding` is sent in responses to HTTP/1.0 clients (RFC 9112 §6.1 says MUST NOT).\n- The bytes of a response whose application `Transfer-Encoding` is set still go out unchecked; the connection is closed afterwards, but a client that had pipelined a request can read a misframed body as its answer.\n- No graceful `GOAWAY` when the server stops.\n- A `ClosedByInterruptException` over HTTP/1.1 is classed as a client 400.\n- An application `Content-Length` next to a body of unknown length on a connection that is not kept alive is passed through.\n- A same-size rewrite within the same second keeps its entity tag for the life of a handler; for a sidecar over 1 MiB in a jar built with a fixed `outputTimestamp` whose compressed size does not change across a release, the cheap tag collides (hardening: put the per-entry hash of the static-index plugin into the tag).\n- Each unknown HTTP/2 frame is copied into a `byte[]` of up to 16 KiB before being dropped (garbage, not a bound).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/183",
+  "pull_request": null,
+  "created_at": "2026-12-11T18:09:41Z",
+  "updated_at": "2026-12-11T20:20:44Z",
+  "closed_at": "2026-12-11T20:20:44Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111090,
+  "number": 182,
+  "title": "[CHAPPE] HTTP/2 residual error-handling gaps after the h2spec fixes (side flaws of #1053)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found while fixing the HTTP/2 conformance gaps (Vidocq/vidocq#1053, merged). Pre-existing, low severity.\n\n- A `WINDOW_UPDATE` with an increment of 0 on a stream is treated as a connection error; RFC 9113 §6.9 asks for a stream error (`RST_STREAM(PROTOCOL_ERROR)`).\n- The HTTP/2 frame loop stops reading once its `GOAWAY` has been sent, so frames after a graceful `GOAWAY` are not processed.\n- Unknown HTTP/2 frame types are dropped without counting against the control-frame budget (flood of cheap frames).\n- The `GOAWAY` sent on a deadline or on a window stall still closes the connection without lingering, so it can reach the client as a reset.\n- HTTP/1.1 answers a request line with an invalid HTTP version (for example the text `INVALID CONNECTION PREFACE`) with 501 \"Unknown method\" echoing the method, instead of 400.\n- The chappe CLI has no TLS option, so h2spec has not been run over TLS/ALPN; the TLS preface path is covered only by unit tests.\n- `LingeringClose.drainTlsWith` keeps the first registered hook; a second different registration should fail explicitly. `internals.adoc` should state the server-wide handler ceiling (2 × `maxConnections` × the stream limit).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/182",
+  "pull_request": null,
+  "created_at": "2026-12-11T14:25:59Z",
+  "updated_at": "2026-12-11T18:31:00Z",
+  "closed_at": "2026-12-11T18:31:00Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110943,
+  "number": 181,
+  "title": "[RUNTIME][CASSINI] servlet mode without @ApplicationPath serves nothing silently; Cassini dynamic filters bound by Method; type-variable params 404 (side flaws of #1046)",
+  "state": "open",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1046 (runtime, merged), for Cassini's maintainer and the runtime.\n\n- Servlet mode with no `Application` subclass carrying `@ApplicationPath`: `CassiniExtension` logs \"served as a Servlet\" while nothing serves REST (the initializer registers nothing). Suggest a check at start.\n- Cassini binds dynamic filters by `Method` alone (`FilterRegistry.registerDynamic(instance, target)`): two resource classes inheriting the same method each get both classes' filters (only stricter, never looser, with the Cervantes class-roles fix); and a throwing feature leaves the route unprotected (see the open Cassini fail-open ticket).\n- Cassini answers 404 on every route that takes a parameter whose type is a type variable (`GenBase<T>`).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/181",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:15Z",
+  "updated_at": "2026-12-12T12:55:37Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110942,
+  "number": 180,
+  "title": "[CHAMPOLLION] generated REST bindings do not guard self-holding codecs; JSON Patch residual costs (side flaw of #1049)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1049 (Champollion, merged).\n\n- Generated REST bindings (`RestBindingEmitter`) call `adaptToJson` and `.get().serialize(...)` directly: a self-holding codec on a class with a generated binding is not guarded by `CodecCalls` and still overflows the stack (\"nested too deeply\"). Safe but unguarded.\n- JSON Patch: inserting into or removing from the middle of a wide array still shifts the items after it; a remove+move pattern (100k items, 5,000 rounds) still costs its width (6-7 s); a JSON Patch has no factory so the factory-level nesting limit does not reach it.\n- A codec that refers to itself and swallows the refusal ends in a `JsonGenerationException`, not a `JsonbException`.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/180",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:15Z",
+  "updated_at": "2026-12-11T15:57:55Z",
+  "closed_at": "2026-12-11T15:57:55Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110941,
+  "number": 179,
+  "title": "[FOY] a disabled servlet's security constraint is never applied; jsp-property-group patterns uncovered (side flaw of #1048)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1048 (Foy, merged).\n\n- A disabled servlet's `@ServletSecurity` or `setServletSecurity` is never applied (`buildSecurity` loops over enabled servlets only): a disabled servlet mapped on `*.jsp` that declares a role constraint leaves `/x.jsp` served by the page engine unauthenticated (200). Before, the default servlet sent the source. Workaround: a `security-constraint` in the descriptor. Fix: apply a disabled servlet's constraint to its patterns, or answer 503.\n- `jsp-property-group` patterns other than the engine's (such as `/pages/*`) are not covered by a `setServletSecurity` on `jsp`.\n- On a non-Vauban container an annotated class that is not a Servlet/Filter/EventListener bean is not seen at runtime (foy-processor reports it at compile time); in dev mode a companion recompiled with a weaker constraint is still trusted.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/179",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:14Z",
+  "updated_at": "2026-12-11T15:40:55Z",
+  "closed_at": "2026-12-11T15:40:55Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110940,
+  "number": 178,
+  "title": "[PEANO] a BigDecimal not from text bypasses the digits bound; integerPart cost; startup report (side flaw of #1045)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1045 (Peano, merged).\n\n- A `BigDecimal` that did not come from text (bean value, JSON-B or JAX-RS binding) bypasses `peano.maxNumberDigits`: `bigDecimal(1e20000000) + 1` takes 2.2 s; `integerPart` checks only `precision - scale`, so a huge positive scale (`1e-20000000`) still runs `toBigInteger` in 2.3 s. Fix: in `integerPart` return `BigInteger.ZERO` when `precision - scale <= 0`; optionally bound the scale difference in `Arithmetic.decimal`.\n- Application code such as `${price.setScale(param.n)}` (95 s) or `pow` with a parameter is not covered (document).\n- The Peano startup report does not show `peano.maxNumberDigits` (runtime extension).\n- An invalid `peano.maxNumberDigits` fails each coercion instead of stopping the engine like `peano.reflection`.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/178",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:13Z",
+  "updated_at": "2026-12-11T18:53:20Z",
+  "closed_at": "2026-12-11T18:53:20Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110939,
+  "number": 177,
+  "title": "[CERVANTES] class-roles follow-ups: an unreadable intermediate class refuses the route; erased generic signatures not matched (side flaw of #1043)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1043 (Cervantes, merged).\n\n- `RolesAllowedDynamicFeature.overridableIn` calls `getDeclaredMethod` on every supertype between the resource class and the declaring class: a private method in an intermediate class that references a class missing at run time now makes the route answer 403 for everyone, where 0.5.0 served it. Fails closed and documented, but it can break an application with an optional dependency. Fix: catch `LinkageError` per type in `overridableIn`, fall back to that type's class-level annotation and deny only when that read fails too.\n- `AnnotationFormatError` is an `Error` but not a `LinkageError`: not caught by the feature nor by Cassini's `FilterRegistry.configure`; it fails startup (contrived).\n- Erased generic signatures are not matched: when the method handed over is the typed implementation (`create(String)` for an interface's `create(T)`), `getDeclaredMethod` misses the interface declaration and both versions leave it open, even under an interface `@DenyAll`. Cassini passes the interface method or a bridge so it is not exposed; Jersey/RESTEasy might be.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/177",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:12Z",
+  "updated_at": "2026-12-11T18:53:20Z",
+  "closed_at": "2026-12-11T18:53:20Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110938,
+  "number": 176,
+  "title": "[CHAPPE] response framing: app Content-Length mismatch desyncs keep-alive; non-chunked Transfer-Encoding hangs the client (side flaw of #1047)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1047 (Chappe, merged). Response framing, low severity, pre-existing.\n\n- An application `Content-Length` that differs from a known body length is sent as is: `Content-Length: 5` with a 10-byte body leaves 5 extra bytes on a keep-alive connection (desync). Fix: refuse the response or let the body length win.\n- An application `Transfer-Encoding` other than chunked (for example `gzip`) on a keep-alive connection: the client can only find the end of the body by the connection closing, the server keeps it open, the client hangs. Safer: close the connection.\n- Over HTTP/1.1 an interrupted read (`ClosedByInterruptException`) is classed as the client's 400 (moot, the connection closes).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/176",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:11Z",
+  "updated_at": "2026-12-11T18:30:59Z",
+  "closed_at": "2026-12-11T18:30:59Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110937,
+  "number": 175,
+  "title": "[CHAPPE] StaticFileHandler cache correctness: missing Vary, gzip 304 mismatch, sidecars, If-Modified-Since (side flaw of #1047)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1047 (Chappe, merged). Cache correctness, low severity.\n\n- `StaticFileHandler` with `preferPrecompressed(true)`: the SPA fallback and the clean-URL `.html` paths carry no `Vary: Accept-Encoding`; a shared cache can serve `index.html` in place of `app.js`. Fix: pass `mayServePrecompressed(relative)` to those paths.\n- Behind `Filter.gzip()` a 304 keeps the strong ETag and has no Vary while the compressed 200 has `W/\"...\"` and Vary. A strict RFC 9111 cache cannot match them. Fix: the gzip filter makes a 304's ETag weak and adds Vary.\n- Precompressed sidecars carry no validator and ignore conditional headers.\n- `serveResource` evaluates If-Modified-Since when If-None-Match is present (RFC 9110 §13.1.3: ignore it).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/175",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:10Z",
+  "updated_at": "2026-12-11T18:30:58Z",
+  "closed_at": "2026-12-11T18:30:58Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110936,
+  "number": 174,
+  "title": "[CHAPPE] HTTP/2 WINDOW_UPDATE and RST_STREAM on idle streams, and unknown frames, are not counted (flood) (side flaw of #1047)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1047 (Chappe, merged).\n\n1,500 WINDOW_UPDATE frames on idle streams, 1,500 RST_STREAM frames on idle streams or 1,500 unknown-type frames are read with no GOAWAY: the cost the PRIORITY budget now bounds. RFC 9113 §5.1/§6.4 make WINDOW_UPDATE and RST_STREAM on an idle stream a connection error PROTOCOL_ERROR. Suggested fix: raise that error (closes both), optionally count WINDOW_UPDATE on closed streams and unknown frames against the control-frame budget.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/174",
+  "pull_request": null,
+  "created_at": "2026-12-11T10:50:09Z",
+  "updated_at": "2026-12-11T18:30:58Z",
+  "closed_at": "2026-12-11T18:30:58Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110602,
+  "number": 173,
+  "title": "[CASSINI] Cassini docs vidocq-extension.adoc#rest-as-servlet still says restful mounts stay on Chappe outside the application's security",
+  "state": "open",
+  "labels": [],
+  "body": "Found by the fix of #127. Since the runtime now refuses to start such a mount in servlet mode (vidocq.http.mount.<name>.outside-servlet-security=true opts in), the page should say so. Cassini is maintained by Antoine: report only.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/173",
+  "pull_request": null,
+  "created_at": "2026-12-11T00:19:55Z",
+  "updated_at": "2026-12-11T00:19:55Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110601,
+  "number": 172,
+  "title": "[CASSINI] FilterRegistry.configure fails open for any dynamic feature that throws (catch RuntimeException), security features included",
+  "state": "open",
+  "labels": [],
+  "body": "Found by the fix of #103 (Cervantes, BUG-20261210-135). Cassini binds no filter for a DynamicFeature that throws, so a security feature (Cervantes RolesAllowedDynamicFeature, any @RolesAllowed-like feature) that throws leaves the method open. Cervantes now catches its own exceptions and refuses every call, but any other dynamic feature that throws is silently skipped. Cassini is maintained by Antoine: report only.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/172",
+  "pull_request": null,
+  "created_at": "2026-12-11T00:19:55Z",
+  "updated_at": "2026-12-11T00:19:55Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110600,
+  "number": 171,
+  "title": "[RUNTIME] On the module path, REST as a Servlet registers no CassiniServlet (0 servlets, 404) with Foy and cassini-servlet",
+  "state": "closed",
+  "labels": [],
+  "body": "Found while fixing #127 (Vidocq/vidocq fix/runtime-restful-mount, BUG-20261210-123, open, cause not investigated). With Foy and `cassini-servlet` on the module path no `CassiniServlet` is registered and the REST paths answer 404, even with `opens` on `io.vidocq.cassini.servlet`; the same application on the class path works. Likely cause: the `@HandlesTypes(Application)` set comes out empty (Foy class index or the resolved initializer descriptor). Availability bug rather than a bypass, but it decides whether the #127 fix can be exercised on the module path. Cassini/Foy boundary.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/171",
+  "pull_request": null,
+  "created_at": "2026-12-11T00:19:55Z",
+  "updated_at": "2026-12-11T20:34:01Z",
+  "closed_at": "2026-12-11T20:34:01Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110561,
+  "number": 170,
+  "title": "[CHAPPE] The connection cap is cheap to hold: 10,000 slow-but-alive connections from one host stop the server accepting others",
+  "state": "open",
+  "labels": [],
+  "body": "Found by the review of Vidocq/vidocq#1038. Idle connections are evicted within ~60 s but one keep-alive request a minute, a trickling HTTP/2 stream or a WebSocket with setMaxIdleTimeout(0) holds a slot. Same design as Tomcat's maxConnections. Possible follow-up: per-client-IP cap, or shorter idle timeouts when at the limit. Documented in the reference as a trade-off. Low.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/170",
+  "pull_request": null,
+  "created_at": "2026-12-10T23:21:43Z",
+  "updated_at": "2026-12-10T23:57:28Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110560,
+  "number": 169,
+  "title": "[CHAPPE] A client opening the HTTP/2 window just enough for every other write still gets a fresh wait each time (minimum rate only about two small writes per writeTimeout)",
+  "state": "open",
+  "labels": [],
+  "body": "Found by the review of Vidocq/vidocq#1038. Bounded by max streams x maxConnections; recorded open in chappe BUG.md. Optional fix: decay the stall with time. Low.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/169",
+  "pull_request": null,
+  "created_at": "2026-12-10T23:21:43Z",
+  "updated_at": "2026-12-10T23:57:28Z",
+  "closed_at": null,
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110559,
+  "number": 168,
+  "title": "[CHAMPOLLION] A JsonbConfig serializer that hands back a value holding itself, or an adapter returning a value holding the instance, recurses until 'nested too deeply'",
+  "state": "closed",
+  "labels": [],
+  "body": "Found by the reviews of Vidocq/vidocq#1039 (case V9). Ends in JsonbException on every stack size tested, same on main; not a crash. Recorded open in champollion BUG.md. Low.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/168",
+  "pull_request": null,
+  "created_at": "2026-12-10T23:21:43Z",
+  "updated_at": "2026-12-11T10:49:37Z",
+  "closed_at": "2026-12-11T10:49:37Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110558,
+  "number": 167,
+  "title": "[FOY] An application subclass that is not a bean takes the annotations of its bean superclass (MultipartConfig, ServletSecurity)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found by the review of Vidocq/vidocq#1037 (ComponentFactory.componentClass walks up to the first class with a bean). A non-bean subclass of a bean servlet takes the bean's @MultipartConfig, turning multipart on where the subclass's own annotations say off. Needs a reliable container-proxy marker. Recorded open in foy BUG.md. Cannot weaken security (@ServletSecurity is inherited anyway).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/167",
+  "pull_request": null,
+  "created_at": "2026-12-10T23:21:43Z",
+  "updated_at": "2026-12-11T10:48:17Z",
+  "closed_at": "2026-12-11T10:48:17Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110557,
+  "number": 166,
+  "title": "[FOY] A @WebListener or @WebServlet class implementing neither EventListener nor Servlet is dropped silently",
+  "state": "closed",
+  "labels": [],
+  "body": "Found by the review of Vidocq/vidocq#1037. Severity low. The class is ignored with no log; it should fail the deployment (listeners) or log a warning. Recorded open in foy BUG.md.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/166",
+  "pull_request": null,
+  "created_at": "2026-12-10T23:21:43Z",
+  "updated_at": "2026-12-11T10:48:16Z",
+  "closed_at": "2026-12-11T10:48:16Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110414,
+  "number": 165,
+  "title": "[CHAPPE] HTTP/2: InterruptedIOException from pollData on a server stop is recorded as a client body-read failure (400 + DEBUG)",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in the review of Vidocq/vidocq#1034. Read only, harmless.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/165",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:10Z",
+  "updated_at": "2026-12-11T10:25:44Z",
+  "closed_at": "2026-12-11T10:25:44Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110413,
+  "number": 164,
+  "title": "[CHAPPE] The WebSocket ping limiter duplicates the package-private HTTP/2 PeerBudget",
+  "state": "closed",
+  "labels": [],
+  "body": "Not a defect; two copies to keep in step. Found in the review of Vidocq/vidocq#1033.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/164",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:10Z",
+  "updated_at": "2026-12-11T10:25:43Z",
+  "closed_at": "2026-12-11T10:25:43Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110412,
+  "number": 163,
+  "title": "[CHAMPOLLION] Protobuf: the .proto parser silently drops map<> fields, so generated records lose map data; whats-new links point to anchors that do not exist",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in the review of Vidocq/vidocq#1035. Read only. The anchors are #patch-limits, #nesting-limit, #protobuf-nesting-limit, #protobuf-json-document.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/163",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:09Z",
+  "updated_at": "2026-12-11T10:49:36Z",
+  "closed_at": "2026-12-11T10:49:36Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110411,
+  "number": 162,
+  "title": "[CHAMPOLLION] JSON Patch: every add, replace or remove copies each container it changes, so a patch costs operations x container width",
+  "state": "closed",
+  "labels": [],
+  "body": "50k adds to a 100k-member array (a 1-2 MB patch) take about 200 s on every version. BUG-20261210-65. Also the test operation (equalsByValue) and abbreviate/render still recurse for in-memory documents deeper than the limit, and a JSON Patch has no factory so a limit configured on a parser factory does not reach it. Found in the review of Vidocq/vidocq#1035.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/162",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:09Z",
+  "updated_at": "2026-12-11T10:49:36Z",
+  "closed_at": "2026-12-11T10:49:36Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110410,
+  "number": 161,
+  "title": "[FOY] addMapping on a declared servlet cannot override container-reserved patterns such as *.jsp; WEBSOCKET.md describes an idle test that may be stale; a request wrapper may still pass a Content-Length list",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in the review of Vidocq/vidocq#1032. Read only. Also: with setMaxIdleTimeout(0) a silent peer holds its connection with no bound (Chappe has no connection cap, see #154).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/161",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:09Z",
+  "updated_at": "2026-12-11T10:48:16Z",
+  "closed_at": "2026-12-11T10:48:16Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110409,
+  "number": 160,
+  "title": "[CHAPPE] HTTP/1.1: putFraming writes both Transfer-Encoding: chunked and an application-set Content-Length when the body length is unknown",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in the review of Vidocq/vidocq#1033. Read only; also Filter.gzip does not skip 206 responses (moot today), and a WINDOW_UPDATE on an idle stream is ignored instead of a connection PROTOCOL_ERROR (RFC 9113 5.1); a gRPC client DATA frame can follow its own RST_STREAM.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/160",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:09Z",
+  "updated_at": "2026-12-11T10:25:43Z",
+  "closed_at": "2026-12-11T10:25:43Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110408,
+  "number": 159,
+  "title": "[CHAPPE] StaticFileHandler: the 304 has no ETag, Cache-Control or Vary, and only the first If-None-Match line is read",
+  "state": "closed",
+  "labels": [],
+  "body": "RFC 9110 15.4.5 requires the validators of the 200 on a 304. Found in the review of Vidocq/vidocq#1033. Read only.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/159",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:08Z",
+  "updated_at": "2026-12-11T10:25:42Z",
+  "closed_at": "2026-12-11T10:25:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110407,
+  "number": 158,
+  "title": "[CHAPPE] HTTP/2: a flood of valid 5-byte PRIORITY frames is not counted against the control-frame budget",
+  "state": "closed",
+  "labels": [],
+  "body": "Found while reviewing the HTTP/2 conformance fixes (Vidocq/vidocq#1034). Read only; the cost is low because the frames are only parsed. Also: a request with neither :authority nor host is still served (RFC 9113 8.3.1 says refuse; kept for clients that send neither), and a wrong-length PRIORITY on a closed stream adds it to resetStreams so a later HEADERS is discarded silently.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/158",
+  "pull_request": null,
+  "created_at": "2026-12-10T20:39:08Z",
+  "updated_at": "2026-12-11T10:25:41Z",
+  "closed_at": "2026-12-11T10:25:41Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110114,
+  "number": 157,
+  "title": "[CHAPPE] gzip with a strong ETag keeps it and Vary can be duplicated; HTTP/1.0 keep-alive clients get chunked bodies of other length-less responses; gRPC client DNS resolution is not bounded by the setup watchdog",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of #1021: HttpResponseWriter.putFraming ignores the request version; Filter.gzip leaves a strong ETag on a compressed answer; the gRPC client connect watchdog does not cover name resolution.\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/157",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:21Z",
+  "updated_at": "2026-12-10T19:40:41Z",
+  "closed_at": "2026-12-10T19:40:41Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110113,
+  "number": 156,
+  "title": "[CHAMPOLLION] JSON-B: type-level annotations on an interface or superclass are not applied to a value written by its own class; JsonbConfig registrations override them; every ClassValue keeps its registry (and so every Jsonb) alive",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of #1018. toJson(new Login()) writes the password when Login implements an annotated interface; a JsonbConfig registration for any supertype wins over the type's annotation; per-registry ClassValue values capture their registry, so an application class keeps every Jsonb that touched it alive (a problem for a Jsonb per request).\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/156",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:20Z",
+  "updated_at": "2026-12-10T23:57:30Z",
+  "closed_at": "2026-12-10T23:57:30Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110112,
+  "number": 155,
+  "title": "[FOY] addMapping on a declared servlet is reported but never routed; encodeURL(\"?a=b\") appends a jsessionid that a browser resolves elsewhere",
+  "state": "closed",
+  "labels": [],
+  "body": "Found while fixing #1020. getServletRegistration(declared).addMapping(...) is recorded but the dispatcher uses only the model's patterns. encodeURL(\"?a=b\") gives ;jsessionid=X?a=b, which a browser resolves to a different path (pre-existing).\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/155",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:20Z",
+  "updated_at": "2026-12-10T18:32:49Z",
+  "closed_at": "2026-12-10T18:32:49Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110111,
+  "number": 154,
+  "title": "[CHAPPE][FOY] No connection cap: a peer that answers pings holds a WebSocket connection for ever; Foy does not map Session.setMaxIdleTimeout onto Chappe's idleTimeout",
+  "state": "closed",
+  "labels": [],
+  "body": "Follow-ups of #1020 and #1021. ChappeServer has no global connection cap, and Foy's idle timeout and Chappe's 60 s default are independent: Foy should call ws.idleTimeout(...), and a long Foy timeout or setMaxIdleTimeout(0) must not be bounded by Chappe's default.\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/154",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:20Z",
+  "updated_at": "2026-12-10T23:57:28Z",
+  "closed_at": "2026-12-10T23:57:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110110,
+  "number": 153,
+  "title": "[FOY] getContentLengthLong() throws NumberFormatException on an unparseable value",
+  "state": "closed",
+  "labels": [],
+  "body": "Chappe HTTP/1.1 still accepts a Content-Length list such as `5, 5` on main, so Foy can receive one. Return -1 as the Servlet API says for an unknown length.\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/153",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:19Z",
+  "updated_at": "2026-12-10T18:32:48Z",
+  "closed_at": "2026-12-10T18:32:48Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110109,
+  "number": 152,
+  "title": "[CHAPPE] A client can trigger a WARNING with a stack trace per request by making the body read fail",
+  "state": "closed",
+  "labels": [],
+  "body": "invokeHandler logs METHOD path and a stack trace at WARNING when a handler throws; a client reset mid-body or a content-length mismatch triggers it on demand. Log body-read failures caused by a stream reset at DEBUG.\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/152",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:19Z",
+  "updated_at": "2026-12-10T19:11:40Z",
+  "closed_at": "2026-12-10T19:11:40Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110108,
+  "number": 151,
+  "title": "[CHAPPE] HTTP/2: a content-length above maxRequestSize is not answered 413 up front",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in #1019: HTTP/1.1 answers 413 before reading the body; HTTP/2 only resets the stream when the data arrives.\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/151",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:18Z",
+  "updated_at": "2026-12-10T19:11:39Z",
+  "closed_at": "2026-12-10T19:11:39Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 110107,
+  "number": 150,
+  "title": "[CHAPPE] HTTP/2: PRIORITY frames of the wrong length or on stream 0 are skipped, an empty :authority or host is accepted, CONNECT is treated as malformed",
+  "state": "closed",
+  "labels": [],
+  "body": "Found in review of Vidocq/vidocq#1019. RFC 9113 §6.3 asks FRAME_SIZE_ERROR for a PRIORITY frame whose length is not 5 and PROTOCOL_ERROR on stream 0; §8.3.1 forbids an empty :authority or host for http/https; §8.5 lets CONNECT omit :path and :scheme (answer 405/501 on the stream instead of a reset).\n\nNot in the original scan reports: found while fixing and reviewing.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/150",
+  "pull_request": null,
+  "created_at": "2026-12-10T12:41:18Z",
+  "updated_at": "2026-12-10T19:11:39Z",
+  "closed_at": "2026-12-10T19:11:39Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109367,
+  "number": 149,
+  "title": "[CHAPPE] HTTP/2: malformed requests that RFC 9113 makes stream errors end the whole connection, and run() still logs any RuntimeException with its stack trace",
+  "state": "closed",
+  "labels": [],
+  "body": "## Problem\n\nFound by the independent review of the HTTP/2 hardening batch of Vidocq/vidocq (read only, predates it; not run):\n\n- A `te` request field whose value is not exactly `trailers` (the comparison is also case sensitive: `te: Trailers` ends the connection), a connection-specific field in the request head, a duplicate pseudo-header and an empty `:path` are all treated as connection errors. RFC 9113 section 8.1.1 makes them malformed requests, which are stream errors: one bad stream should not close the connection of the other streams.\n- `Http2Connection.run()` still logs any `RuntimeException` at WARNING with its stack trace and request values, which the earlier finding asked not to do (never log raw request values unescaped). Only the empty-field-name path to it was closed.\n\n## Code\n\n- `chappe-http` `h2/Http2Connection` request validation and `run()`.\n\n## Suggested fix\n\nAnswer each malformed request with `RST_STREAM(PROTOCOL_ERROR)` (or 400) on its stream, compare `te` case-insensitively, and log a failure of the frame loop with escaped values and no stack trace at WARNING.\n\n## Severity\n\nLow to medium: one malformed request closes the connection of every multiplexed stream on it.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/149",
+  "pull_request": null,
+  "created_at": "2026-12-09T14:06:59Z",
+  "updated_at": "2026-12-10T12:41:00Z",
+  "closed_at": "2026-12-10T12:41:00Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109357,
+  "number": 148,
+  "title": "[CHAPPE] The Host header check accepts an empty host with a port and sub-delimiter characters",
+  "state": "closed",
+  "labels": [],
+  "body": "## Problem\n\nFound by the independent review of the HTTP/1.1 target fix of Vidocq/vidocq (read only, predates it). `HostSyntax.isHost` accepts an empty host with a port (`Host: :80`) and sub-delims such as `a,b` in the host. RFC 9110 section 7.2 gives `Host = uri-host [ \":\" port ]`, and `uri-host` is a non-empty `reg-name` or address for an HTTP URI; `,` is allowed by reg-name's sub-delims in the grammar but never appears in a real host name and is a classic source of Host-header injection into multi-value consumers (cache keys, logs, redirects).\n\n## Code\n\n- `chappe-http` `HostSyntax.isHost`, and `getServerName`, `getRequestURL` and redirects in Foy that follow the received `Host`.\n\n## Suggested fix\n\nRequire a non-empty host, restrict the registered-name alphabet to unreserved characters and percent-encoding as most servers do, with tests for `:80`, `a,b`, `a;b`.\n\n## Severity\n\nLow: the value reaches redirects and logs unchanged.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/148",
+  "pull_request": null,
+  "created_at": "2026-12-09T13:59:12Z",
+  "updated_at": "2026-12-10T12:40:59Z",
+  "closed_at": "2026-12-10T12:40:59Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109356,
+  "number": 147,
+  "title": "[RUNTIME] GrpcExporterMissingTest filters the module path on the whole path: it fails in any checkout whose path contains \"chappe\"",
+  "state": "closed",
+  "labels": [],
+  "body": "## Problem\n\n`GrpcExporterMissingTest` (humboldt-runtime) drops every module-path entry whose full path contains `chappe`, to simulate a missing gRPC exporter. In a worktree or checkout whose own directory name contains `chappe` (for example `vidocq/fix/chappe-h2-hardening`) every entry matches, so the test fails whatever the code does. Found by two authors of the security fixes on 2026-12-09.\n\n## Suggested fix\n\nFilter on the file name of the entry (or on the artifact id), not on the whole path.\n\n## Severity\n\nLow: test only, but it hides real regressions in such checkouts.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/147",
+  "pull_request": null,
+  "created_at": "2026-12-09T13:58:08Z",
+  "updated_at": "2026-12-10T20:38:51Z",
+  "closed_at": "2026-12-10T20:38:51Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109355,
+  "number": 146,
+  "title": "[CHAMPOLLION] Protobuf: parsers generated by @ProtobufStatic never check the wire type of non-packed fields",
+  "state": "closed",
+  "labels": [],
+  "body": "## Problem\n\nFound by the independent review of the protobuf limits batch (read only, predates it). In a parser generated by `@ProtobufStatic`, `scalarRead` runs whatever the wire type `wt` of the field is, without comparing it with the one the field type needs. A VARINT sent where a STRING is expected is read as a string length, so the bytes that follow are taken as the string: the same field-smuggling class that the batch just closed for map entries in the runtime binding, which already refuses a wrong wire type on ordinary fields.\n\n## Code\n\n- `champollion-protobuf-codegen` `ProtobufStaticProcessor` (generated `scalarRead`).\n\n## Suggested fix\n\nGenerate the wire type check per field (`MalformedProtobufException` on a mismatch, as the runtime binding does), with a test of the generated parser for each scalar kind.\n\n## Severity\n\nMedium: two decoders of the same schema disagree on the same bytes.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/146",
+  "pull_request": null,
+  "created_at": "2026-12-09T13:54:04Z",
+  "updated_at": "2026-12-10T20:38:51Z",
+  "closed_at": "2026-12-10T20:38:51Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109354,
+  "number": 145,
+  "title": "[CHAMPOLLION] Protobuf JSON: a chain of Any through an application message is still re-encoded per level on read",
+  "state": "closed",
+  "labels": [],
+  "body": "## Problem\n\nAfter the protobuf limits batch (BUG-20261209-124), a pure chain of `Any` in `Any` is encoded once on read (100 levels around a 256 KB payload: 5.2 MB allocated). A chain that goes through an application message is not: `Any` -> a message with a `repeated Any` field (the `google.rpc.Status` details shape) -> `Any` ... re-prints and re-parses its subtree at each level. Reproduced by the independent review: 100 levels around a 256 KB payload allocate 32 MB for 355 KB of JSON (122x), and the mixed `Any(Any(Status{[...]}))` form 31.8 MB (121x). The live memory stays bounded and the chain is capped at 100 levels, so this is allocation churn, not an unbounded retention.\n\n## Code\n\n- `champollion-protobuf` `ProtobufJsonRuntime` (Any handling on read).\n\n## Suggested fix\n\nA budget on the re-encoded bytes like the writer's (16x the outermost value with a 1 MiB floor), or encode `Any` fields lazily through records.\n\n## Severity\n\nLow to medium: a few hundred KB of JSON costs tens of MB of allocation per request.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/145",
+  "pull_request": null,
+  "created_at": "2026-12-09T13:54:04Z",
+  "updated_at": "2026-12-10T20:38:51Z",
+  "closed_at": "2026-12-10T20:38:50Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109341,
+  "number": 144,
+  "title": "[CHAPPE] HTTP/2 does not parse content-length: a list value reaches Foy and the length is never checked against the DATA received",
+  "state": "closed",
+  "labels": [],
+  "body": "## Problem\n\nChappe's HTTP/2 request path does not parse or validate the `content-length` field at all. Two consequences, found while reading for the HTTP/1.1 framing fix of Vidocq/vidocq (read only, not run):\n\n- A `content-length: 5, 5` (or any non-numeric value) reaches the application: Foy's `getContentLengthLong` throws `NumberFormatException`.\n- RFC 9113 section 8.1.1 says a request whose DATA frames do not add up to its `content-length` is malformed (stream error PROTOCOL_ERROR). Chappe never compares them, so a body shorter or longer than declared is delivered as is. The HTTP/1.1 side was fixed to refuse a list of lengths.\n\n## Code\n\n- `chappe-http` HTTP/2 request head assembly and body delivery; `foy-core` `HttpServletRequestImpl.getContentLengthLong`.\n\n## Severity\n\nMedium: a framing inconsistency that matters behind an HTTP/2 to HTTP/1.1 translating proxy (request smuggling class), and an uncaught exception per request.\n\n## Suggested fix\n\nParse `content-length` once when the head is complete (single decimal value, repeated identical values folded or refused), record it on the stream, count the DATA received and reset the stream with PROTOCOL_ERROR on a mismatch; make Foy answer -1 for an unparseable value.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/144",
+  "pull_request": null,
+  "created_at": "2026-12-09T13:48:19Z",
+  "updated_at": "2026-12-10T12:40:59Z",
+  "closed_at": "2026-12-10T12:40:59Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109285,
+  "number": 143,
+  "title": "[CHAMPOLLION] JSON Patch: a 30 KB patch of four copy operations makes JsonPatch.apply itself overflow the stack",
+  "state": "closed",
+  "labels": [],
+  "body": "## Problem\n\n`ChampollionJsonPointer.mutateRecursive` recurses once per pointer token, and a JSON Patch can build a document much deeper than the parser's nesting limit: four `copy` operations from the root `\"\"` into the deepest path of the target, in a patch of about 30 KB that is itself only three levels deep, make `JsonPatch.apply` throw `StackOverflowError` on the default 2 MB stack. `toString`, `equals`, `hashCode` and the writers overflow on the result too. The copy budget (#83) does not stop it: the inserted text stays under the limit while the depth grows with each operation.\n\n## Code\n\n- `champollion-jsonp` `ChampollionJsonPointer.mutateRecursive`, `ChampollionJsonPatch.applyCopy`.\n\n## How it was checked\n\nReproduced by the independent review of Vidocq/vidocq#997 on 2026-12-09, on `main` after #986 and #997.\n\n## Suggested fix\n\nRefuse a pointer deeper than the nesting limit and a result deeper than it (insertion depth plus the depth of the inserted value, tracked per operation), or make the pointer mutation and the traversals iterative. The nesting limit of #997 only covers text being parsed.\n\n## Severity\n\nMedium: a single small request body makes a REST endpoint that applies a patch answer with a `StackOverflowError`.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/143",
+  "pull_request": null,
+  "created_at": "2026-12-09T12:14:42Z",
+  "updated_at": "2026-12-10T20:38:50Z",
+  "closed_at": "2026-12-10T20:38:50Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 109163,
+  "number": 142,
+  "title": "[CASSINI] Rest Client interfaces were mounted as server routes (20261203-F28)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Problem\n\nA MicroProfile Rest Client interface with a type-level `@Path` registers a synthetic bean whose class is the interface; `VaubanBeanProvider.getResourceClasses` listed it, so Cassini mounted the interface's methods as server routes and invoked them on the client proxy, relaying requests to the client's backend with the application's credentials (CWE-441).\n\n## Fixed\n\nFixed by [Vidocq/vidocq#954](https://codefloe.com/Vidocq/vidocq/pulls/954) (`37a0d0846`, BUG-20261205-80), after the scanned revision: `BeansByClass.beanClasses()` drops interfaces, and both `VaubanBeanProvider` and `CdiBeanProvider` take their classes from it. Covered by `ClientInterfaceIsNoResourceTest` and `WeldClientInterfaceTest`. Verified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Findings\n\n- `20261203-F28`: F28 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\n## Done when\n\n- [x] The fix is merged in `Vidocq/vidocq`: [Vidocq/vidocq#954](https://codefloe.com/Vidocq/vidocq/pulls/954)\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/142",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:10Z",
+  "updated_at": "2026-12-09T09:38:29Z",
+  "closed_at": "2026-12-09T09:36:14Z",
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109162,
+  "number": 141,
+  "title": "[CASSINI] A malformed Content-Type or Accept, or a request target that is no URI, gives a 500 and an ERROR stack trace (20261203-F31, 20261203-F32)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\n`MediaTypes.parse` throws `IllegalArgumentException` on a malformed type, and `Invoker.negotiate` and `RouteNegotiation.pickBestMatch` call it with no catch. Chappe accepts a target holding `|`, `{` or an invalid `%` escape and builds `Request.uri()` with `URI.create`, which throws when `FieldInjector.parsedQueryParams` or the matrix and `UriInfo` readers ask for it. Both failures reach `DefaultCassiniHttpAdapter.dispatch`, which logs them at ERROR with their stack trace and answers 500 instead of 400 (CWE-755, CWE-117).\n\n## Impact\n\nAny unauthenticated client floods the logs with stack traces and inflates the error rate at will, which hides real incidents. Affects every transport, the runtime included.\n\n## Code (at the checked commit)\n\n- [`MediaTypes.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/MediaTypes.java) (`parseUncached`)\n- [`Invoker.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/Invoker.java) (`negotiate`)\n- [`FieldInjector.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/FieldInjector.java) (`parsedQueryParams`)\n- [`DefaultCassiniHttpAdapter.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/DefaultCassiniHttpAdapter.java) (`dispatch`)\n\n## Suggested fix\n\nAnswer 400 for a request whose `Content-Type`, `Accept` or request target cannot be parsed, through a `BadRequestException` an `ExceptionMapper` can see, and log it at DEBUG without the stack trace.\n\n## Findings\n\n- `20261203-F31`: F31 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n- `20261203-F32`: F32 in the same report\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (a dispatch with `Content-Type: foo` and with `?x=%zz`)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/141",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:09Z",
+  "updated_at": "2026-12-09T09:36:09Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ },
+ {
+  "id": 109161,
+  "number": 140,
+  "title": "[CASSINI] SSE writes are not serialised on the JDK and servlet transports, so concurrent sends corrupt the stream (20261203-F35)",
+  "state": "open",
+  "labels": [
+   {
+    "name": "component/cassini"
+   },
+   {
+    "name": "scan/20261203"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Problem\n\nNeither `CassiniSseEventSink.send` nor the streaming sinks of `cassini-jdk-http` and `cassini-servlet` take a lock: two threads sending to one sink (a broadcaster called from several threads, an application thread and a broadcaster) interleave their bytes in the JDK's chunked stream or the servlet output stream (CWE-362). Chappe hands each chunk to its queue in one piece.\n\n## Impact\n\nClients receive corrupted events or chunk framing and drop the stream. Affects `cassini-jdk-http` and `cassini-servlet`, not Chappe or the runtime.\n\n## Code (at the checked commit)\n\n- [`CassiniSseEventSink.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/main/java/io/vidocq/cassini/internal/sse/CassiniSseEventSink.java) (`send`)\n- [`JdkHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-jdk-http/src/main/java/io/vidocq/cassini/jdkhttp/JdkHttpExchange.java) (streaming sink)\n- [`ServletHttpExchange.java`](https://codefloe.com/Vidocq/vidocq/src/commit/2762d93049bb2894ce09c42973ed3050ba51a0d3/vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-servlet/src/main/java/io/vidocq/cassini/servlet/ServletHttpExchange.java) (streaming sink)\n\n## Suggested fix\n\nSerialise the write and flush of one event per sink (a lock held around both, in `CassiniSseEventSink`).\n\n## Findings\n\n- `20261203-F35`: F35 in [CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/CLAUDE-SECURITY-RESULTS.md)\n\nVerified on `main` at `2762d9304`, see [FINDINGS-VERIFICATION.md](https://codefloe.com/Vidocq/vidocq-security-scans/src/branch/main/CLAUDE-SECURITY-cassini-20261203-124738/FINDINGS-VERIFICATION.md).\n\n## Done when\n\n- [ ] A test reproduces the problem (concurrent sends to one sink on the JDK transport)\n- [ ] The fix is merged in `Vidocq/vidocq` (link the pull request here)\n- [ ] The `BUG.md` of `cassini` has its entry\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/140",
+  "pull_request": null,
+  "created_at": "2026-12-09T09:36:09Z",
+  "updated_at": "2026-12-09T09:36:09Z",
+  "closed_at": null,
+  "user": {
+   "login": "antoinesd"
+  }
+ }
+]

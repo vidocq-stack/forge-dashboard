@@ -1,0 +1,10 @@
+{
+ "mode": "triage",
+ "plugin_version": "0.13.1",
+ "scan_prefix": "",
+ "revision": {
+  "versioned": true,
+  "commit": "23592d53e1ec0a9f3fc370b37206e849d28afb74",
+  "dirty": false
+ }
+}

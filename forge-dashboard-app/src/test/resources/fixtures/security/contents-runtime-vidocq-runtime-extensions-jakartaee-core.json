@@ -1,0 +1,32 @@
+[
+ {
+  "name": "pom.xml",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/pom.xml",
+  "type": "file"
+ },
+ {
+  "name": "vidocq-runtime-cassini-rest-extension-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-cassini-rest-extension-dev",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension-dev",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-cassini-rest-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-peano-el-extension-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-peano-el-extension-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-peano-el-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-peano-el-extension",
+  "type": "dir"
+ }
+]

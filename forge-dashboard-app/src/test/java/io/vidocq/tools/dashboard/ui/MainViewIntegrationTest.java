@@ -93,7 +93,7 @@ class MainViewIntegrationTest {
         TestUi.run(Locale.FRENCH, () -> {
             MainView view = mainView();
             Component toggle = toggleRow(button(view, "Projets"));
-            assertEquals(List.of("Projets", "PR", "CI", "Commiters", "Stats"),
+            assertEquals(List.of("Projets", "PR", "CI", "Commiters", "Stats", "Sécurité"),
                     toggle.getChildren().map(b -> ((Button) b).getText()).toList());
 
             button(view, "PR").click();
@@ -124,6 +124,18 @@ class MainViewIntegrationTest {
         });
     }
 
+    /** The security tab comes after the stats, and shows the security scans, the same for every org. */
+    @Test
+    void theSecurityTabComesAfterTheStats() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+
+            button(view, "Sécurité").click();
+
+            assertTrue(descendants(view).anyMatch(SecurityPanel.class::isInstance), "the security tab is shown");
+        });
+    }
+
     /** The PR tab, shown, follows the screen: the essentials on a phone, every column wider. */
     @Test
     void thePullsTabFollowsTheScreenWidth() {
@@ -141,8 +153,8 @@ class MainViewIntegrationTest {
     }
 
     /**
-     * The « Rescan » button sits in the header for the projects and PR tabs, and only there; a click holds it for
-     * 30 s and says what became of it (here the collection is off, as in every test).
+     * The « Rescan » button sits in the header for the projects, PR and security tabs, and only there; a click holds
+     * it for 30 s and says what became of it (here the collection is off, as in every test).
      */
     @Test
     void theRescanButtonServesTheProjectsAndPullsTabs() {
@@ -155,6 +167,10 @@ class MainViewIntegrationTest {
             assertTrue(rescan.isVisible(), "PR");
             button(view, "Commiters").click();
             assertFalse(rescan.isVisible(), "not for the committers");
+            button(view, "Sécurité").click();
+            assertTrue(rescan.isVisible(), "security");
+            assertEquals("Relire tout de suite les scans de sécurité et leurs issues, sans attendre le prochain passage "
+                    + "(toutes les 10 min)", rescan.getElement().getAttribute("title"));
             button(view, "Projets").click();
 
             rescan.click();

@@ -40,7 +40,10 @@ public interface ForgeApi {
     /** The paths of the files the pull request changes, all pages. */
     List<String> listPullFiles(String owner, String repo, int number);
 
-    /** A file at the root of the repository on {@code ref}, as text; empty when it does not exist. */
+    /**
+     * A file of the repository on {@code ref}, as text, by its path from the root ({@code components.json},
+     * {@code <folder>/<file>}); empty when it does not exist.
+     */
     Optional<String> readFile(String owner, String repo, String ref, String file);
 
     /** A workflow of the repository ({@code .forgejo/workflows/<file>}) on {@code ref}; empty when it does not exist. */
@@ -62,6 +65,15 @@ public interface ForgeApi {
      * {@code /repos/{owner}/{repo}/actions/tasks}.
      */
     List<ForgeTask> listRecentTasks(String owner, String repo);
+
+    /**
+     * The entries of a folder of the repository on {@code ref}, by its path from the root ({@code ""}: the root). A
+     * folder that does not exist, or a repository the token may not read, is a {@link ForgeNotFoundException}.
+     */
+    List<ForgeEntry> listDirectory(String owner, String repo, String ref, String path);
+
+    /** Every issue of the repository, open or closed, pull requests aside, all pages. */
+    List<ForgeIssue> listIssues(String owner, String repo);
 
     /** Whether the token may read the organisation's runners. */
     boolean canReadRunners(String org);

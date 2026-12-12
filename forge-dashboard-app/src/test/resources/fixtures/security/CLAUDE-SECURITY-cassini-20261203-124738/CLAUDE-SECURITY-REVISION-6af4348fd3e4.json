@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-12-04T06:12:25+00:00",
+  "duration_s": 62670,
+  "scan_id": "337d57fc-e26d-44cd-933e-aab6887cf490",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-cassini-rest-extension-dev"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "6af4348fd3e483c41f9fddd2d309028ff37544d3",
+    "branch": "main",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 552,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 102,
+    "verification_runs": 2,
+    "past_fix_researchers": 1,
+    "past_fix_follow_up": null,
+    "skipped_components": [
+      {
+        "name": "unit-and-integration-tests",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-client/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-architecture-tests",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-it-other-containers"
+        ],
+        "reason": "Test-only code and fixtures, never shipped; read as background by the component researchers."
+      },
+      {
+        "name": "tck-runner-and-coverage",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-tck",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-coverage"
+        ],
+        "reason": "TCK Arquillian runner and coverage aggregation POM, behind a build profile and not shipped; the TCK download script is covered by ci-build-scripts."
+      },
+      {
+        "name": "documentation-and-licenses",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/docs",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/licenses",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/etc",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/AGENTS.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/AI_DEV.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/ASYNC.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/BENCH.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/BUG.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/CLAUDE.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/CONTRIBUTING.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/HOWTO-CLAUDE.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/JSON-ROADMAP.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/LICENSE",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/NOTICE",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/README.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/ROADMAP.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/SECURITY.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/TCK.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-migration.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-logo.png",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/README.md",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/cassini-core/cassini-logo.png",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/.gitignore",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/cassini/.sdkmanrc"
+        ],
+        "reason": "Documentation, license texts, images and tool settings: no executable code that handles input."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 552,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 303,
+      "read": 222,
+      "not_reached": 81,
+      "unaccounted": 0,
+      "outside_components": 249,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 35,
+    "critical": 0,
+    "high": 3,
+    "medium": 25,
+    "low": 7,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 1,
+        "high": 2
+      },
+      "medium": {
+        "low": 2,
+        "medium": 19,
+        "high": 4
+      },
+      "low": {
+        "low": 2,
+        "medium": 5,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 83,
+    "candidates_deduped": 63,
+    "panel_votes": 137,
+    "panel_reviewed_findings": 35,
+    "panel_quorum_findings": 35,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 102,
+    "researchers_returned": 76
+  }
+}

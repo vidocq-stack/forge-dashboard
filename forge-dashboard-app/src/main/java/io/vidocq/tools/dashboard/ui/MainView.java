@@ -48,12 +48,13 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The dashboard: one tab per tracked org, the toggle {@code Projects | PR | CI | Committers | Stats} in the middle of the header,
+ * The dashboard: one tab per tracked org, the toggle {@code Projects | PR | CI | Committers | Stats | Security} in the middle of the header,
  * the freshness badge and the user menu on the right, and the panel of the current view for the current org below.
  * The view, the period, the org tab and the language come back from the user's preferences; each change is saved. The
  * language is the browser's (Vaadin picks it among the dashboard's) unless the user chose one in the avatar menu. On a
  * phone ({@link Screen#narrow}) the toggle takes its own row and the tables keep their essential columns. For the
- * projects and PR views, a « Rescan » button by the freshness badge reads the org's PRs and main branches at once.
+ * projects and PR views, a « Rescan » button by the freshness badge reads the org's PRs and main branches at once; for
+ * the security view, the security scans and their issues.
  */
 @Route("")
 @PageTitle("forge-dashboard")
@@ -71,6 +72,7 @@ public class MainView extends VerticalLayout {
     private final Instance<CiPanel> ci;
     private final Instance<CommittersPanel> committers;
     private final Instance<StatsPanel> statistics;
+    private final Instance<SecurityPanel> security;
     private final Optional<DashboardUser> user;
     private final Messages messages;
     private final Tabs orgTabs = new Tabs();
@@ -93,7 +95,8 @@ public class MainView extends VerticalLayout {
     @Inject
     public MainView(ChangeBus bus, UserPrefs prefs, OrgRegistry orgs, CollectorScheduler collector, Clock clock,
             Instance<ProjectsPanel> projects, Instance<PullsPanel> pulls, Instance<CiPanel> ci,
-            Instance<CommittersPanel> committers, Instance<StatsPanel> statistics, OrgAdmin admin) {
+            Instance<CommittersPanel> committers, Instance<StatsPanel> statistics, Instance<SecurityPanel> security,
+            OrgAdmin admin) {
         this.prefs = prefs;
         this.orgs = orgs;
         this.admin = admin;
@@ -102,6 +105,7 @@ public class MainView extends VerticalLayout {
         this.ci = ci;
         this.committers = committers;
         this.statistics = statistics;
+        this.security = security;
         this.collector = collector;
         this.user = CurrentUser.get();
         this.current = user.map(u -> prefs.load(u.login())).orElseGet(() -> UserPreferences.defaults("?"));
@@ -201,6 +205,8 @@ public class MainView extends VerticalLayout {
             panel.narrow(narrow);
         } else if (shown instanceof CommittersPanel panel) {
             panel.narrow(narrow);
+        } else if (shown instanceof SecurityPanel panel) {
+            panel.narrow(narrow);
         }
     }
 
@@ -221,10 +227,13 @@ public class MainView extends VerticalLayout {
         onNarrow(rescanNote, "display", "none");
     }
 
-    /** The « Rescan » button: any signed-in user may ask for a pass of the PR loop for the current org now. */
+    /**
+     * The « Rescan » button: any signed-in user may ask for a pass of the PR loop for the current org now, or of the
+     * security loop on the security view.
+     */
     private Button rescanButton() {
         rescan.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-        rescan.getElement().setAttribute("title", messages.text("header.rescan.hint"))
+        rescan.getElement().setAttribute("title", rescanHint())
                 .setAttribute("aria-label", messages.text("header.rescan"));
         rescan.addClickListener(e -> rescan());
         rescanNote.setVisible(false);
@@ -241,7 +250,7 @@ public class MainView extends VerticalLayout {
             return;
         }
         rescan.setEnabled(false);
-        Rescan outcome = collector.rescanPulls(org);
+        Rescan outcome = current.view() == ViewMode.SECURITY ? collector.rescanSecurity() : collector.rescanPulls(org);
         String said = messages.text("header.rescan." + outcome.name());
         rescanNote.setText(said);
         rescanNote.setVisible(true);
@@ -256,7 +265,7 @@ public class MainView extends VerticalLayout {
                 ui.access(() -> {
                     rescan.setEnabled(true);
                     rescanNote.setVisible(false);
-                    rescan.getElement().setAttribute("title", messages.text("header.rescan.hint"));
+                    rescan.getElement().setAttribute("title", rescanHint());
                 });
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
@@ -264,6 +273,11 @@ public class MainView extends VerticalLayout {
                 // the page is gone: nothing to enable
             }
         });
+    }
+
+    /** What the « Rescan » button reads for the view shown. */
+    private String rescanHint() {
+        return messages.text(current.view() == ViewMode.SECURITY ? "header.rescan.security.hint" : "header.rescan.hint");
     }
 
     private void onNarrow(Component component, String property, String value) {
@@ -359,7 +373,11 @@ public class MainView extends VerticalLayout {
     private void showContent() {
         content.removeAll();
         shown = null;
-        rescan.setVisible(org != null && (current.view() == ViewMode.PROJECTS || current.view() == ViewMode.PULLS));
+        rescan.setVisible(org != null && (current.view() == ViewMode.PROJECTS || current.view() == ViewMode.PULLS
+                || current.view() == ViewMode.SECURITY));
+        if (rescan.isEnabled()) {
+            rescan.getElement().setAttribute("title", rescanHint());
+        }
         if (!rescan.isVisible()) {
             rescanNote.setVisible(false);
         }
@@ -374,6 +392,7 @@ public class MainView extends VerticalLayout {
             case COMMITTERS -> committers.get().narrow(narrow).forOrg(org, current.periodDays(),
                     days -> save(current.withPeriodDays(days)));
             case STATS -> statistics.get().forOrg(org, current.periodDays(), days -> save(current.withPeriodDays(days)));
+            case SECURITY -> security.get().narrow(narrow).forView();
         };
         content.add(shown);
     }

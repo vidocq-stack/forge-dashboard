@@ -61,12 +61,33 @@ public interface ForgejoClient {
     Response rawWorkflow(@PathParam("owner") String owner, @PathParam("repo") String repo,
                          @PathParam("file") String file, @QueryParam("ref") String ref);
 
-    /** A file of the repository at the root, raw ({@code components.json}). */
+    /**
+     * A file of the repository, raw, by its path from the root ({@code components.json}, {@code <folder>/<file>}):
+     * Cyrano keeps the « / » of a path parameter.
+     */
     @GET
     @Path("/repos/{owner}/{repo}/raw/{file}")
     @Produces({MediaType.APPLICATION_JSON, MediaType.TEXT_PLAIN, MediaType.APPLICATION_OCTET_STREAM})
     Response rawFile(@PathParam("owner") String owner, @PathParam("repo") String repo, @PathParam("file") String file,
                      @QueryParam("ref") String ref);
+
+    /** The entries of the root folder of the repository. */
+    @GET
+    @Path("/repos/{owner}/{repo}/contents")
+    Response rootContents(@PathParam("owner") String owner, @PathParam("repo") String repo,
+                          @QueryParam("ref") String ref);
+
+    /** The entries of a folder of the repository, by its path from the root (its « / » kept). */
+    @GET
+    @Path("/repos/{owner}/{repo}/contents/{path}")
+    Response contents(@PathParam("owner") String owner, @PathParam("repo") String repo,
+                      @PathParam("path") String path, @QueryParam("ref") String ref);
+
+    @GET
+    @Path("/repos/{owner}/{repo}/issues")
+    Response issues(@PathParam("owner") String owner, @PathParam("repo") String repo,
+                    @QueryParam("state") String state, @QueryParam("type") String type,
+                    @QueryParam("page") int page, @QueryParam("limit") int limit);
 
     @GET
     @Path("/repos/{owner}/{repo}/commits/{ref}/status")

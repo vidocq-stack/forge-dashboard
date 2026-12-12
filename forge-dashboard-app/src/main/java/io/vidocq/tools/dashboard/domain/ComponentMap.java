@@ -10,8 +10,8 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The {@code components.json} of a monorepo: the tag of each component and its folder, in the file's order. A file
- * belongs to the component whose folder holds it, the longest folder when they are nested.
+ * The {@code components.json} of a monorepo: the tag of each component, its folder, its group and its maturity level,
+ * in the file's order. A file belongs to the component whose folder holds it, the longest folder when they are nested.
  */
 public record ComponentMap(List<Component> components) {
 
@@ -20,11 +20,14 @@ public record ComponentMap(List<Component> components) {
 
     private static final Jsonb JSONB = JsonbBuilder.create();
 
-    /** A component: its PR title tag (« VAUBAN ») and its folder, without a trailing « / ». */
-    public record Component(String tag, String path) {
+    /**
+     * A component: its PR title tag (« VAUBAN »), its folder without a trailing « / », its group (« jakartaee-core »)
+     * and its maturity level (« stable », « preview », « incubator »); {@code null} when the entry has none.
+     */
+    public record Component(String tag, String path, String group, String level) {
     }
 
-    /** The raw file; its other fields (description, group, level) are not read. */
+    /** The raw file; its description is not read. */
     public record RawMap(List<Component> components) {
     }
 
@@ -42,7 +45,7 @@ public record ComponentMap(List<Component> components) {
             return new ComponentMap(raw.components().stream()
                     .filter(c -> c != null && c.tag() != null && !c.tag().isBlank()
                             && c.path() != null && !c.path().isBlank())
-                    .map(c -> new Component(c.tag(), strip(c.path())))
+                    .map(c -> new Component(c.tag(), strip(c.path()), c.group(), c.level()))
                     .toList());
         } catch (RuntimeException unreadable) {
             return EMPTY;
@@ -71,7 +74,8 @@ public record ComponentMap(List<Component> components) {
         return touched.stream().map(i -> components.get(i).tag()).toList();
     }
 
-    private static boolean holds(String folder, String file) {
+    /** Whether {@code folder} holds {@code file}: the same path, or one under it (a folder ends at a « / »). */
+    public static boolean holds(String folder, String file) {
         return Objects.equals(folder, file) || file != null && file.startsWith(folder + "/");
     }
 

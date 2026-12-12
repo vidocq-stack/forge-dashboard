@@ -3,6 +3,8 @@ package io.vidocq.tools.dashboard.forge.cyrano;
 import io.vidocq.tools.dashboard.domain.RawCommit;
 import io.vidocq.tools.dashboard.forge.CombinedStatus;
 import io.vidocq.tools.dashboard.forge.ForgeApi;
+import io.vidocq.tools.dashboard.forge.ForgeEntry;
+import io.vidocq.tools.dashboard.forge.ForgeIssue;
 import io.vidocq.tools.dashboard.forge.ForgeJob;
 import io.vidocq.tools.dashboard.forge.ForgeNotFoundException;
 import io.vidocq.tools.dashboard.forge.ForgePull;
@@ -193,6 +195,19 @@ public class CyranoForgeApi implements ForgeApi {
     @Override
     public List<ForgeTask> listRecentTasks(String owner, String repo) {
         return ForgejoJson.toTasks(get("tasks of " + owner + "/" + repo, () -> api.tasks(owner, repo, TASKS)).body());
+    }
+
+    @Override
+    public List<ForgeEntry> listDirectory(String owner, String repo, String ref, String path) {
+        String what = (path.isEmpty() ? "root" : path) + " of " + owner + "/" + repo;
+        return ForgejoJson.toEntries(get(what, () -> path.isEmpty() ? api.rootContents(owner, repo, ref)
+                : api.contents(owner, repo, path, ref)).body());
+    }
+
+    @Override
+    public List<ForgeIssue> listIssues(String owner, String repo) {
+        return all("issues of " + owner + "/" + repo,
+                page -> api.issues(owner, repo, "all", "issues", page, LIMIT), ForgejoJson::toIssues);
     }
 
     @Override

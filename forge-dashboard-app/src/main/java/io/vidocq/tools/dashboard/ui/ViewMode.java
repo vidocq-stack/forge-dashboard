@@ -1,8 +1,11 @@
 package io.vidocq.tools.dashboard.ui;
 
-/** The five views of an org, toggled in the header; each one's label is the text of {@link #key()}. */
+/**
+ * The six views, toggled in the header; each one's label is the text of {@link #key()}. The security view is the same
+ * for every org.
+ */
 public enum ViewMode {
-    PROJECTS, PULLS, CI, COMMITTERS, STATS;
+    PROJECTS, PULLS, CI, COMMITTERS, STATS, SECURITY;
 
     public String key() {
         return "view." + name();

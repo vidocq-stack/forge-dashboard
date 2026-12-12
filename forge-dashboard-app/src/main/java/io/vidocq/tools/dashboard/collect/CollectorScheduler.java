@@ -41,12 +41,15 @@ public class CollectorScheduler {
     private static final Duration AFTER_ERROR = Duration.ofMinutes(15);
     /** One rescan of an organisation's pull requests per 30 s at most, whoever asks. */
     static final Duration RESCAN_COOLDOWN = Duration.ofSeconds(30);
+    /** The key of the security rescans: the loop is not per organisation. */
+    private static final String SECURITY = "security";
 
     private final OrgRegistry registry;
     private final RunnersLoop runners;
     private final PullsLoop pulls;
     private final SonarLoop sonar;
     private final CommitsLoop commits;
+    private final SecurityLoop security;
     private final StatsQueries stats;
     private final ChangeBus bus;
     private final Clock clock;
@@ -54,6 +57,7 @@ public class CollectorScheduler {
     private final List<LoopRunner> loops = new CopyOnWriteArrayList<>();
     private final List<ScheduledExecutorService> executors = new CopyOnWriteArrayList<>();
     private final Rescans pullsRescans;
+    private final Rescans securityRescans;
 
     @Inject
     @ConfigProperty(name = "dashboard.collect.enabled", defaultValue = "true")
@@ -93,17 +97,24 @@ public class CollectorScheduler {
     long purgeSeconds;
 
     @Inject
+    @ConfigProperty(name = "dashboard.collect.security.seconds", defaultValue = "600")
+    long securitySeconds;
+
+    @Inject
     public CollectorScheduler(OrgRegistry registry, RunnersLoop runners, PullsLoop pulls, SonarLoop sonar,
-                              CommitsLoop commits, StatsQueries stats, ChangeBus bus, Clock clock) {
+                              CommitsLoop commits, SecurityLoop security, StatsQueries stats, ChangeBus bus,
+                              Clock clock) {
         this.registry = registry;
         this.runners = runners;
         this.pulls = pulls;
         this.sonar = sonar;
         this.commits = commits;
+        this.security = security;
         this.stats = stats;
         this.bus = bus;
         this.clock = clock;
         this.pullsRescans = new Rescans("pulls", RESCAN_COOLDOWN, clock, pulls::tick);
+        this.securityRescans = new Rescans("security", RESCAN_COOLDOWN, clock, key -> security.tick());
     }
 
     public void onStart(@Observes Startup event) {
@@ -127,6 +138,8 @@ public class CollectorScheduler {
                 LoopRunner.eachOrg(orgs, org -> inTurn(() -> commits.tick(org))),
                 next -> next.equals(Duration.ofSeconds(commitsSeconds)) && commits.backfillPending()
                         ? backfill : next);
+        securityRescans.attach(schedule("security", securitySeconds, Duration.ofSeconds(20),
+                securityRescans.scheduled(security::tick), UnaryOperator.identity()));
         schedule("purge", purgeSeconds, Duration.ofMinutes(5), this::purge, UnaryOperator.identity());
         LOG.log(System.Logger.Level.INFO, "Collector loops started for " + registry.activeOrgs());
     }
@@ -143,6 +156,14 @@ public class CollectorScheduler {
      */
     public Rescan rescanPulls(String org) {
         return pullsRescans.request(org);
+    }
+
+    /**
+     * A pass of the security loop now: the scans repository's main, its issues, and the monorepo's map; on the loop's
+     * own executor, with the same guards as {@link #rescanPulls}.
+     */
+    public Rescan rescanSecurity() {
+        return securityRescans.request(SECURITY);
     }
 
     public List<LoopHealth> health() {

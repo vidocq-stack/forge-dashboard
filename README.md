@@ -1,7 +1,7 @@
 # forge-dashboard
 
 Tableau de bord des orgs CodeFloe de l'écosystème Vidocq (`Vidocq`, `VidocqTools`, et d'autres qu'on
-ajoute depuis l'interface). Un onglet par org, cinq vues :
+ajoute depuis l'interface). Un onglet par org, six vues :
 
 - **Projets** : état du `main`, lignes de code, tests, couverture, quality gate Sonar, PR ouvertes
   vertes/rouges/en cours, et à part les brouillons (titre qui commence par `WIP` ou `[WIP]`), en gris : un brouillon rouge
@@ -34,6 +34,17 @@ ajoute depuis l'interface). Un onglet par org, cinq vues :
   nombre de jobs terminés, leurs échecs et annulations, et leurs durées (min, médiane, moyenne, p90, max). Les durées
   des jobs ne prennent que les succès et les échecs ; un job sauté ne compte pas. Une PR abandonnée avant cette
   version n'a pas de date de fermeture : elle n'est comptée que si elle est mise à jour depuis.
+- **Sécurité** : les scans Claude Security des composants du monorepo, lus dans le dépôt privé
+  `Vidocq/vidocq-security-scans` (`DASHBOARD_SECURITY_REPO`) et ses issues, la même vue pour toutes les orgs. Une
+  ligne par profil — Core, Web (preview comprise : kerckhoffs, noether), Micro, Transport (chappe) et Runtime (ses
+  modules d'extension) — qui se déplie en ses composants ; puis le total. Pour chacun : dernier scan et commit du
+  monorepo scanné (ou « pas scanné »), « N sur M (%) » composants scannés, findings par sévérité, sans issue,
+  ouverts, corrigés, écartés, % corrigés, % avec issue, issues (ouvertes, fermées). En dessous, ce qu'aucun scan n'a
+  encore couvert, puis la liste des issues (numéro et lien, état, sévérité, composant, titre, findings), filtrable par
+  profil, composant et état. Les règles sont celles de `status.py` du dépôt des scans (un finding d'un fichier de
+  `vidocq-runtime/` compte dans la ligne Runtime, quand le script le met dans « other ») ; le détail est dans
+  `docs/superpowers/specs/2026-12-12-security-tab-design.md`. Si le jeton du dashboard ne peut pas lire ce dépôt
+  privé, l'onglet le dit. Tout utilisateur connecté voit tout, titres des issues compris.
 
 La vue choisie, la période, la dernière org et la langue sont mémorisées par utilisateur.
 
@@ -42,7 +53,8 @@ du build en UTC, par exemple `0.2.0-SNAPSHOT · 9168b59 · 2026-12-11 14:32 UTC`
 (`-Dbuild.revision`) ; un build local affiche `dev`.
 
 Pour les vues Projets et PR, le bouton « Rescanner » de l'en-tête relit tout de suite les PR et les branches `main`
-de l'org affichée, sans attendre le prochain passage (jusqu'à 90 s). Tout utilisateur connecté peut s'en servir ; le
+de l'org affichée, sans attendre le prochain passage (jusqu'à 90 s) ; pour la vue Sécurité, les scans et leurs issues
+(jusqu'à 10 min). Tout utilisateur connecté peut s'en servir ; le
 bouton reste grisé 30 s après un clic, et la collecte n'accepte qu'un rescan par org toutes les 30 s, aucun pendant
 un passage de la boucle des PR, ni pendant l'attente qu'impose une limite de débit de CodeFloe.
 
@@ -80,6 +92,10 @@ de l'anglais. Pour ajouter une langue : son fichier, et son entrée dans `Messag
   repo, les 20 dernières tâches Actions (`GET /repos/{owner}/{repo}/actions/tasks?limit=20`) pour la durée du
   dernier build de `main`, seulement quand le dernier commit de `main` change ou tant que son build tourne : un
   build fini n'est pas relu. Le bouton « Rescanner » lance un passage de cette boucle pour une org, hors cadence.
+  Sécurité 10 min : le dernier commit de `main` du dépôt des scans, et ses dossiers `CLAUDE-SECURITY-*` relus
+  seulement quand il change (API contents et raw, à ce commit) ; ses issues à chaque passage (fermer une issue ne
+  change pas `main`) ; `components.json` et les modules d'extension du runtime (`vidocq-runtime/vidocq-runtime-extensions/*/*`)
+  du monorepo quand son `main` change. En mémoire seulement, relu au démarrage.
 
 ## Prérequis
 
@@ -128,7 +144,9 @@ dashboard, avec le même effet.
 | Variable | Obligatoire | Défaut | Rôle |
 |---|---|---|---|
 | `FORGEJO_URL` | non | `https://codefloe.com` | Forge surveillée |
-| `FORGEJO_TOKEN` | oui | | Jeton de service : lecture des repos, PR, commits, et des runners de chaque org (owner de l'org) |
+| `FORGEJO_TOKEN` | oui | | Jeton de service : lecture des repos, PR, commits, et des runners de chaque org (owner de l'org) ; lecture du dépôt privé des scans de sécurité pour l'onglet Sécurité |
+| `DASHBOARD_SECURITY_REPO` | non | `Vidocq/vidocq-security-scans` | Dépôt des scans de sécurité et de leurs issues |
+| `DASHBOARD_SECURITY_MONOREPO` | non | `Vidocq/vidocq` | Monorepo scanné : `components.json`, modules du runtime, liens des commits |
 | `SONAR_URL` | non | `https://sonar.vidocq.dev` | Serveur Sonar (clé projet `vidocq-<repo>`) |
 | `SONAR_TOKEN` | non | | Jeton Sonar, pour lire mesures et quality gates |
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | oui | | Application OAuth2 CodeFloe |

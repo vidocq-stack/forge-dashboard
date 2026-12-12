@@ -1,0 +1,42 @@
+[
+ {
+  "name": "CLAUDE-SECURITY-cassini-20261203-124738",
+  "path": "CLAUDE-SECURITY-cassini-20261203-124738",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323",
+  "path": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-chappe-champollion-foy-20261202-111211",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261202-111211",
+  "type": "dir"
+ },
+ {
+  "name": "PATCH-NOTES.md",
+  "path": "PATCH-NOTES.md",
+  "type": "file"
+ },
+ {
+  "name": "README.md",
+  "path": "README.md",
+  "type": "file"
+ },
+ {
+  "name": "STATUS.md",
+  "path": "STATUS.md",
+  "type": "file"
+ },
+ {
+  "name": "status.py",
+  "path": "status.py",
+  "type": "file"
+ }
+]

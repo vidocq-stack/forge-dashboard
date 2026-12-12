@@ -1,0 +1,42 @@
+[
+ {
+  "name": "pom.xml",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/pom.xml",
+  "type": "file"
+ },
+ {
+  "name": "vidocq-runtime-chappe-webserver-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-chappe-webserver-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-crac-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-crac-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-devconsole-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-devconsole-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-flyway-migration-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-flyway-migration-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-liquibase-migration-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-liquibase-migration-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-migration-extension-dev",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-migration-extension-dev",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-migration-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-migration-extension",
+  "type": "dir"
+ }
+]

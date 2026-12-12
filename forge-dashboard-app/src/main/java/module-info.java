@@ -58,6 +58,7 @@ module io.vidocq.tools.dashboard {
     opens io.vidocq.tools.dashboard.store;
     opens io.vidocq.tools.dashboard.domain;
     opens io.vidocq.tools.dashboard.sonar;
+    opens io.vidocq.tools.dashboard.security;
     // Flyway finds the SQL migrations as resources of this module.
     opens db.migration;
 }

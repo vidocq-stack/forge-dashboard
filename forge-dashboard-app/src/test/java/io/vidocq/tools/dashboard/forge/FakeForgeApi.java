@@ -43,6 +43,10 @@ public class FakeForgeApi implements ForgeApi {
     public final Map<String, String> pullAuthors = new HashMap<>();
     /** "owner/repo" → its recent Actions tasks, newest first. */
     public final Map<String, List<ForgeTask>> tasks = new HashMap<>();
+    /** "owner/repo@ref:path" → the entries of that folder ({@code path} empty for the root). */
+    public final Map<String, List<ForgeEntry>> directories = new HashMap<>();
+    /** "owner/repo" → its issues; absent: a 404 (a repository the token may not read). */
+    public final Map<String, List<ForgeIssue>> issues = new HashMap<>();
     /** orgs whose runners the token may not read. */
     public final List<String> runnersForbidden = new ArrayList<>();
     /** Method name → number of calls. */
@@ -193,6 +197,18 @@ public class FakeForgeApi implements ForgeApi {
     public List<ForgeTask> listRecentTasks(String owner, String repo) {
         enter("listRecentTasks", owner, repo);
         return List.copyOf(tasks.getOrDefault(owner + "/" + repo, List.of()));
+    }
+
+    @Override
+    public List<ForgeEntry> listDirectory(String owner, String repo, String ref, String path) {
+        enter("listDirectory", owner, repo);
+        return List.copyOf(found(directories.get(owner + "/" + repo + "@" + ref + ":" + path), "folder " + path));
+    }
+
+    @Override
+    public List<ForgeIssue> listIssues(String owner, String repo) {
+        enter("listIssues", owner, repo);
+        return List.copyOf(found(issues.get(owner + "/" + repo), "issues of " + owner + "/" + repo));
     }
 
     @Override

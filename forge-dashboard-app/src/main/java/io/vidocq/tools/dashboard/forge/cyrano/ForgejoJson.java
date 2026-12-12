@@ -3,6 +3,8 @@ package io.vidocq.tools.dashboard.forge.cyrano;
 import io.vidocq.tools.dashboard.domain.CiState;
 import io.vidocq.tools.dashboard.domain.RawCommit;
 import io.vidocq.tools.dashboard.forge.CombinedStatus;
+import io.vidocq.tools.dashboard.forge.ForgeEntry;
+import io.vidocq.tools.dashboard.forge.ForgeIssue;
 import io.vidocq.tools.dashboard.forge.ForgeJob;
 import io.vidocq.tools.dashboard.forge.ForgePull;
 import io.vidocq.tools.dashboard.forge.ForgeRepo;
@@ -99,6 +101,16 @@ public final class ForgejoJson {
     public record RawCommitItem(String sha, RawGitCommit commit, RawUser author, RawStats stats) {
     }
 
+    public record RawEntry(String name, String path, String type) {
+    }
+
+    public record RawLabel(String name) {
+    }
+
+    public record RawIssue(int number, String title, String state, List<RawLabel> labels, String body,
+                           @JsonbProperty("html_url") String htmlUrl) {
+    }
+
     public static List<ForgeRepo> toRepos(String json) {
         return list(json, RawRepo[].class).stream()
                 .map(r -> new ForgeRepo(r.id(), login(r.owner()), r.name(), r.defaultBranch(), r.archived(), r.empty()))
@@ -147,6 +159,22 @@ public final class ForgejoJson {
     public static List<String> toFileNames(String json) {
         return list(json, RawChangedFile[].class).stream().map(RawChangedFile::filename)
                 .filter(f -> f != null && !f.isBlank()).toList();
+    }
+
+    /** The entries of a folder, as the contents API lists them; {@code type} {@code dir} is a folder. */
+    public static List<ForgeEntry> toEntries(String json) {
+        return list(json, RawEntry[].class).stream().filter(e -> e.name() != null)
+                .map(e -> new ForgeEntry(e.name(), e.path() == null ? e.name() : e.path(), "dir".equals(e.type())))
+                .toList();
+    }
+
+    /** A page of issues; the label names in their order. */
+    public static List<ForgeIssue> toIssues(String json) {
+        return list(json, RawIssue[].class).stream()
+                .map(i -> new ForgeIssue(i.number(), i.title(), i.state(), i.labels() == null ? List.of()
+                        : i.labels().stream().filter(Objects::nonNull).map(RawLabel::name).filter(Objects::nonNull)
+                        .toList(), i.body(), i.htmlUrl()))
+                .toList();
     }
 
     public static ForgePull toPull(String json) {

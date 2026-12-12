@@ -79,4 +79,13 @@ class ComponentMapTest {
                 "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/BUG.md")));
         assertEquals(List.of("RUNTIME"), map.tagsOf(List.of("vidocq-runtime/pom.xml")));
     }
+
+    /** The group and maturity level of each entry are kept; an entry without them has none. */
+    @Test
+    void groupAndLevelAreKept() {
+        assertEquals(new ComponentMap.Component("PARENT", "vidocq-parent", "build", "stable"),
+                MAP.components().getFirst());
+        assertEquals(new ComponentMap.Component("VAUBAN", "components/core/vauban", null, null),
+                MAP.components().get(1));
+    }
 }

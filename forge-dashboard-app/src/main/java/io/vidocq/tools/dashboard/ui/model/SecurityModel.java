@@ -1,0 +1,187 @@
+package io.vidocq.tools.dashboard.ui.model;
+
+import io.vidocq.tools.dashboard.i18n.Messages;
+import io.vidocq.tools.dashboard.security.Counts;
+import io.vidocq.tools.dashboard.security.IssueState;
+import io.vidocq.tools.dashboard.security.Profile;
+import io.vidocq.tools.dashboard.security.ProfileStatus;
+import io.vidocq.tools.dashboard.security.SecurityReport;
+import io.vidocq.tools.dashboard.security.SecurityUnit;
+import io.vidocq.tools.dashboard.security.TrackedIssue;
+import io.vidocq.tools.dashboard.security.UnitStatus;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * The security tab, from a {@link SecurityReport}: one flat list of rows (a row per profile, its components under it
+ * when unfolded, the files outside every component, the total), the components no scan covered yet, and the issues
+ * with their filters. A flat list reads better on a phone than a tree.
+ */
+public final class SecurityModel {
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
+            .withZone(ZoneOffset.UTC);
+    private static final int SHORT_SHA = 7;
+    private static final Comparator<TrackedIssue> ISSUES = Comparator
+            .comparingInt((TrackedIssue i) -> i.state().ordinal()).thenComparingInt(i -> i.issue().number());
+
+    private SecurityModel() {
+    }
+
+    public enum Kind {
+        PROFILE, UNIT, OTHER, TOTAL
+    }
+
+    /**
+     * A row of the grid.
+     *
+     * @param profile    the profile of a profile or component row; {@code null} for « other » and the total
+     * @param unfoldable a profile row, which unfolds into its components
+     * @param scanned    whether a scan covered it (for a profile, one of its components at least)
+     * @param lastScan   the day of the latest scan, UTC, {@code null} for none
+     * @param commit     the first seven characters of the commit it read, {@code null} for none
+     * @param coverage   « N of M (%) » for a profile and the total, empty for the others
+     */
+    public record Row(Kind kind, Profile profile, String name, boolean unfoldable, boolean unfolded, boolean scanned,
+                      String lastScan, String commit, String commitUrl, String coverage, Counts counts) {
+    }
+
+    /** The components (runtime: modules) of a profile that no scan covered yet. */
+    public record NotScanned(Profile profile, List<String> names) {
+    }
+
+    /**
+     * An issue of the list: its number and page, its state, the highest severity of its findings, their components,
+     * its title and the refs it lists ({@code 20261201-F7, 20261201-F8}).
+     */
+    public record IssueRow(int number, String url, IssueState state, String severity, List<String> components,
+                           List<Profile> profiles, String title, String refs) {
+    }
+
+    /**
+     * The rows: each profile, followed by its components when it is in {@code unfolded} (the runtime: the modules a
+     * scan covered or with findings, then the rest of the runtime when it has findings); then « other files » when
+     * there are any; then the total. {@code commits}: the base of the monorepo's commit pages, the sha appended.
+     */
+    public static List<Row> rows(SecurityReport report, Set<Profile> unfolded, String commits, Messages m) {
+        List<Row> rows = new ArrayList<>();
+        for (ProfileStatus p : report.profiles()) {
+            boolean open = unfolded.contains(p.profile());
+            rows.add(new Row(Kind.PROFILE, p.profile(), profileName(p.profile(), m), true, open, p.scanned() > 0,
+                    day(p.lastScan()), shortSha(p.commit()), commitUrl(commits, p.commit()), coverage(p, m),
+                    p.counts()));
+            if (open) {
+                shown(p).forEach(u -> rows.add(unitRow(u, commits, m)));
+            }
+        }
+        if (report.other().findings() > 0) {
+            rows.add(new Row(Kind.OTHER, null, m.text("security.other"), false, false, false, null, null, null, "",
+                    report.other()));
+        }
+        rows.add(new Row(Kind.TOTAL, null, m.text("security.total"), false, false, report.componentsScanned() > 0,
+                null, null, null, m.text("security.coverage", report.componentsScanned(), report.componentsTotal(),
+                percentNumber(Counts.percent(report.componentsScanned(), report.componentsTotal()))),
+                report.total()));
+        return rows;
+    }
+
+    /** The rows of an unfolded profile; the runtime keeps those that carry information. */
+    private static List<UnitStatus> shown(ProfileStatus p) {
+        if (p.profile() != Profile.RUNTIME) {
+            return p.units();
+        }
+        return p.units().stream().filter(u -> u.unit().counted() ? u.scanned() || u.counts().findings() > 0
+                : u.counts().findings() > 0).toList();
+    }
+
+    private static Row unitRow(UnitStatus u, String commits, Messages m) {
+        String name = u.unit().counted() ? u.unit().name() : m.text("security.runtimeRest");
+        return new Row(Kind.UNIT, u.unit().profile(), name, false, false, u.scanned(), day(u.lastScan()),
+                shortSha(u.commit()), commitUrl(commits, u.commit()), "", u.counts());
+    }
+
+    /** « 2 of 3 (67 %) »; the runtime counts modules, « 7 modules » when their total is not known. */
+    private static String coverage(ProfileStatus p, Messages m) {
+        if (p.total() == null) {
+            return m.text("security.coverage.modulesUnknown", p.scanned());
+        }
+        String key = p.profile() == Profile.RUNTIME ? "security.coverage.modules" : "security.coverage";
+        return m.text(key, p.scanned(), p.total(), percentNumber(Counts.percent(p.scanned(), p.total())));
+    }
+
+    public static String profileName(Profile profile, Messages m) {
+        return m.text("security.profile." + profile.name());
+    }
+
+    /** Per profile, what no scan covered yet; the profiles fully covered aside. */
+    public static List<NotScanned> notScanned(SecurityReport report) {
+        return report.profiles().stream().map(p -> new NotScanned(p.profile(), p.notScanned()))
+                .filter(n -> !n.names().isEmpty()).toList();
+    }
+
+    /**
+     * The issues that name findings, open first, then fixed, then dismissed, each by number; only those of
+     * {@code profile}, {@code component} and {@code state} when given ({@code null}: any).
+     */
+    public static List<IssueRow> issues(SecurityReport report, Profile profile, String component, IssueState state) {
+        return report.issues().stream()
+                .filter(i -> profile == null || i.units().stream().anyMatch(u -> u.profile() == profile))
+                .filter(i -> component == null || i.units().stream().anyMatch(u -> u.name().equals(component)))
+                .filter(i -> state == null || i.state() == state)
+                .sorted(ISSUES)
+                .map(i -> new IssueRow(i.issue().number(), i.issue().htmlUrl(), i.state(), i.severity(),
+                        i.units().stream().map(SecurityUnit::name).toList(),
+                        i.units().stream().map(SecurityUnit::profile).distinct().toList(), i.issue().title(),
+                        String.join(", ", i.refs())))
+                .toList();
+    }
+
+    /** The components that have an issue, in the order of the rows; within {@code profile} when given. */
+    public static List<String> components(SecurityReport report, Profile profile) {
+        Set<String> withIssue = new java.util.HashSet<>();
+        report.issues().forEach(i -> i.units().forEach(u -> withIssue.add(u.name())));
+        return report.profiles().stream().filter(p -> profile == null || p.profile() == profile)
+                .flatMap(p -> p.units().stream()).map(u -> u.unit().name()).filter(withIssue::contains).distinct()
+                .toList();
+    }
+
+    /** « 59 % », « — » without a figure. */
+    public static String percent(Integer percent) {
+        return percent == null ? "—" : percent + " %";
+    }
+
+    private static String percentNumber(Integer percent) {
+        return percent == null ? "—" : percent.toString();
+    }
+
+    /** « 88 (20 open, 68 closed) », « 0 » without an issue. */
+    public static String issues(Counts counts, Messages m) {
+        return counts.issues() == 0 ? "0"
+                : m.text("security.issuesCount", counts.issues(), counts.issuesOpen(), counts.issuesClosed());
+    }
+
+    private static String day(Instant at) {
+        return at == null ? null : DAY.format(at);
+    }
+
+    private static String shortSha(String sha) {
+        return sha == null ? null : sha.length() > SHORT_SHA ? sha.substring(0, SHORT_SHA) : sha;
+    }
+
+    private static String commitUrl(String commits, String sha) {
+        return sha == null || commits == null ? null : commits + sha;
+    }
+
+    /** The base of the commit pages of {@code monorepo} on the forge. */
+    public static String commitsOf(String repoUrl) {
+        return Objects.requireNonNull(repoUrl) + "/commit/";
+    }
+}

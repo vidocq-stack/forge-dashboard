@@ -220,4 +220,43 @@ class ForgejoJsonTest {
         assertEquals(List.of(), ForgejoJson.toJobs("null"));
         assertEquals(List.of(), ForgejoJson.toJobs(""));
     }
+
+    private static String security(String name) {
+        try (var in = ForgejoJsonTest.class.getResourceAsStream("/fixtures/security/" + name)) {
+            return new String(Objects.requireNonNull(in, name).readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** A folder of a repository, as the contents API lists it: name, path from the root, file or folder. */
+    @Test
+    void contentsMapToEntries() {
+        var entries = ForgejoJson.toEntries(security("contents-root.json"));
+        assertEquals(8, entries.size());
+        var scan = entries.getFirst();
+        assertEquals("CLAUDE-SECURITY-cassini-20261203-124738", scan.name());
+        assertEquals("CLAUDE-SECURITY-cassini-20261203-124738", scan.path());
+        assertTrue(scan.directory());
+        var status = entries.stream().filter(e -> e.name().equals("status.py")).findFirst().orElseThrow();
+        assertFalse(status.directory());
+
+        var groups = ForgejoJson.toEntries(security("contents-runtime-extensions.json"));
+        assertTrue(groups.stream().anyMatch(e -> e.directory()
+                && e.path().equals("vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile")));
+    }
+
+    /** A page of issues: number, title, state, label names, body and link. */
+    @Test
+    void issuesMapNumberStateLabelsAndBody() {
+        var issues = ForgejoJson.toIssues(security("issues-4.json"));
+        assertEquals(39, issues.size());
+        var first = issues.stream().filter(i -> i.number() == 1).findFirst().orElseThrow();
+        assertEquals("closed", first.state());
+        assertTrue(first.title().startsWith("[FOY] ServletSecurity"), first.title());
+        assertTrue(first.body().contains("- `20261201-F7`"), first.body());
+        assertEquals("https://codefloe.com/Vidocq/vidocq-security-scans/issues/1", first.htmlUrl());
+        assertTrue(first.labels().contains("component/foy"), first.labels().toString());
+        assertTrue(ForgejoJson.toIssues("[]").isEmpty());
+    }
 }

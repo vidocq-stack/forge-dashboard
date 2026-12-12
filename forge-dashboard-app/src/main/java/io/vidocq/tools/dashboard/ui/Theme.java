@@ -42,8 +42,13 @@ final class Theme {
     /** Cells of a projects grid row in error (red main, red pull request, failed gate). */
     static final String ERROR_ROW = "error";
 
+    /** A profile row of the security tab, which sums up its components. */
+    static final String SUMMARY_ROW = "summary";
+    /** The total row of the security tab. */
+    static final String TOTAL_ROW = "total";
+
     /** The grid parts the views set. */
-    static final List<String> PARTS = List.of(ERROR_ROW);
+    static final List<String> PARTS = List.of(ERROR_ROW, SUMMARY_ROW, TOTAL_ROW);
 
     private Theme() {
     }

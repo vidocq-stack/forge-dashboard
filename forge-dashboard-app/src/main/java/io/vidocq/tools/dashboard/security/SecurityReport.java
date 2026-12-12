@@ -1,0 +1,188 @@
+package io.vidocq.tools.dashboard.security;
+
+import io.vidocq.tools.dashboard.domain.ComponentMap;
+import io.vidocq.tools.dashboard.forge.ForgeIssue;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * What the security tab shows, computed from the scan folders, the issues of the scans repository, the monorepo's
+ * components.json and its runtime extension modules. The findings and their states follow {@code status.py} of the
+ * scans repository; see {@code docs/superpowers/specs/2026-12-12-security-tab-design.md} for where they differ (the
+ * runtime row, unknown refs) and for the coverage, which the script does not compute.
+ *
+ * @param profiles      Core, Web, Micro, Transport and Runtime, those components.json has
+ * @param total         every finding, « other » included
+ * @param other         the findings outside every tracked component (vidocq-parent, the incubator, the root)
+ * @param outsideIssues the issues that name no finding (noticed outside the scans): not counted
+ * @param unknownRefs   refs that issues name and no report holds
+ */
+public record SecurityReport(List<ProfileStatus> profiles, Counts total, int componentsScanned, int componentsTotal,
+                             Counts other, List<TrackedFinding> findings, List<TrackedIssue> issues, int outsideIssues,
+                             List<String> unknownRefs) {
+
+    /** An issue tracks the refs its body lists, one per line: {@code - `20261201-F7`}. */
+    private static final Pattern REFERENCE = Pattern.compile("^- `(\\d{8}-F\\d+)`",
+            Pattern.MULTILINE | Pattern.UNIX_LINES);
+    private static final List<String> SEVERITIES = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
+    private static final String INCUBATOR = "incubator";
+
+    public SecurityReport {
+        profiles = List.copyOf(profiles);
+        findings = List.copyOf(findings);
+        issues = List.copyOf(issues);
+        unknownRefs = List.copyOf(unknownRefs);
+    }
+
+    /** The refs an issue's body lists, each once, in their order. */
+    public static List<String> refs(String body) {
+        Set<String> refs = new LinkedHashSet<>();
+        Matcher m = REFERENCE.matcher(body == null ? "" : body);
+        while (m.find()) {
+            refs.add(m.group(1));
+        }
+        return List.copyOf(refs);
+    }
+
+    /**
+     * @param runtimeModules the paths of the runtime extension modules; {@code null} when they could not be listed:
+     *                       the runtime then has the modules that a scope names, and no total
+     */
+    public static SecurityReport of(List<Scan> scans, List<ForgeIssue> issues, ComponentMap components,
+                                    List<String> runtimeModules) {
+        List<SecurityUnit> units = units(scans, components, runtimeModules);
+
+        Map<String, Finding> byRef = new LinkedHashMap<>();
+        for (Scan scan : scans) {
+            scan.findings().forEach(f -> byRef.putIfAbsent(f.ref(), f));
+        }
+        Map<String, List<ForgeIssue>> issuesOf = new LinkedHashMap<>();
+        List<ForgeIssue> sorted = issues.stream().sorted(Comparator.comparingInt(ForgeIssue::number)).toList();
+        Set<String> unknown = new LinkedHashSet<>();
+        Map<ForgeIssue, List<String>> tracked = new LinkedHashMap<>();
+        int outside = 0;
+        for (ForgeIssue issue : sorted) {
+            List<String> refs = refs(issue.body());
+            if (refs.isEmpty()) {
+                outside++;
+                continue;
+            }
+            tracked.put(issue, refs);
+            for (String ref : refs) {
+                if (byRef.containsKey(ref)) {
+                    issuesOf.computeIfAbsent(ref, r -> new ArrayList<>()).add(issue);
+                } else {
+                    unknown.add(ref);
+                }
+            }
+        }
+
+        List<TrackedFinding> findings = new ArrayList<>();
+        Map<String, TrackedFinding> trackedByRef = new LinkedHashMap<>();
+        for (Finding f : byRef.values()) {
+            List<ForgeIssue> its = issuesOf.getOrDefault(f.ref(), List.of());
+            TrackedFinding t = new TrackedFinding(f, unitOf(f.file(), units), its,
+                    FindingState.of(its.stream().map(IssueState::of).toList()));
+            findings.add(t);
+            trackedByRef.put(f.ref(), t);
+        }
+
+        List<ProfileStatus> profiles = new ArrayList<>();
+        for (Profile profile : Profile.values()) {
+            List<SecurityUnit> mine = units.stream().filter(u -> u.profile() == profile).toList();
+            if (!mine.isEmpty()) {
+                profiles.add(profile(profile, mine, scans, findings,
+                        profile == Profile.RUNTIME && runtimeModules == null));
+            }
+        }
+
+        List<TrackedIssue> trackedIssues = new ArrayList<>();
+        tracked.forEach((issue, refs) -> {
+            List<TrackedFinding> its = refs.stream().map(trackedByRef::get).filter(Objects::nonNull).toList();
+            String severity = its.stream().map(t -> t.finding().severity()).filter(SEVERITIES::contains)
+                    .min(Comparator.comparingInt(SEVERITIES::indexOf)).orElse(null);
+            trackedIssues.add(new TrackedIssue(issue, IssueState.of(issue), refs, severity,
+                    its.stream().map(TrackedFinding::unit).filter(Objects::nonNull).distinct().toList()));
+        });
+
+        List<UnitStatus> components4 = profiles.stream().filter(p -> p.profile() != Profile.RUNTIME)
+                .flatMap(p -> p.units().stream()).filter(u -> u.unit().counted()).toList();
+        return new SecurityReport(profiles, Counts.of(findings),
+                (int) components4.stream().filter(UnitStatus::scanned).count(), components4.size(),
+                Counts.of(findings.stream().filter(f -> f.unit() == null).toList()), findings, trackedIssues, outside,
+                List.copyOf(unknown));
+    }
+
+    /**
+     * The components of the profiles, in the order of components.json; for the runtime, its extension modules, then
+     * the rest of it. Build and incubator entries are none.
+     */
+    private static List<SecurityUnit> units(List<Scan> scans, ComponentMap components, List<String> runtimeModules) {
+        List<SecurityUnit> units = new ArrayList<>();
+        for (ComponentMap.Component c : components.components()) {
+            if (INCUBATOR.equals(c.level())) {
+                continue;
+            }
+            Profile profile = Profile.ofGroup(c.group()).orElse(null);
+            if (profile == null) {
+                continue;
+            }
+            if (profile != Profile.RUNTIME) {
+                units.add(new SecurityUnit(lastPart(c.path()), c.path(), profile, true));
+                continue;
+            }
+            List<String> modules = runtimeModules != null ? runtimeModules : scans.stream()
+                    .filter(s -> s.revision() != null).flatMap(s -> s.revision().scope().stream())
+                    .filter(p -> !p.equals(c.path()) && ComponentMap.holds(c.path(), p)).distinct().toList();
+            modules.stream().filter(p -> ComponentMap.holds(c.path(), p) && !p.equals(c.path()))
+                    .forEach(p -> units.add(new SecurityUnit(lastPart(p), p, Profile.RUNTIME, true)));
+            units.add(new SecurityUnit(lastPart(c.path()), c.path(), Profile.RUNTIME, false));
+        }
+        return units;
+    }
+
+    /** The unit with the longest folder that holds {@code file}; {@code null} for none. */
+    private static SecurityUnit unitOf(String file, List<SecurityUnit> units) {
+        SecurityUnit best = null;
+        for (SecurityUnit u : units) {
+            if (ComponentMap.holds(u.path(), file) && (best == null || u.path().length() > best.path().length())) {
+                best = u;
+            }
+        }
+        return best;
+    }
+
+    private static ProfileStatus profile(Profile profile, List<SecurityUnit> units, List<Scan> scans,
+                                         List<TrackedFinding> findings, boolean totalUnknown) {
+        List<UnitStatus> statuses = new ArrayList<>();
+        for (SecurityUnit unit : units) {
+            Scan latest = scans.stream().filter(s -> s.revision() != null && s.revision().covers(unit.path()))
+                    .max(Comparator.comparing(Scan::when, Comparator.nullsFirst(Comparator.naturalOrder())))
+                    .orElse(null);
+            statuses.add(new UnitStatus(unit, latest != null, latest == null ? null : latest.when(),
+                    latest == null ? null : latest.revision().commit(),
+                    Counts.of(findings.stream().filter(f -> unit.equals(f.unit())).toList())));
+        }
+        List<UnitStatus> counted = statuses.stream().filter(u -> u.unit().counted()).toList();
+        UnitStatus latest = counted.stream().filter(u -> u.lastScan() != null)
+                .max(Comparator.comparing(UnitStatus::lastScan)).orElse(null);
+        Instant lastScan = latest == null ? null : latest.lastScan();
+        return new ProfileStatus(profile, statuses, (int) counted.stream().filter(UnitStatus::scanned).count(),
+                totalUnknown ? null : counted.size(), lastScan, latest == null ? null : latest.commit(),
+                Counts.of(findings.stream().filter(f -> f.unit() != null && f.unit().profile() == profile).toList()));
+    }
+
+    private static String lastPart(String path) {
+        return path.substring(path.lastIndexOf('/') + 1);
+    }
+}

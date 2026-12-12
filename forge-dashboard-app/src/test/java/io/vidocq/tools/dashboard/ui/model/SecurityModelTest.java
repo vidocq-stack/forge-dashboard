@@ -1,0 +1,136 @@
+package io.vidocq.tools.dashboard.ui.model;
+
+import io.vidocq.tools.dashboard.i18n.Messages;
+import io.vidocq.tools.dashboard.security.IssueState;
+import io.vidocq.tools.dashboard.security.Profile;
+import io.vidocq.tools.dashboard.security.SecurityFixtures;
+import io.vidocq.tools.dashboard.security.SecurityReport;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The rows of the security tab from the report of 2026-12-12, in English and French. */
+class SecurityModelTest {
+
+    private static final String COMMITS = "https://codefloe.com/Vidocq/vidocq/commit/";
+    private static final Messages EN = Messages.forLocale(Locale.ENGLISH);
+    private static SecurityReport report;
+
+    @BeforeAll
+    static void read() {
+        report = SecurityReport.of(SecurityFixtures.scans(), SecurityFixtures.issues(), SecurityFixtures.components(),
+                SecurityFixtures.runtimeModules());
+    }
+
+    private static List<SecurityModel.Row> rows(Set<Profile> unfolded) {
+        return SecurityModel.rows(report, unfolded, COMMITS, EN);
+    }
+
+    /** Folded: one row per profile, then the total; each profile row says it unfolds. */
+    @Test
+    void foldedThereIsOneRowPerProfileAndTheTotal() {
+        List<SecurityModel.Row> rows = rows(Set.of());
+        assertEquals(List.of("Core", "Web", "Micro", "Transport", "Runtime", "Total"),
+                rows.stream().map(SecurityModel.Row::name).toList());
+        SecurityModel.Row core = rows.getFirst();
+        assertEquals(SecurityModel.Kind.PROFILE, core.kind());
+        assertTrue(core.unfoldable());
+        assertFalse(core.unfolded());
+        assertEquals("2 of 3 (67 %)", core.coverage());
+        assertEquals("2026-12-04", core.lastScan());
+        assertEquals("6af4348", core.commit());
+        assertEquals(COMMITS + "6af4348fd3e483c41f9fddd2d309028ff37544d3", core.commitUrl());
+        assertEquals("7 of 53 modules (13 %)", rows.get(4).coverage());
+        SecurityModel.Row total = rows.getLast();
+        assertEquals(SecurityModel.Kind.TOTAL, total.kind());
+        assertEquals("6 of 19 (32 %)", total.coverage());
+        assertEquals(194, total.counts().findings());
+        assertFalse(total.unfoldable());
+    }
+
+    /** Unfolded, a profile lists its components under it; a component not scanned says so. */
+    @Test
+    void anUnfoldedProfileListsItsComponents() {
+        List<SecurityModel.Row> rows = rows(EnumSet.of(Profile.CORE));
+        assertEquals(List.of("Core", "vauban", "champollion", "cassini", "Web"),
+                rows.subList(0, 5).stream().map(SecurityModel.Row::name).toList());
+        assertTrue(rows.getFirst().unfolded());
+        SecurityModel.Row vauban = rows.get(1);
+        assertEquals(SecurityModel.Kind.UNIT, vauban.kind());
+        assertFalse(vauban.scanned());
+        assertNull(vauban.lastScan());
+        assertEquals("", vauban.coverage());
+        SecurityModel.Row cassini = rows.get(3);
+        assertTrue(cassini.scanned());
+        assertEquals(32, cassini.counts().findings());
+    }
+
+    /** The runtime unfolds into the modules scanned or with findings, not the 46 others. */
+    @Test
+    void theRuntimeUnfoldsIntoItsScannedModules() {
+        List<String> names = rows(EnumSet.of(Profile.RUNTIME)).stream()
+                .filter(r -> r.kind() == SecurityModel.Kind.UNIT).map(SecurityModel.Row::name).toList();
+        assertEquals(7, names.size(), names.toString());
+        assertTrue(names.contains("vidocq-runtime-cassini-rest-extension"));
+        assertTrue(names.contains("vidocq-runtime-cervantes-jwt-extension-codegen"));
+    }
+
+    /** What no scan covered yet, per profile, the empty ones aside. */
+    @Test
+    void notScannedYet() {
+        List<SecurityModel.NotScanned> lists = SecurityModel.notScanned(report);
+        assertEquals(List.of(Profile.CORE, Profile.WEB, Profile.MICRO, Profile.RUNTIME),
+                lists.stream().map(SecurityModel.NotScanned::profile).toList());
+        assertEquals(List.of("vauban"), lists.getFirst().names());
+        assertEquals(List.of("peano", "ibarra", "bodoni", "mansart", "noether"), lists.get(1).names());
+        assertEquals(46, lists.getLast().names().size());
+    }
+
+    /** The issues, open first then by number; filtered by profile, component and state. */
+    @Test
+    void theIssuesAndTheirFilters() {
+        List<SecurityModel.IssueRow> all = SecurityModel.issues(report, null, null, null);
+        assertEquals(88, all.size());
+        assertEquals(IssueState.OPEN, all.getFirst().state());
+        SecurityModel.IssueRow one = all.stream().filter(i -> i.number() == 1).findFirst().orElseThrow();
+        assertEquals("https://codefloe.com/Vidocq/vidocq-security-scans/issues/1", one.url());
+        assertEquals(List.of("foy"), one.components());
+        assertEquals("HIGH", one.severity());
+        assertEquals("20261201-F7, 20261201-F8, 20261201-F10, 20261201-F61, 20261202-F9", one.refs());
+
+        List<SecurityModel.IssueRow> kerckhoffs = SecurityModel.issues(report, Profile.WEB, "kerckhoffs", null);
+        assertFalse(kerckhoffs.isEmpty());
+        assertTrue(kerckhoffs.stream().allMatch(i -> i.components().contains("kerckhoffs")));
+        assertTrue(SecurityModel.issues(report, Profile.CORE, "kerckhoffs", null).isEmpty(),
+                "kerckhoffs is not in Core");
+        assertTrue(SecurityModel.issues(report, null, null, IssueState.DISMISSED).isEmpty());
+        assertTrue(SecurityModel.issues(report, Profile.TRANSPORT, null, IssueState.FIXED).stream()
+                .allMatch(i -> i.components().contains("chappe")));
+    }
+
+    /** The components of the filter: those with an issue, in the order of the rows, within the profile chosen. */
+    @Test
+    void theComponentsOfTheFilter() {
+        assertEquals(List.of("champollion", "cassini"), SecurityModel.components(report, Profile.CORE));
+        assertTrue(SecurityModel.components(report, null).containsAll(List.of("chappe", "foy", "cervantes")));
+    }
+
+    @Test
+    void percentAndIssues() {
+        assertEquals("59 %", SecurityModel.percent(59));
+        assertEquals("—", SecurityModel.percent(null));
+        SecurityModel.Row total = rows(Set.of()).getLast();
+        assertEquals("88 (20 open, 68 closed)", SecurityModel.issues(total.counts(), EN));
+        Messages fr = Messages.forLocale(Locale.FRENCH);
+        assertEquals("2 sur 3 (67 %)", SecurityModel.rows(report, Set.of(), COMMITS, fr).getFirst().coverage());
+    }
+}

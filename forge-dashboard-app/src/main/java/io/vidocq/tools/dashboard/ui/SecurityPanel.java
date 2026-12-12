@@ -1,0 +1,349 @@
+package io.vidocq.tools.dashboard.ui;
+
+import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.grid.ColumnTextAlign;
+import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import io.vidocq.tools.dashboard.forge.ForgeLinks;
+import io.vidocq.tools.dashboard.i18n.Messages;
+import io.vidocq.tools.dashboard.live.ChangeBus;
+import io.vidocq.tools.dashboard.live.ChangeEvent;
+import io.vidocq.tools.dashboard.live.SecuritySnapshot;
+import io.vidocq.tools.dashboard.live.SecurityState;
+import io.vidocq.tools.dashboard.security.Counts;
+import io.vidocq.tools.dashboard.security.IssueState;
+import io.vidocq.tools.dashboard.security.Profile;
+import io.vidocq.tools.dashboard.security.SecurityReport;
+import io.vidocq.tools.dashboard.ui.model.SecurityModel;
+import jakarta.enterprise.context.Dependent;
+import jakarta.inject.Inject;
+
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.ToIntFunction;
+
+/**
+ * The Claude Security scans of the monorepo components, the same for every org: a row per profile (Core, Web, Micro,
+ * Transport, Runtime) that unfolds into its components, the total, what no scan covered yet, and the issues of the
+ * scans repository with filters by profile, component and state. Refreshed by push when the security loop reads
+ * them again. Every signed-in user sees everything. On a phone, the columns that matter at a glance.
+ */
+@Dependent
+public class SecurityPanel extends Div {
+
+    private static final DateTimeFormatter READ_AT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", Locale.ROOT)
+            .withZone(ZoneOffset.UTC);
+    private static final int SHORT_SHA = 7;
+
+    private final Messages messages = Texts.current();
+    private final SecurityState state;
+    private final ChangeBus bus;
+    private final ForgeLinks links;
+    private final Span status = new Span();
+    private final Span source = Parts.muted("");
+    private final Grid<SecurityModel.Row> summary = new Grid<>();
+    private final Span note = Parts.muted("");
+    private final Div notScanned = new Div();
+    private final ComboBox<Profile> profileFilter = new ComboBox<>();
+    private final ComboBox<String> componentFilter = new ComboBox<>();
+    private final ComboBox<IssueState> stateFilter = new ComboBox<>();
+    private final Grid<SecurityModel.IssueRow> issues = new Grid<>();
+    private final Span issuesEmpty = Parts.muted("");
+    private final Span outside = Parts.muted("");
+    private final Span unknownRefs = Parts.muted("");
+    private final Div body = new Div();
+    private final List<Grid.Column<?>> wideOnly = new ArrayList<>();
+    private final Set<Profile> unfolded = EnumSet.noneOf(Profile.class);
+    /** While refresh() sets the component filter's items: its value change must not filter again. */
+    private boolean settingFilter;
+    private SecuritySnapshot shown;
+
+    @Inject
+    public SecurityPanel(SecurityState state, ChangeBus bus, ForgeLinks links) {
+        this.state = state;
+        this.bus = bus;
+        this.links = links;
+        setWidthFull();
+        buildSummary();
+        buildIssues();
+        note.setText(messages.text("security.note"));
+        note.getStyle().set("display", "block").set("font-size", "var(--lumo-font-size-s)");
+        HorizontalLayout filters = new HorizontalLayout(profileFilter, componentFilter, stateFilter);
+        filters.setAlignItems(FlexComponent.Alignment.BASELINE);
+        filters.getStyle().set("flex-wrap", "wrap");
+        body.add(source, summary, note, Parts.section(messages.text("security.notScannedTitle")), notScanned,
+                Parts.section(messages.text("security.issuesTitle")), filters, issues, issuesEmpty, outside,
+                unknownRefs);
+        add(status, body);
+    }
+
+    /** Shows the current state; called once, right after creation. */
+    public SecurityPanel forView() {
+        refresh();
+        LiveBinding.bind(this, bus, e -> e instanceof ChangeEvent.SecurityChanged, this::refresh);
+        return this;
+    }
+
+    /** On a narrow screen, the name, last scan, findings and fixed share; the issues' number, state and title. */
+    SecurityPanel narrow(boolean narrow) {
+        wideOnly.forEach(column -> column.setVisible(!narrow));
+        summary.recalculateColumnWidths();
+        issues.recalculateColumnWidths();
+        return this;
+    }
+
+    /** Unfolds a profile into its components, or folds it back. */
+    void toggle(Profile profile) {
+        if (!unfolded.remove(profile)) {
+            unfolded.add(profile);
+        }
+        showRows();
+    }
+
+    private void buildSummary() {
+        summary.addThemeVariants(GridVariant.LUMO_COMPACT);
+        summary.setSelectionMode(Grid.SelectionMode.NONE);
+        summary.setAllRowsVisible(true);
+        summary.setPartNameGenerator(r -> switch (r.kind()) {
+            case PROFILE -> Theme.SUMMARY_ROW;
+            case TOTAL -> Theme.TOTAL_ROW;
+            default -> null;
+        });
+        summary.addComponentColumn(this::name).setHeader(messages.text("security.column.name")).setAutoWidth(true)
+                .setFlexGrow(1);
+        summary.addComponentColumn(this::lastScan).setHeader(messages.text("security.column.lastScan"))
+                .setAutoWidth(true).setFlexGrow(0);
+        wide(summary.addColumn(SecurityModel.Row::coverage).setHeader(messages.text("security.column.coverage"))
+                .setAutoWidth(true).setFlexGrow(0));
+        wide(count("security.column.critical", Counts::critical));
+        wide(count("security.column.high", Counts::high));
+        wide(count("security.column.medium", Counts::medium));
+        wide(count("security.column.low", Counts::low));
+        count("security.column.findings", Counts::findings);
+        wide(count("security.column.noIssue", Counts::noIssue));
+        wide(count("security.column.open", Counts::open));
+        wide(count("security.column.fixed", Counts::fixed));
+        wide(count("security.column.dismissed", Counts::dismissed));
+        figure("security.column.fixedPercent", r -> SecurityModel.percent(r.counts().fixedPercent()));
+        wide(figure("security.column.issuedPercent", r -> SecurityModel.percent(r.counts().issuedPercent())));
+        wide(figure("security.column.issues", r -> SecurityModel.issues(r.counts(), messages)));
+    }
+
+    private Grid.Column<SecurityModel.Row> count(String header, ToIntFunction<Counts> value) {
+        return figure(header, r -> Integer.toString(value.applyAsInt(r.counts())));
+    }
+
+    private Grid.Column<SecurityModel.Row> figure(String header,
+                                                  java.util.function.Function<SecurityModel.Row, String> value) {
+        return summary.addColumn(value::apply).setHeader(messages.text(header)).setAutoWidth(true).setFlexGrow(0)
+                .setTextAlign(ColumnTextAlign.END);
+    }
+
+    private void wide(Grid.Column<?> column) {
+        wideOnly.add(column);
+    }
+
+    /** A profile: a button that folds or unfolds it; a component: its name, indented. */
+    private Component name(SecurityModel.Row row) {
+        if (row.unfoldable()) {
+            Button b = Parts.action((row.unfolded() ? "▾ " : "▸ ") + row.name(), () -> toggle(row.profile()));
+            String hint = messages.text(row.unfolded() ? "security.fold" : "security.unfold", row.name());
+            b.getElement().setAttribute("title", hint).setAttribute("aria-label", hint)
+                    .setAttribute("aria-expanded", Boolean.toString(row.unfolded()));
+            b.getStyle().set("font-weight", "inherit");
+            return b;
+        }
+        Span name = new Span(row.name());
+        if (row.kind() == SecurityModel.Kind.UNIT) {
+            name.getStyle().set("padding-left", "1.5em");
+        }
+        return name;
+    }
+
+    /** The day and commit of the latest scan; « not scanned » for a component or profile no scan covered. */
+    private Component lastScan(SecurityModel.Row row) {
+        if (row.lastScan() != null) {
+            List<Component> parts = new ArrayList<>(List.of(new Span(row.lastScan())));
+            if (row.commit() != null) {
+                parts.add(Parts.link(row.commit(), row.commitUrl()));
+            }
+            return Parts.line(parts.toArray(Component[]::new));
+        }
+        if (row.kind() == SecurityModel.Kind.PROFILE || row.kind() == SecurityModel.Kind.UNIT && !row.scanned()) {
+            Span pill = new Span(messages.text("security.notScanned"));
+            pill.addClassNames(Theme.PILL, Theme.PILL_WARN);
+            return pill;
+        }
+        return new Span();
+    }
+
+    private void buildIssues() {
+        issues.addThemeVariants(GridVariant.LUMO_COMPACT);
+        issues.setSelectionMode(Grid.SelectionMode.NONE);
+        issues.setAllRowsVisible(true);
+        issues.addComponentColumn(i -> Parts.link("#" + i.number(), i.url()))
+                .setHeader(messages.text("security.issue.column.number")).setAutoWidth(true).setFlexGrow(0);
+        issues.addComponentColumn(i -> statePill(i.state()))
+                .setHeader(messages.text("security.issue.column.state")).setAutoWidth(true).setFlexGrow(0);
+        wide(issues.addComponentColumn(i -> severityPill(i.severity()))
+                .setHeader(messages.text("security.issue.column.severity")).setAutoWidth(true).setFlexGrow(0));
+        wide(issues.addColumn(i -> String.join(", ", i.components()))
+                .setHeader(messages.text("security.issue.column.components")).setAutoWidth(true).setFlexGrow(0));
+        // the room left, not the longest title: on a phone a long title would push the grid off the screen
+        issues.addColumn(SecurityModel.IssueRow::title).setHeader(messages.text("security.issue.column.title"))
+                .setWidth("12rem").setFlexGrow(1);
+        wide(issues.addComponentColumn(i -> Parts.muted(i.refs()))
+                .setHeader(messages.text("security.issue.column.refs")).setWidth("14rem").setFlexGrow(0));
+
+        profileFilter.setLabel(messages.text("security.filter.profile"));
+        profileFilter.setItems(Profile.values());
+        profileFilter.setItemLabelGenerator(p -> SecurityModel.profileName(p, messages));
+        componentFilter.setLabel(messages.text("security.filter.component"));
+        stateFilter.setLabel(messages.text("security.filter.state"));
+        stateFilter.setItems(IssueState.values());
+        stateFilter.setItemLabelGenerator(s -> messages.text("security.state." + s.name()));
+        for (ComboBox<?> box : List.of(profileFilter, componentFilter, stateFilter)) {
+            box.setPlaceholder(messages.text("security.filter.all"));
+            box.setClearButtonVisible(true);
+            box.setMaxWidth("100%");
+        }
+        profileFilter.addValueChangeListener(e -> {
+            updateComponents();
+            showIssues();
+        });
+        componentFilter.addValueChangeListener(e -> {
+            if (!settingFilter) {
+                showIssues();
+            }
+        });
+        stateFilter.addValueChangeListener(e -> showIssues());
+    }
+
+    private Span statePill(IssueState state) {
+        Span pill = new Span(messages.text("security.state." + state.name()));
+        pill.addClassNames(Theme.PILL, switch (state) {
+            case OPEN -> Theme.PILL_ERR;
+            case FIXED -> Theme.PILL_OK;
+            case DISMISSED -> Theme.PILL_ZERO;
+        });
+        return pill;
+    }
+
+    private static Span severityPill(String severity) {
+        if (severity == null) {
+            return Parts.muted("—");
+        }
+        Span pill = new Span(severity);
+        pill.addClassNames(Theme.PILL, switch (severity) {
+            case "CRITICAL", "HIGH" -> Theme.PILL_ERR;
+            case "MEDIUM" -> Theme.PILL_WARN;
+            default -> Theme.PILL_ZERO;
+        });
+        return pill;
+    }
+
+    /** Reloads only when the loop left a new snapshot: a reload loses the keyboard focus. */
+    void refresh() {
+        SecuritySnapshot snapshot = state.snapshot();
+        if (snapshot == shown) {
+            return;
+        }
+        shown = snapshot;
+        switch (snapshot.status()) {
+            case WAITING -> only(messages.text("security.waiting"));
+            case NO_ACCESS -> only(messages.text("security.noAccess", snapshot.repo()));
+            case READY -> show(snapshot);
+        }
+    }
+
+    /** A state without data: its text alone. */
+    private void only(String text) {
+        status.setText(text);
+        status.setVisible(true);
+        body.setVisible(false);
+        summary.setVisible(false);
+        issues.setVisible(false);
+    }
+
+    private void show(SecuritySnapshot snapshot) {
+        status.setVisible(false);
+        body.setVisible(true);
+        summary.setVisible(true);
+        issues.setVisible(true);
+        String head = snapshot.scansHead() == null ? "—"
+                : snapshot.scansHead().substring(0, Math.min(SHORT_SHA, snapshot.scansHead().length()));
+        source.setText(messages.text("security.source", snapshot.repo(), head,
+                snapshot.readAt() == null ? "—" : READ_AT.format(snapshot.readAt())));
+        source.getStyle().set("display", "block").set("margin-bottom", "var(--lumo-space-s)");
+        showRows();
+        SecurityReport report = snapshot.report();
+        notScanned.removeAll();
+        for (SecurityModel.NotScanned n : SecurityModel.notScanned(report)) {
+            Span line = new Span(messages.text("security.notScannedLine", SecurityModel.profileName(n.profile(),
+                    messages), String.join(", ", n.names())));
+            line.getStyle().set("display", "block");
+            notScanned.add(line);
+        }
+        updateComponents();
+        showIssues();
+        outside.setText(messages.text("security.outside", report.outsideIssues()));
+        outside.setVisible(report.outsideIssues() > 0);
+        outside.getStyle().set("display", "block");
+        unknownRefs.setText(messages.text("security.unknownRefs", String.join(", ", report.unknownRefs())));
+        unknownRefs.setVisible(!report.unknownRefs().isEmpty());
+    }
+
+    private void showRows() {
+        if (shown == null || shown.report() == null) {
+            return;
+        }
+        summary.setItems(SecurityModel.rows(shown.report(), unfolded, commits(shown.monorepo()), messages));
+        summary.recalculateColumnWidths();
+    }
+
+    /** The monorepo's commit pages, from « owner/name ». */
+    private String commits(String monorepo) {
+        int slash = monorepo == null ? -1 : monorepo.indexOf('/');
+        return slash <= 0 ? null
+                : SecurityModel.commitsOf(links.repo(monorepo.substring(0, slash), monorepo.substring(slash + 1)));
+    }
+
+    /** The components with an issue, within the profile chosen; the one chosen stays while it is there. */
+    private void updateComponents() {
+        if (shown == null || shown.report() == null) {
+            return;
+        }
+        List<String> next = SecurityModel.components(shown.report(), profileFilter.getValue());
+        String chosen = componentFilter.getValue();
+        settingFilter = true;
+        try {
+            componentFilter.setItems(next);
+            componentFilter.setValue(chosen != null && next.contains(chosen) ? chosen : null);
+        } finally {
+            settingFilter = false;
+        }
+    }
+
+    private void showIssues() {
+        if (shown == null || shown.report() == null) {
+            return;
+        }
+        List<SecurityModel.IssueRow> rows = SecurityModel.issues(shown.report(), profileFilter.getValue(),
+                componentFilter.getValue(), stateFilter.getValue());
+        issues.setItems(rows);
+        issues.setVisible(!rows.isEmpty());
+        issuesEmpty.setText(messages.text("security.issuesEmpty"));
+        issuesEmpty.setVisible(rows.isEmpty());
+    }
+}

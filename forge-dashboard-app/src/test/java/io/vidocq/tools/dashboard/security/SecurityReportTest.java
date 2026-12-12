@@ -1,0 +1,240 @@
+package io.vidocq.tools.dashboard.security;
+
+import io.vidocq.tools.dashboard.domain.ComponentMap;
+import io.vidocq.tools.dashboard.forge.ForgeIssue;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The rules of {@code status.py}, and the coverage and profiles the dashboard adds. */
+class SecurityReportTest {
+
+    private static final ComponentMap MAP = ComponentMap.parse("""
+            {"components": [
+              {"tag": "PARENT", "path": "vidocq-parent", "group": "build", "level": "stable"},
+              {"tag": "RUNTIME", "path": "vidocq-runtime", "group": "runtime", "level": "stable"},
+              {"tag": "CHAPPE", "path": "c/transport/chappe", "group": "transport", "level": "stable"},
+              {"tag": "VAUBAN", "path": "c/core/vauban", "group": "jakartaee-core", "level": "stable"},
+              {"tag": "CASSINI", "path": "c/core/cassini", "group": "jakartaee-core", "level": "stable"},
+              {"tag": "FOY", "path": "c/web/foy", "group": "jakartaee-webprofile", "level": "stable"},
+              {"tag": "NOETHER", "path": "p/web/noether", "group": "jakartaee-webprofile", "level": "preview"},
+              {"tag": "RAVEL", "path": "c/micro/ravel", "group": "microprofile", "level": "stable"},
+              {"tag": "TASSIS", "path": "i/tassis", "group": "jakartaee", "level": "incubator"}
+            ]}""");
+    private static final String EXT = "vidocq-runtime/vidocq-runtime-extensions/";
+    private static final List<String> MODULES = List.of(EXT + "core/vidocq-runtime-cassini-rest-extension",
+            EXT + "core/vidocq-runtime-cassini-rest-extension-dev", EXT + "web/vidocq-runtime-foy-servlet-extension");
+
+    private static Finding finding(String ref, String severity, String file) {
+        return new Finding(ref, severity, file, "title of " + ref);
+    }
+
+    private static ForgeIssue issue(int number, String state, String body, String... labels) {
+        return new ForgeIssue(number, "issue " + number, state, List.of(labels), body,
+                "https://codefloe.com/Vidocq/vidocq-security-scans/issues/" + number);
+    }
+
+    private static Scan scan(String folder, List<Finding> findings, String at, String commit, String... scope) {
+        return new Scan(folder, findings, new ScanRevision(at == null ? null : Instant.parse(at), commit,
+                List.of(scope)));
+    }
+
+    private static SecurityReport report(List<Scan> scans, List<ForgeIssue> issues) {
+        return SecurityReport.of(scans, issues, MAP, MODULES);
+    }
+
+    private static UnitStatus unit(SecurityReport report, String name) {
+        return report.profiles().stream().flatMap(p -> p.units().stream()).filter(u -> u.unit().name().equals(name))
+                .findFirst().orElseThrow(() -> new AssertionError("no unit " + name));
+    }
+
+    private static ProfileStatus profile(SecurityReport report, Profile profile) {
+        return report.profiles().stream().filter(p -> p.profile() == profile).findFirst().orElseThrow();
+    }
+
+    @Test
+    void theRefsOfAnIssueAreItsListLinesEachOnce() {
+        assertEquals(List.of("20261201-F7", "20261202-F9"), SecurityReport.refs("""
+                Covers:
+                - `20261201-F7` the first
+                - `20261202-F9`
+                - `20261201-F7` again
+                See `20261201-F8` and  - `20261201-F10` inline: not counted.
+                """));
+        assertEquals(List.of(), SecurityReport.refs(""));
+    }
+
+    /** Open; closed with wontfix, invalid or duplicate: dismissed; any other closed one: fixed. */
+    @Test
+    void theStateOfAnIssue() {
+        assertEquals(IssueState.OPEN, IssueState.of(issue(1, "open", "", "wontfix")));
+        assertEquals(IssueState.FIXED, IssueState.of(issue(2, "closed", "", "severity/high")));
+        assertEquals(IssueState.DISMISSED, IssueState.of(issue(3, "closed", "", "duplicate")));
+        assertEquals(IssueState.DISMISSED, IssueState.of(issue(4, "closed", "", "invalid")));
+    }
+
+    /** No issue; else open before fixed, fixed before dismissed. */
+    @Test
+    void theStateOfAFinding() {
+        assertEquals(FindingState.NO_ISSUE, FindingState.of(List.of()));
+        assertEquals(FindingState.OPEN, FindingState.of(List.of(IssueState.FIXED, IssueState.OPEN)));
+        assertEquals(FindingState.FIXED, FindingState.of(List.of(IssueState.DISMISSED, IssueState.FIXED)));
+        assertEquals(FindingState.DISMISSED, FindingState.of(List.of(IssueState.DISMISSED)));
+    }
+
+    /**
+     * A finding belongs to the longest folder that holds its file: a component, a runtime extension module, the rest
+     * of the runtime; a file elsewhere (vidocq-parent, the incubator) is « other ».
+     */
+    @Test
+    void theUnitOfAFinding() {
+        SecurityReport report = report(List.of(new Scan("CLAUDE-SECURITY-x-20261201-000000", List.of(
+                finding("20261201-F1", "HIGH", "c/core/cassini/cassini-core/A.java"),
+                finding("20261201-F2", "LOW", EXT + "core/vidocq-runtime-cassini-rest-extension-dev/B.java"),
+                finding("20261201-F3", "LOW", "vidocq-runtime/vidocq-runtime-core/C.java"),
+                finding("20261201-F4", "LOW", "vidocq-parent/pom.xml"),
+                finding("20261201-F5", "LOW", "i/tassis/D.java")), null)), List.of());
+
+        List<String> units = report.findings().stream()
+                .map(f -> f.unit() == null ? "other" : f.unit().name()).toList();
+        assertEquals(List.of("cassini", "vidocq-runtime-cassini-rest-extension-dev", "vidocq-runtime", "other",
+                "other"), units);
+        assertEquals(5, report.total().findings());
+        assertEquals(2, report.other().findings());
+        assertEquals(2, profile(report, Profile.RUNTIME).counts().findings());
+    }
+
+    /** Core, Web (preview included), Micro, Transport and Runtime; build and incubator aside. */
+    @Test
+    void theProfilesAndTheirComponents() {
+        SecurityReport report = report(List.of(), List.of());
+        assertEquals(List.of(Profile.CORE, Profile.WEB, Profile.MICRO, Profile.TRANSPORT, Profile.RUNTIME),
+                report.profiles().stream().map(ProfileStatus::profile).toList());
+        assertEquals(List.of("vauban", "cassini"), names(profile(report, Profile.CORE)));
+        assertEquals(List.of("foy", "noether"), names(profile(report, Profile.WEB)));
+        assertEquals(List.of("chappe"), names(profile(report, Profile.TRANSPORT)));
+        assertEquals(List.of("vidocq-runtime-cassini-rest-extension", "vidocq-runtime-cassini-rest-extension-dev",
+                "vidocq-runtime-foy-servlet-extension", "vidocq-runtime"), names(profile(report, Profile.RUNTIME)));
+        assertEquals(6, report.componentsTotal(), "the four profiles, not the runtime");
+        assertEquals(0, report.componentsScanned());
+    }
+
+    private static List<String> names(ProfileStatus profile) {
+        return profile.units().stream().map(u -> u.unit().name()).toList();
+    }
+
+    /**
+     * Scanned when a scope holds its folder; the latest scan gives the date and the commit; a triage (no scope)
+     * counts for nothing. The runtime counts its extension modules.
+     */
+    @Test
+    void coverageFromTheScopes() {
+        SecurityReport report = report(List.of(
+                scan("CLAUDE-SECURITY-chappe-foy-20261201-200637", List.of(), "2026-12-02T09:47:13Z", "aaaa111",
+                        "c/transport/chappe", "c/web/foy"),
+                scan("CLAUDE-SECURITY-chappe-foy-20261202-111211", List.of(), null, "aaaa111"),
+                scan("CLAUDE-SECURITY-cassini-foy-20261203-124738", List.of(), "2026-12-04T06:12:25Z", "bbbb222",
+                        "c/core/cassini", "c/web/foy/foy-core", EXT + "core/vidocq-runtime-cassini-rest-extension")),
+                List.of());
+
+        UnitStatus foy = unit(report, "foy");
+        assertTrue(foy.scanned());
+        assertEquals(Instant.parse("2026-12-04T06:12:25Z"), foy.lastScan());
+        assertEquals("bbbb222", foy.commit());
+        assertEquals("aaaa111", unit(report, "chappe").commit());
+        assertFalse(unit(report, "vauban").scanned());
+        assertNull(unit(report, "vauban").lastScan());
+
+        ProfileStatus core = profile(report, Profile.CORE);
+        assertEquals(1, core.scanned());
+        assertEquals(2, core.total());
+        assertEquals(List.of("vauban"), core.notScanned());
+        assertEquals(Instant.parse("2026-12-04T06:12:25Z"), core.lastScan());
+        ProfileStatus runtime = profile(report, Profile.RUNTIME);
+        assertEquals(1, runtime.scanned());
+        assertEquals(3, runtime.total());
+        assertEquals(3, report.componentsScanned());
+        assertEquals(6, report.componentsTotal());
+    }
+
+    /** Without the list of the modules, the runtime knows the modules its scopes name, and no total. */
+    @Test
+    void runtimeModulesUnknown() {
+        SecurityReport report = SecurityReport.of(List.of(scan("CLAUDE-SECURITY-cassini-20261203-124738", List.of(),
+                "2026-12-04T06:12:25Z", "bbbb222", EXT + "core/vidocq-runtime-cassini-rest-extension")), List.of(),
+                MAP, null);
+        ProfileStatus runtime = profile(report, Profile.RUNTIME);
+        assertNull(runtime.total());
+        assertEquals(1, runtime.scanned());
+        assertEquals(List.of("vidocq-runtime-cassini-rest-extension", "vidocq-runtime"), names(runtime));
+    }
+
+    /** Counts, states and issues of a component, and the tracked issues with their highest severity. */
+    @Test
+    void countsOfAComponent() {
+        List<Finding> found = List.of(
+                finding("20261201-F1", "HIGH", "c/core/cassini/A.java"),
+                finding("20261201-F2", "MEDIUM", "c/core/cassini/B.java"),
+                finding("20261201-F3", "LOW", "c/core/cassini/C.java"),
+                finding("20261201-F4", "CRITICAL", "c/core/cassini/D.java"),
+                finding("20261201-F5", "LOW", "c/core/vauban/E.java"));
+        List<ForgeIssue> issues = List.of(
+                issue(3, "open", "- `20261201-F2`\n- `20261201-F1`"),
+                issue(1, "closed", "- `20261201-F1`"),
+                issue(2, "closed", "- `20261201-F4`", "wontfix"),
+                issue(4, "open", "noticed while fixing"),
+                issue(5, "closed", "- `20261299-F1`"));
+        SecurityReport report = report(List.of(new Scan("CLAUDE-SECURITY-cassini-20261201-000000", found, null)),
+                issues);
+
+        Counts cassini = unit(report, "cassini").counts();
+        assertEquals(4, cassini.findings());
+        assertEquals(List.of(1, 1, 1, 1), List.of(cassini.critical(), cassini.high(), cassini.medium(), cassini.low()));
+        assertEquals(1, cassini.noIssue());
+        assertEquals(2, cassini.open(), "F1 has an open and a fixed issue: open");
+        assertEquals(0, cassini.fixed());
+        assertEquals(1, cassini.dismissed());
+        assertEquals(3, cassini.issues());
+        assertEquals(1, cassini.issuesOpen());
+        assertEquals(2, cassini.issuesClosed());
+        assertEquals(0, cassini.fixedPercent());
+        assertEquals(75, cassini.issuedPercent());
+
+        assertEquals(List.of(1, 2, 3, 5), report.issues().stream().map(i -> i.issue().number()).toList(),
+                "the issues that name a finding, by number; #5 names one that no report holds");
+        assertEquals(List.of(), report.issues().get(3).units());
+        TrackedIssue third = report.issues().get(2);
+        assertEquals(IssueState.OPEN, third.state());
+        assertEquals(List.of("20261201-F2", "20261201-F1"), third.refs());
+        assertEquals("HIGH", third.severity());
+        assertEquals(List.of("cassini"), third.units().stream().map(SecurityUnit::name).toList());
+        assertEquals(1, report.outsideIssues());
+        assertEquals(List.of("20261299-F1"), report.unknownRefs());
+    }
+
+    /** As status.py writes it: « {:.0f} », half to even. */
+    @Test
+    void percentagesRoundHalfToEven() {
+        assertEquals(12, Counts.percent(1, 8));
+        assertEquals(38, Counts.percent(3, 8));
+        assertEquals(59, Counts.percent(115, 194));
+        assertNull(Counts.percent(0, 0));
+    }
+
+    /** Two folders of the same date with the same id: the first one holds the ref. */
+    @Test
+    void aRefIsKeptOnce() {
+        SecurityReport report = report(List.of(
+                new Scan("CLAUDE-SECURITY-a-20261201-000000", List.of(finding("20261201-F1", "HIGH", "c/web/foy/A")), null),
+                new Scan("CLAUDE-SECURITY-b-20261201-010000", List.of(finding("20261201-F1", "LOW", "c/web/foy/B")), null)),
+                List.of());
+        assertEquals(1, report.total().findings());
+        assertEquals(1, report.total().high());
+    }
+}
