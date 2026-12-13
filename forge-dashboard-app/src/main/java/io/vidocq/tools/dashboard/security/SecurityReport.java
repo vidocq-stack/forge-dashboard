@@ -197,7 +197,7 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                     .max(Comparator.comparing(Scan::when, Comparator.nullsFirst(Comparator.naturalOrder())))
                     .orElse(null);
             statuses.add(new UnitStatus(unit, latest != null, latest == null ? null : latest.when(),
-                    latest == null ? null : latest.revision().commit(),
+                    latest == null ? null : latest.revision().commit(), latest == null ? null : latest.folder(),
                     Counts.of(findings.stream().filter(f -> unit.equals(f.unit())).toList())));
         }
         List<UnitStatus> counted = statuses.stream().filter(u -> u.unit().counted()).toList();
@@ -205,7 +205,7 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                 .max(Comparator.comparing(UnitStatus::lastScan)).orElse(null);
         Instant lastScan = latest == null ? null : latest.lastScan();
         return new ProfileStatus(profile, statuses, (int) counted.stream().filter(UnitStatus::scanned).count(),
-                totalUnknown ? null : counted.size(), lastScan, latest == null ? null : latest.commit(),
+                totalUnknown ? null : counted.size(), lastScan, latest == null ? null : latest.commit(), latest == null ? null : latest.folder(),
                 Counts.of(findings.stream().filter(f -> f.unit() != null && f.unit().profile() == profile).toList()));
     }
 

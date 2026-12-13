@@ -19,7 +19,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -32,6 +31,7 @@ public final class SecurityModel {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
             .withZone(ZoneOffset.UTC);
     private static final int SHORT_SHA = 7;
+    private static final String REPORT = "CLAUDE-SECURITY-RESULTS.md";
     private static final Comparator<TrackedIssue> ISSUES = Comparator
             .comparingInt((TrackedIssue i) -> i.state().ordinal()).thenComparingInt(i -> i.issue().number());
 
@@ -49,17 +49,45 @@ public final class SecurityModel {
      * @param unfoldable a profile row, which unfolds into its components
      * @param scanned    whether a scan covered it (for a profile, one of its components at least)
      * @param lastScan   the day of the latest scan, UTC, {@code null} for none
+     * @param reportUrl  the report of that scan, {@code null} for none
      * @param commit     the first seven characters of the commit it read, {@code null} for none
+     * @param codeUrl    the code as scanned: the component's folder, for a profile the whole tree
      * @param coverage   « N of M (%) » for a profile and the total, empty for the others
      * @param fixedPercent over the whole profile (the total: over everything), what no scan covered counted as not
-     *                   fixed; for a component, the share of its findings; {@code null} without a figure
+     *                   fixed; for a component, the share of its findings, 100 when its scan found none;
+     *                   {@code null} without a figure (a component never scanned)
      * @param remaining  the colour of its name: the worst severity remaining, clean, or neutral (never scanned)
      * @param remainingText why, « 2 medium, 5 low remaining »; {@code null} for a neutral name
      */
     public record Row(Kind kind, Profile profile, String name, boolean unfoldable, boolean unfolded, boolean scanned,
-                      String lastScan, String commit, String commitUrl, String coverage, Integer fixedPercent,
-                      Counts counts,
+                      String lastScan, String reportUrl, String commit, String codeUrl, String coverage,
+                      Integer fixedPercent, Counts counts,
                       Remaining remaining, String remainingText) {
+    }
+
+    /**
+     * Where a scan is read: {@code reports}, the base of the folders of the scans repository; {@code code}, the base
+     * of the monorepo at a commit. Each {@code null} when its repository is not known.
+     */
+    public record ScanLinks(String reports, String code) {
+
+        public static ScanLinks of(String scansRepoUrl, String monorepoUrl) {
+            return new ScanLinks(scansRepoUrl == null ? null : scansRepoUrl + "/src/branch/main/",
+                    monorepoUrl == null ? null : monorepoUrl + "/src/commit/");
+        }
+
+        /** The report of a scan folder; {@code null} for no folder. */
+        String report(String folder) {
+            return reports == null || folder == null ? null : reports + folder + "/" + REPORT;
+        }
+
+        /** The code as scanned: {@code path} at {@code sha}, the whole tree for no path; {@code null} for no sha. */
+        String code(String sha, String path) {
+            if (code == null || sha == null) {
+                return null;
+            }
+            return path == null ? code + sha : code + sha + "/" + path;
+        }
     }
 
     /** The components (runtime: modules) of a profile that no scan covered yet. */
@@ -77,25 +105,26 @@ public final class SecurityModel {
     /**
      * The rows: each profile, followed by its components when it is in {@code unfolded} (the runtime: the modules a
      * scan covered or with findings, then the rest of the runtime when it has findings); then « other files » when
-     * there are any; then the total. {@code commits}: the base of the monorepo's commit pages, the sha appended.
+     * there are any; then the total. {@code links}: where the reports and the scanned code are read.
      */
-    public static List<Row> rows(SecurityReport report, Set<Profile> unfolded, String commits, Messages m) {
+    public static List<Row> rows(SecurityReport report, Set<Profile> unfolded, ScanLinks links, Messages m) {
         List<Row> rows = new ArrayList<>();
         for (ProfileStatus p : report.profiles()) {
             boolean open = unfolded.contains(p.profile());
             rows.add(new Row(Kind.PROFILE, p.profile(), profileName(p.profile(), m), true, open, p.scanned() > 0,
-                    day(p.lastScan()), shortSha(p.commit()), commitUrl(commits, p.commit()), coverage(p, m),
+                    day(p.lastScan()), links.report(p.folder()), shortSha(p.commit()),
+                    links.code(p.commit(), null), coverage(p, m),
                     p.fixedPercent(), p.counts(), p.remaining(), remainingText(p.remaining(), p.remainder(), m)));
             if (open) {
-                shown(p).forEach(u -> rows.add(unitRow(u, commits, m)));
+                shown(p).forEach(u -> rows.add(unitRow(u, links, m)));
             }
         }
         if (report.other().findings() > 0) {
-            rows.add(new Row(Kind.OTHER, null, m.text("security.other"), false, false, false, null, null, null, "",
-                    report.other().fixedPercent(), report.other(), Remaining.NOT_SCANNED, null));
+            rows.add(new Row(Kind.OTHER, null, m.text("security.other"), false, false, false, null, null, null, null,
+                    "", report.other().fixedPercent(), report.other(), Remaining.NOT_SCANNED, null));
         }
         rows.add(new Row(Kind.TOTAL, null, m.text("security.total"), false, false, report.scanned() > 0,
-                null, null, null, totalCoverage(report, m), report.fixedPercent(), report.total(),
+                null, null, null, null, totalCoverage(report, m), report.fixedPercent(), report.total(),
                 report.remaining(), remainingText(report.remaining(), report.remainder(), m)));
         return rows;
     }
@@ -109,12 +138,21 @@ public final class SecurityModel {
                 : u.counts().findings() > 0).toList();
     }
 
-    private static Row unitRow(UnitStatus u, String commits, Messages m) {
+    private static Row unitRow(UnitStatus u, ScanLinks links, Messages m) {
         String name = u.unit().counted() ? u.unit().name() : m.text("security.runtimeRest");
         return new Row(Kind.UNIT, u.unit().profile(), name, false, false, u.scanned(), day(u.lastScan()),
-                shortSha(u.commit()), commitUrl(commits, u.commit()), "", u.counts().fixedPercent(), u.counts(),
+                links.report(u.folder()), shortSha(u.commit()), links.code(u.commit(), u.unit().path()), "",
+                fixedPercent(u), u.counts(),
                 u.remaining(),
                 remainingText(u.remaining(), u.counts().remainder(), m));
+    }
+
+    /** A component's own share: all of it when its scan found nothing, none without a scan. */
+    private static Integer fixedPercent(UnitStatus u) {
+        if (!u.scanned()) {
+            return null;
+        }
+        return u.counts().findings() == 0 ? 100 : u.counts().fixedPercent();
     }
 
     /**
@@ -218,14 +256,5 @@ public final class SecurityModel {
 
     private static String shortSha(String sha) {
         return sha == null ? null : sha.length() > SHORT_SHA ? sha.substring(0, SHORT_SHA) : sha;
-    }
-
-    private static String commitUrl(String commits, String sha) {
-        return sha == null || commits == null ? null : commits + sha;
-    }
-
-    /** The base of the commit pages of {@code monorepo} on the forge. */
-    public static String commitsOf(String repoUrl) {
-        return Objects.requireNonNull(repoUrl) + "/commit/";
     }
 }

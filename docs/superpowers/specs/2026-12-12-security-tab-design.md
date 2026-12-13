@@ -33,8 +33,10 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
 
 - A component is **scanned** when the `scope` of a scan's `CLAUDE-SECURITY-REVISION-*.json` holds a path equal to its
   folder, under it, or above it. Last scan: the latest `generated_at` among those scans (the folder's timestamp
-  when absent), and that scan's `revision.commit` (seven characters, linked to the commit on the monorepo). A triage
-  revision has no scope and counts for nothing.
+  when absent), and that scan's `revision.commit` (seven characters). The day links that scan's
+  `CLAUDE-SECURITY-RESULTS.md` in the scans repository; the sha links the code as scanned, the component's folder at
+  that commit (the whole tree for a profile), not the commit's diff. A triage revision has no scope and counts for
+  nothing.
 - **Profiles**, from components.json `group`: Core = `jakartaee-core`, Web = `jakartaee-webprofile` (preview level
   included: kerckhoffs, noether), Micro = `microprofile`, Transport = `transport` (chappe), Runtime = `runtime`.
   Excluded: `build` (vidocq-parent) and the incubator level (tassis).
@@ -55,7 +57,8 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
   last scan, scanned, % fixed.
 - % fixed (2026-12-13): the fixed share of the findings times the share of the components scanned
   (`security/Coverage`), so what no scan covered counts as not fixed; 100 only when everything is scanned and every
-  finding fixed. A component's own row keeps the share of its findings. The total counts the components and the
+  finding fixed. A component's own row keeps the share of its findings: 100 and « no finding » under it when its
+  scan found none, no figure when it was never scanned (even with a finding of another scan in its folder). The total counts the components and the
   runtime modules. « Partial » scans (researchers that did not return) are not marked yet: no file says so.
 - « Not scanned yet »: per profile, the components (or modules) no scan covers.
 - « Issues »: number (link to the issue), state, highest severity of its findings, components, title, refs;

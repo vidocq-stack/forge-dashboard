@@ -8,7 +8,7 @@ import java.util.List;
  * known, the runtime modules could not be listed), its latest scan and the figures of all its findings.
  */
 public record ProfileStatus(Profile profile, List<UnitStatus> units, int scanned, Integer total, Instant lastScan,
-                            String commit, Counts counts) {
+                            String commit, String folder, Counts counts) {
 
     public ProfileStatus {
         units = List.copyOf(units);

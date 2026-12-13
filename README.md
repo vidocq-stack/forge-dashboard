@@ -37,12 +37,14 @@ ajoute depuis l'interface). Un onglet par org, six vues :
 - **Sécurité** : les scans Claude Security des composants du monorepo, lus dans le dépôt privé
   `Vidocq/vidocq-security-scans` (`DASHBOARD_SECURITY_REPO`) et ses issues, la même vue pour toutes les orgs (les onglets d’org y sont masqués). Une
   ligne par profil — Core, Web (preview comprise : kerckhoffs, noether), Micro, Transport (chappe) et Runtime (ses
-  modules d'extension) — qui se déplie en ses composants ; puis le total. Pour chacun : dernier scan et commit du
-  monorepo scanné (ou « pas scanné »), « N sur M (%) » composants scannés, % corrigés, puis par sévérité les
+  modules d'extension) — qui se déplie en ses composants ; puis le total. Pour chacun : dernier scan (la date ouvre son
+  rapport dans le dépôt des scans) et commit du monorepo scanné (le sha ouvre le code tel que scanné), ou « pas
+  scanné », « N sur M (%) » composants scannés, % corrigés, puis par sévérité les
   findings corrigés avec, dessous, les ouverts et les sans issue ; sans issue, ouverts, corrigés, écartés, issues
   (ouvertes, fermées). Le % corrigés porte sur tout le profil : un composant qu'aucun scan n'a couvert compte comme
   non corrigé (2 composants sur 7 entièrement corrigés font 29 %), et une ligne n'est verte et cochée que si tout a été
-  scanné. Le total compte les composants et les modules du runtime. En dessous, ce qu'aucun scan n'a
+  scanné. Sur la ligne d'un composant, le % est celui de ses findings : 100 % et « aucune faille » si son scan n'a rien
+  trouvé, « — » s'il n'a jamais été scanné. Le total compte les composants et les modules du runtime. En dessous, ce qu'aucun scan n'a
   encore couvert, puis la liste des issues (numéro et lien, état, sévérité, composant, titre, findings), filtrable par
   profil, composant et état. Les règles sont celles de `status.py` du dépôt des scans (un finding d'un fichier de
   `vidocq-runtime/` compte dans la ligne Runtime, quand le script le met dans « other ») ; le détail est dans
@@ -149,7 +151,7 @@ dashboard, avec le même effet.
 | `FORGEJO_URL` | non | `https://codefloe.com` | Forge surveillée |
 | `FORGEJO_TOKEN` | oui | | Jeton de service : lecture des repos, PR, commits, et des runners de chaque org (owner de l'org) ; lecture du dépôt privé des scans de sécurité pour l'onglet Sécurité |
 | `DASHBOARD_SECURITY_REPO` | non | `Vidocq/vidocq-security-scans` | Dépôt des scans de sécurité et de leurs issues |
-| `DASHBOARD_SECURITY_MONOREPO` | non | `Vidocq/vidocq` | Monorepo scanné : `components.json`, modules du runtime, liens des commits |
+| `DASHBOARD_SECURITY_MONOREPO` | non | `Vidocq/vidocq` | Monorepo scanné : `components.json`, modules du runtime, liens vers le code scanné |
 | `SONAR_URL` | non | `https://sonar.vidocq.dev` | Serveur Sonar (clé projet `vidocq-<repo>`) |
 | `SONAR_TOKEN` | non | | Jeton Sonar, pour lire mesures et quality gates |
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | oui | | Application OAuth2 CodeFloe |

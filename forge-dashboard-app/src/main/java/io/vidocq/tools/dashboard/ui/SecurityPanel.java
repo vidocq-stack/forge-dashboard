@@ -142,12 +142,20 @@ public class SecurityPanel extends Div {
         wide(figure("security.column.issues", r -> SecurityModel.issues(r.counts(), messages)));
     }
 
-    /** The share fixed; the number of findings behind it in the tooltip. */
-    private Span fixedShare(SecurityModel.Row row) {
+    /**
+     * The share fixed, the number of findings behind it in the tooltip; a component scanned without a finding says so
+     * under it.
+     */
+    Component fixedShare(SecurityModel.Row row) {
         Span share = new Span(SecurityModel.percent(row.fixedPercent()));
         share.getElement().setAttribute("title", messages.text("security.fixedOfFindings",
                 row.counts().fixed(), row.counts().findings()));
-        return share;
+        if (row.kind() != SecurityModel.Kind.UNIT || !row.scanned() || row.counts().findings() > 0) {
+            return share;
+        }
+        Span none = Parts.muted(messages.text("security.noFinding"));
+        none.getStyle().set("display", "block");
+        return new Div(share, none);
     }
 
     /**
@@ -233,12 +241,17 @@ public class SecurityPanel extends Div {
         };
     }
 
-    /** The day and commit of the latest scan; « not scanned » for a component or profile no scan covered. */
-    private Component lastScan(SecurityModel.Row row) {
+    /**
+     * The day (its report) and commit (the code) of the latest scan; « not scanned » for a component or profile no
+     * scan covered.
+     */
+    Component lastScan(SecurityModel.Row row) {
         if (row.lastScan() != null) {
-            List<Component> parts = new ArrayList<>(List.of(new Span(row.lastScan())));
-            if (row.commit() != null) {
-                parts.add(Parts.link(row.commit(), row.commitUrl()));
+            List<Component> parts = new ArrayList<>();
+            parts.add(row.reportUrl() == null ? new Span(row.lastScan())
+                    : Parts.link(row.lastScan(), row.reportUrl()));
+            if (row.commit() != null && row.codeUrl() != null) {
+                parts.add(Parts.link(row.commit(), row.codeUrl()));
             }
             return Parts.line(parts.toArray(Component[]::new));
         }
@@ -370,15 +383,18 @@ public class SecurityPanel extends Div {
         if (shown == null || shown.report() == null) {
             return;
         }
-        summary.setItems(SecurityModel.rows(shown.report(), unfolded, commits(shown.monorepo()), messages));
+        summary.setItems(SecurityModel.rows(shown.report(), unfolded, scanLinks(shown), messages));
         summary.recalculateColumnWidths();
     }
 
-    /** The monorepo's commit pages, from « owner/name ». */
-    private String commits(String monorepo) {
-        int slash = monorepo == null ? -1 : monorepo.indexOf('/');
-        return slash <= 0 ? null
-                : SecurityModel.commitsOf(links.repo(monorepo.substring(0, slash), monorepo.substring(slash + 1)));
+    private SecurityModel.ScanLinks scanLinks(SecuritySnapshot snapshot) {
+        return SecurityModel.ScanLinks.of(repoUrl(snapshot.repo()), repoUrl(snapshot.monorepo()));
+    }
+
+    /** The page of a repository on the forge, from « owner/name »; {@code null} when it is not one. */
+    private String repoUrl(String repository) {
+        int slash = repository == null ? -1 : repository.indexOf('/');
+        return slash <= 0 ? null : links.repo(repository.substring(0, slash), repository.substring(slash + 1));
     }
 
     /** The components with an issue, within the profile chosen; the one chosen stays while it is there. */

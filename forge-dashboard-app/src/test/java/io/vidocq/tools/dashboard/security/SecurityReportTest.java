@@ -148,6 +148,7 @@ class SecurityReportTest {
         assertEquals(Instant.parse("2026-12-04T06:12:25Z"), foy.lastScan());
         assertEquals("bbbb222", foy.commit());
         assertEquals("aaaa111", unit(report, "chappe").commit());
+        assertEquals("CLAUDE-SECURITY-cassini-foy-20261203-124738", foy.folder());
         assertFalse(unit(report, "vauban").scanned());
         assertNull(unit(report, "vauban").lastScan());
 

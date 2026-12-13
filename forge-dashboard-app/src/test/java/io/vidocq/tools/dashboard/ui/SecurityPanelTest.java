@@ -4,13 +4,16 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Span;
 import io.vidocq.tools.dashboard.forge.ForgeLinks;
 import io.vidocq.tools.dashboard.live.ChangeBus;
 import io.vidocq.tools.dashboard.live.SecuritySnapshot;
 import io.vidocq.tools.dashboard.live.SecurityState;
+import io.vidocq.tools.dashboard.security.Counts;
 import io.vidocq.tools.dashboard.security.IssueState;
 import io.vidocq.tools.dashboard.security.Profile;
+import io.vidocq.tools.dashboard.security.Remaining;
 import io.vidocq.tools.dashboard.security.SecurityFixtures;
 import io.vidocq.tools.dashboard.security.SecurityReport;
 import io.vidocq.tools.dashboard.security.Tally;
@@ -123,6 +126,35 @@ class SecurityPanelTest {
         assertTrue(descendants(low).anyMatch(c -> c.getElement().getClassList().contains(Theme.REMAINING_LOW)));
         assertEquals(List.of("—"), texts(TestUi.get(Locale.FRENCH,
                 () -> panel.severity(row(rows(summary), "peano"), "LOW"))), "never scanned");
+    }
+
+    /** The day opens the report of the latest scan, the sha the folder as it was scanned. */
+    @Test
+    void theLastScanLinksTheReportAndTheCode() {
+        SecurityPanel panel = panel(ready());
+        panel.toggle(Profile.WEB);
+        @SuppressWarnings("unchecked")
+        Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
+        SecurityModel.Row foy = row(rows(summary), "foy");
+
+        List<String> hrefs = descendants(TestUi.get(Locale.FRENCH, () -> panel.lastScan(foy)))
+                .filter(Anchor.class::isInstance).map(a -> ((Anchor) a).getHref()).toList();
+        assertEquals(2, hrefs.size(), hrefs.toString());
+        assertTrue(hrefs.getFirst().startsWith("https://codefloe.com/" + SecurityFixtures.SCANS
+                + "/src/branch/main/CLAUDE-SECURITY-"), hrefs.getFirst());
+        assertTrue(hrefs.get(1).startsWith("https://codefloe.com/" + SecurityFixtures.MONOREPO + "/src/commit/"),
+                hrefs.get(1));
+        assertTrue(hrefs.get(1).endsWith("/foy"), hrefs.get(1));
+    }
+
+    /** A component scanned without a finding says so under its share. */
+    @Test
+    void aScanWithoutAFindingSaysSo() {
+        SecurityPanel panel = panel(ready());
+        SecurityModel.Row clean = new SecurityModel.Row(SecurityModel.Kind.UNIT, Profile.MICRO, "knock", false, false,
+                true, "2026-12-13", null, null, null, "", 100, Counts.NONE, Remaining.CLEAN, null);
+        assertEquals(List.of("100 %", "aucune faille"),
+                texts(TestUi.get(Locale.FRENCH, () -> panel.fixedShare(clean))));
     }
 
     private static SecurityModel.Row row(List<SecurityModel.Row> rows, String name) {
