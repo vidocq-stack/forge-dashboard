@@ -35,7 +35,7 @@ ajoute depuis l'interface). Un onglet par org, six vues :
   des jobs ne prennent que les succès et les échecs ; un job sauté ne compte pas. Une PR abandonnée avant cette
   version n'a pas de date de fermeture : elle n'est comptée que si elle est mise à jour depuis.
 - **Sécurité** : les scans Claude Security des composants du monorepo, lus dans le dépôt privé
-  `Vidocq/vidocq-security-scans` (`DASHBOARD_SECURITY_REPO`) et ses issues, la même vue pour toutes les orgs. Une
+  `Vidocq/vidocq-security-scans` (`DASHBOARD_SECURITY_REPO`) et ses issues, la même vue pour toutes les orgs (les onglets d’org y sont masqués). Une
   ligne par profil — Core, Web (preview comprise : kerckhoffs, noether), Micro, Transport (chappe) et Runtime (ses
   modules d'extension) — qui se déplie en ses composants ; puis le total. Pour chacun : dernier scan et commit du
   monorepo scanné (ou « pas scanné »), « N sur M (%) » composants scannés, % corrigés, puis par sévérité les

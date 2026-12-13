@@ -136,6 +136,22 @@ class MainViewIntegrationTest {
         });
     }
 
+    /** The security scans are the same for every org: the org tabs are hidden there, and only there. */
+    @Test
+    void theOrgTabsAreHiddenOnSecurity() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+            Tabs tabs = descendants(view).filter(Tabs.class::isInstance).map(Tabs.class::cast).findFirst()
+                    .orElseThrow();
+
+            button(view, "Sécurité").click();
+            assertFalse(tabs.isVisible(), "no org to choose on the security tab");
+
+            button(view, "Stats").click();
+            assertTrue(tabs.isVisible(), "back with the other views");
+        });
+    }
+
     /** The PR tab, shown, follows the screen: the essentials on a phone, every column wider. */
     @Test
     void thePullsTabFollowsTheScreenWidth() {

@@ -373,6 +373,8 @@ public class MainView extends VerticalLayout {
     private void showContent() {
         content.removeAll();
         shown = null;
+        // the security scans are the same for every org: nothing to choose there
+        orgTabs.setVisible(current.view() != ViewMode.SECURITY);
         rescan.setVisible(org != null && (current.view() == ViewMode.PROJECTS || current.view() == ViewMode.PULLS
                 || current.view() == ViewMode.SECURITY));
         if (rescan.isEnabled()) {
