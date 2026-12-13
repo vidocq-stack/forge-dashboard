@@ -4,6 +4,9 @@ import io.vidocq.tools.dashboard.forge.ForgeIssue;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -14,37 +17,45 @@ import java.util.Map;
  */
 public record Counts(int findings, int critical, int high, int medium, int low, int noIssue, int open, int fixed,
                      int dismissed, int issues, int issuesOpen, int issuesClosed, int remainingCritical,
-                     int remainingHigh, int remainingMedium, int remainingLow) {
+                     int remainingHigh, int remainingMedium, int remainingLow, List<Tally> tallies) {
 
-    public static final Counts NONE = new Counts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    /** In the order of {@link #tallies}. */
+    private static final List<String> SEVERITIES = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
+
+    public static final Counts NONE = new Counts(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            Collections.nCopies(4, new Tally(0, 0, 0, 0)));
 
     public static Counts of(Collection<TrackedFinding> findings) {
-        int[] severities = new int[4];
-        int[] remaining = new int[4];
+        int[][] bySeverity = new int[SEVERITIES.size()][FindingState.values().length];
         int[] states = new int[FindingState.values().length];
         Map<Integer, ForgeIssue> issues = new LinkedHashMap<>();
         for (TrackedFinding f : findings) {
-            int severity = switch (f.finding().severity()) {
-                case "CRITICAL" -> 0;
-                case "HIGH" -> 1;
-                case "MEDIUM" -> 2;
-                case "LOW" -> 3;
-                default -> -1;
-            };
+            int severity = SEVERITIES.indexOf(f.finding().severity());
             if (severity >= 0) {
-                severities[severity]++;
-                if (f.state() == FindingState.OPEN || f.state() == FindingState.NO_ISSUE) {
-                    remaining[severity]++;
-                }
+                bySeverity[severity][f.state().ordinal()]++;
             }
             states[f.state().ordinal()]++;
             f.issues().forEach(i -> issues.putIfAbsent(i.number(), i));
         }
         int open = (int) issues.values().stream().filter(i -> IssueState.of(i) == IssueState.OPEN).count();
-        return new Counts(findings.size(), severities[0], severities[1], severities[2], severities[3],
+        List<Tally> tallies = Arrays.stream(bySeverity)
+                .map(n -> new Tally(Arrays.stream(n).sum(), n[FindingState.FIXED.ordinal()],
+                        n[FindingState.OPEN.ordinal()], n[FindingState.NO_ISSUE.ordinal()]))
+                .toList();
+        Tally critical = tallies.get(0);
+        Tally high = tallies.get(1);
+        Tally medium = tallies.get(2);
+        Tally low = tallies.get(3);
+        return new Counts(findings.size(), critical.findings(), high.findings(), medium.findings(), low.findings(),
                 states[FindingState.NO_ISSUE.ordinal()], states[FindingState.OPEN.ordinal()],
                 states[FindingState.FIXED.ordinal()], states[FindingState.DISMISSED.ordinal()], issues.size(), open,
-                issues.size() - open, remaining[0], remaining[1], remaining[2], remaining[3]);
+                issues.size() - open, critical.remaining(), high.remaining(), medium.remaining(), low.remaining(),
+                tallies);
+    }
+
+    /** The findings of one severity, {@code CRITICAL}, {@code HIGH}, {@code MEDIUM} or {@code LOW}. */
+    public Tally severity(String severity) {
+        return tallies.get(SEVERITIES.indexOf(severity));
     }
 
     /** The findings still remaining, by severity. */
@@ -57,16 +68,15 @@ public record Counts(int findings, int critical, int high, int medium, int low, 
         return percent(fixed, findings);
     }
 
-    /** The share of the findings that have an issue, in whole percent; {@code null} without a finding. */
-    public Integer issuedPercent() {
-        return percent(findings - noIssue, findings);
-    }
-
     /** {@code part / whole} in whole percent, rounded as Python's {@code {:.0f}} does (half to even). */
     public static Integer percent(int part, int whole) {
         if (whole == 0) {
             return null;
         }
-        return new BigDecimal(100.0 * part / whole).setScale(0, RoundingMode.HALF_EVEN).intValueExact();
+        return round(100.0 * part / whole);
+    }
+
+    static int round(double percent) {
+        return new BigDecimal(percent).setScale(0, RoundingMode.HALF_EVEN).intValueExact();
     }
 }

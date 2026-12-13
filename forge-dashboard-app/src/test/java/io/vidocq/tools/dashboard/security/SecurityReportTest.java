@@ -204,7 +204,9 @@ class SecurityReportTest {
         assertEquals(1, cassini.issuesOpen());
         assertEquals(2, cassini.issuesClosed());
         assertEquals(0, cassini.fixedPercent());
-        assertEquals(75, cassini.issuedPercent());
+        assertEquals(new Tally(1, 0, 0, 1), cassini.severity("LOW"), "F3 has no issue");
+        assertEquals(new Tally(1, 0, 1, 0), cassini.severity("HIGH"));
+        assertEquals(new Tally(1, 0, 0, 0), cassini.severity("CRITICAL"), "dismissed");
 
         assertEquals(List.of(1, 2, 3, 5), report.issues().stream().map(i -> i.issue().number()).toList(),
                 "the issues that name a finding, by number; #5 names one that no report holds");
@@ -260,12 +262,54 @@ class SecurityReportTest {
         assertEquals(Remaining.NOT_SCANNED, unit(report, "noether").remaining(), "never scanned: neutral");
         assertEquals(Remaining.CLEAN, unit(report, "chappe").remaining(), "scanned, no finding");
         assertEquals(Remaining.REMAINING_HIGH, profile(report, Profile.CORE).remaining());
-        assertEquals(Remaining.CLEAN, profile(report, Profile.WEB).remaining(), "noether, not scanned, is left out");
+        assertEquals(Remaining.PARTIAL, profile(report, Profile.WEB).remaining(), "noether is not scanned: not clean");
         assertEquals(Remaining.NOT_SCANNED, profile(report, Profile.RUNTIME).remaining());
         assertEquals(Remaining.REMAINING_HIGH, report.remaining());
         assertEquals(new Remainder(0, 0, 0, 0), profile(report, Profile.WEB).remainder(),
                 "the profile's remainder leaves the unscanned units out");
         assertEquals(new Remainder(1, 0, 0, 2), report.remainder());
+    }
+
+    /**
+     * A share fixed is over the whole profile: what no scan covered counts as not fixed, so two components of five,
+     * all fixed, make 40 %, not 100 %, and the profile is not clean.
+     */
+    @Test
+    void theShareFixedCountsTheUnscannedComponents() {
+        ComponentMap five = ComponentMap.parse("""
+                {"components": [
+                  {"tag": "FOY", "path": "w/foy", "group": "jakartaee-webprofile", "level": "stable"},
+                  {"tag": "KERCKHOFFS", "path": "w/kerckhoffs", "group": "jakartaee-webprofile", "level": "stable"},
+                  {"tag": "PEANO", "path": "w/peano", "group": "jakartaee-webprofile", "level": "stable"},
+                  {"tag": "IBARRA", "path": "w/ibarra", "group": "jakartaee-webprofile", "level": "stable"},
+                  {"tag": "BODONI", "path": "w/bodoni", "group": "jakartaee-webprofile", "level": "stable"},
+                  {"tag": "RAVEL", "path": "m/ravel", "group": "microprofile", "level": "stable"}
+                ]}""");
+        List<Finding> found = List.of(finding("20261201-F1", "HIGH", "w/foy/A.java"),
+                finding("20261201-F2", "LOW", "w/kerckhoffs/B.java"));
+        SecurityReport report = SecurityReport.of(List.of(scan("CLAUDE-SECURITY-x-20261201-000000", found,
+                "2026-12-02T09:47:13Z", "aaaa111", "w/foy", "w/kerckhoffs")),
+                List.of(issue(1, "closed", "- `20261201-F1`\n- `20261201-F2`")), five, List.of());
+
+        ProfileStatus web = profile(report, Profile.WEB);
+        assertEquals(40, web.fixedPercent());
+        assertEquals(Remaining.PARTIAL, web.remaining());
+        assertEquals(100, web.counts().fixedPercent(), "of its findings alone");
+        assertEquals(0, profile(report, Profile.MICRO).fixedPercent(), "never scanned: nothing fixed");
+        assertEquals(2, report.scanned());
+        assertEquals(6, report.units());
+        assertEquals(33, report.fixedPercent());
+        assertEquals(Remaining.PARTIAL, report.remaining());
+    }
+
+    /** 100 % only when everything is scanned and everything fixed: rounding never gets there early. */
+    @Test
+    void almostEverythingFixedIsNotOneHundred() {
+        assertEquals(99, Coverage.fixedPercent(999, 1000, 1, 1));
+        assertEquals(99, Coverage.fixedPercent(1, 1, 999, 1000));
+        assertEquals(100, Coverage.fixedPercent(3, 3, 2, 2));
+        assertEquals(50, Coverage.fixedPercent(0, 0, 1, 2), "scanned without a finding");
+        assertNull(Coverage.fixedPercent(0, 0, 0, null), "the number of modules is not known");
     }
 
     /** As status.py writes it: « {:.0f} », half to even. */

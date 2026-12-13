@@ -50,8 +50,13 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
 - A flat grid, one summary row per profile (Core, Web, Micro, Transport, Runtime) that unfolds into its components
   (Runtime: the modules scanned or with findings, then « other modules » when it has findings), then « Other files »
   when there are any, then the total. Columns: last scan and commit (or a « not scanned » pill), « N of M (%) »
-  scanned, findings by severity (critical, high, medium, low), findings, no issue, open, fixed, dismissed, fixed %,
-  issued % (findings with an issue), issues (count, open, closed). On a phone: name, last scan, findings, fixed %.
+  scanned, % fixed, per severity (critical, high, medium, low) the fixed findings with the open ones and those
+  without an issue under them, no issue, open, fixed, dismissed, issues (count, open, closed). On a phone: name,
+  last scan, scanned, % fixed.
+- % fixed (2026-12-13): the fixed share of the findings times the share of the components scanned
+  (`security/Coverage`), so what no scan covered counts as not fixed; 100 only when everything is scanned and every
+  finding fixed. A component's own row keeps the share of its findings. The total counts the components and the
+  runtime modules. « Partial » scans (researchers that did not return) are not marked yet: no file says so.
 - « Not scanned yet »: per profile, the components (or modules) no scan covers.
 - « Issues »: number (link to the issue), state, highest severity of its findings, components, title, refs;
   filters by profile, component and state. On a phone: number, state, title.
@@ -65,7 +70,8 @@ Each name (component, runtime module, profile, total) takes the colour of the wo
 finding remains while it is open or has no issue; fixed and dismissed ones do not. A high or critical left: red; a
 medium: orange; only lows: a lighter, yellower green; nothing left on a scanned row: green with a tick ✓. A row never
 scanned stays neutral and keeps its « not scanned » pill, whatever its findings (humboldt). A profile, and the total,
-take the worst of their scanned rows. The tooltip gives the reason, worst first: « 2 medium, 5 low remaining »,
+take the worst of their scanned rows, and are green only when all of them were scanned (else neutral, `PARTIAL`).
+The tooltip gives the reason, worst first: « 2 medium, 5 low remaining »,
 « nothing remaining », in the 7 languages. The decision is `security/Remaining` (`UnitStatus`, `ProfileStatus` and
 `SecurityReport.remaining()`), the colours are `--dash-remaining-*` and `--dash-clean` on `:root`.
 

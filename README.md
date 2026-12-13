@@ -38,8 +38,11 @@ ajoute depuis l'interface). Un onglet par org, six vues :
   `Vidocq/vidocq-security-scans` (`DASHBOARD_SECURITY_REPO`) et ses issues, la même vue pour toutes les orgs. Une
   ligne par profil — Core, Web (preview comprise : kerckhoffs, noether), Micro, Transport (chappe) et Runtime (ses
   modules d'extension) — qui se déplie en ses composants ; puis le total. Pour chacun : dernier scan et commit du
-  monorepo scanné (ou « pas scanné »), « N sur M (%) » composants scannés, findings par sévérité, sans issue,
-  ouverts, corrigés, écartés, % corrigés, % avec issue, issues (ouvertes, fermées). En dessous, ce qu'aucun scan n'a
+  monorepo scanné (ou « pas scanné »), « N sur M (%) » composants scannés, % corrigés, puis par sévérité les
+  findings corrigés avec, dessous, les ouverts et les sans issue ; sans issue, ouverts, corrigés, écartés, issues
+  (ouvertes, fermées). Le % corrigés porte sur tout le profil : un composant qu'aucun scan n'a couvert compte comme
+  non corrigé (2 composants sur 7 entièrement corrigés font 29 %), et une ligne n'est verte et cochée que si tout a été
+  scanné. Le total compte les composants et les modules du runtime. En dessous, ce qu'aucun scan n'a
   encore couvert, puis la liste des issues (numéro et lien, état, sévérité, composant, titre, findings), filtrable par
   profil, composant et état. Les règles sont celles de `status.py` du dépôt des scans (un finding d'un fichier de
   `vidocq-runtime/` compte dans la ligne Runtime, quand le script le met dans « other ») ; le détail est dans

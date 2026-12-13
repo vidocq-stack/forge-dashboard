@@ -54,7 +54,9 @@ class SecurityModelTest {
         assertEquals("7 of 53 modules (13 %)", rows.get(4).coverage());
         SecurityModel.Row total = rows.getLast();
         assertEquals(SecurityModel.Kind.TOTAL, total.kind());
-        assertEquals("6 of 19 (32 %)", total.coverage());
+        assertEquals("13 of 72 (18 %)", total.coverage());
+        assertEquals(11, total.fixedPercent());
+        assertEquals(web(rows).fixedPercent(), report.profiles().get(1).fixedPercent());
         assertEquals(194, total.counts().findings());
         assertFalse(total.unfoldable());
     }
@@ -144,8 +146,8 @@ class SecurityModelTest {
         assertEquals("13 low remaining", foy.remainingText());
         assertEquals(Remaining.REMAINING_MEDIUM, row(rows, "kerckhoffs").remaining());
         SecurityModel.Row runtime = row(rows, "Runtime");
-        assertEquals(Remaining.CLEAN, runtime.remaining());
-        assertEquals("Nothing remaining", runtime.remainingText());
+        assertEquals(Remaining.PARTIAL, runtime.remaining());
+        assertEquals("Nothing remaining on what was scanned", runtime.remainingText());
         SecurityModel.Row total = rows.getLast();
         assertEquals(Remaining.REMAINING_MEDIUM, total.remaining());
         assertEquals("14 medium, 64 low remaining", total.remainingText());
@@ -155,6 +157,10 @@ class SecurityModelTest {
                 SecurityModel.rows(report, Set.of(), COMMITS, fr).getFirst().remainingText());
         assertEquals("Restent : 1 critique, 1 haute", SecurityModel.remainingText(Remaining.REMAINING_HIGH,
                 new Remainder(1, 1, 0, 0), fr));
+    }
+
+    private static SecurityModel.Row web(List<SecurityModel.Row> rows) {
+        return row(rows, "Web");
     }
 
     private static SecurityModel.Row row(List<SecurityModel.Row> rows, String name) {

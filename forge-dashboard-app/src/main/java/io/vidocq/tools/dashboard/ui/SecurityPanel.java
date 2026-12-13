@@ -21,6 +21,7 @@ import io.vidocq.tools.dashboard.security.IssueState;
 import io.vidocq.tools.dashboard.security.Profile;
 import io.vidocq.tools.dashboard.security.Remaining;
 import io.vidocq.tools.dashboard.security.SecurityReport;
+import io.vidocq.tools.dashboard.security.Tally;
 import io.vidocq.tools.dashboard.ui.model.SecurityModel;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
@@ -96,7 +97,7 @@ public class SecurityPanel extends Div {
         return this;
     }
 
-    /** On a narrow screen, the name, last scan, findings and fixed share; the issues' number, state and title. */
+    /** On a narrow screen, the name, last scan, coverage and fixed share; the issues' number, state and title. */
     SecurityPanel narrow(boolean narrow) {
         wideOnly.forEach(column -> column.setVisible(!narrow));
         summary.recalculateColumnWidths();
@@ -125,20 +126,55 @@ public class SecurityPanel extends Div {
                 .setFlexGrow(1);
         summary.addComponentColumn(this::lastScan).setHeader(messages.text("security.column.lastScan"))
                 .setAutoWidth(true).setFlexGrow(0);
-        wide(summary.addColumn(SecurityModel.Row::coverage).setHeader(messages.text("security.column.coverage"))
-                .setAutoWidth(true).setFlexGrow(0));
-        wide(count("security.column.critical", Counts::critical));
-        wide(count("security.column.high", Counts::high));
-        wide(count("security.column.medium", Counts::medium));
-        wide(count("security.column.low", Counts::low));
-        count("security.column.findings", Counts::findings);
+        summary.addColumn(SecurityModel.Row::coverage).setHeader(messages.text("security.column.coverage"))
+                .setAutoWidth(true).setFlexGrow(0);
+        summary.addComponentColumn(this::fixedShare).setHeader(messages.text("security.column.fixedPercent"))
+                .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END);
+        for (String severity : List.of("CRITICAL", "HIGH", "MEDIUM", "LOW")) {
+            wide(summary.addComponentColumn(r -> severity(r, severity))
+                    .setHeader(messages.text("security.column." + severity.toLowerCase(Locale.ROOT)))
+                    .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END));
+        }
         wide(count("security.column.noIssue", Counts::noIssue));
         wide(count("security.column.open", Counts::open));
         wide(count("security.column.fixed", Counts::fixed));
         wide(count("security.column.dismissed", Counts::dismissed));
-        figure("security.column.fixedPercent", r -> SecurityModel.percent(r.counts().fixedPercent()));
-        wide(figure("security.column.issuedPercent", r -> SecurityModel.percent(r.counts().issuedPercent())));
         wide(figure("security.column.issues", r -> SecurityModel.issues(r.counts(), messages)));
+    }
+
+    /** The share fixed; the number of findings behind it in the tooltip. */
+    private Span fixedShare(SecurityModel.Row row) {
+        Span share = new Span(SecurityModel.percent(row.fixedPercent()));
+        share.getElement().setAttribute("title", messages.text("security.fixedOfFindings",
+                row.counts().fixed(), row.counts().findings()));
+        return share;
+    }
+
+    /**
+     * The findings of one severity: the fixed ones, coloured by whether some remain, and under them the open ones and
+     * those without an issue; « — » without any.
+     */
+    Component severity(SecurityModel.Row row, String severity) {
+        Tally tally = row.counts().severity(severity);
+        if (tally.findings() == 0) {
+            return Parts.muted("—");
+        }
+        Span fixed = new Span(Integer.toString(tally.fixed()));
+        fixed.addClassName(colourOf(tally.remaining() == 0 ? Remaining.CLEAN : switch (severity) {
+            case "CRITICAL", "HIGH" -> Remaining.REMAINING_HIGH;
+            case "MEDIUM" -> Remaining.REMAINING_MEDIUM;
+            default -> Remaining.REMAINING_LOW;
+        }));
+        fixed.getStyle().set("display", "block").set("font-weight", "600");
+        Div cell = new Div(fixed);
+        if (tally.remaining() > 0) {
+            Span rest = Parts.muted(messages.text("security.severityRest", tally.open(), tally.noIssue()));
+            rest.getStyle().set("display", "block");
+            cell.add(rest);
+        }
+        cell.getElement().setAttribute("title", messages.text("security.severityTitle", tally.findings(),
+                tally.fixed(), tally.open(), tally.noIssue()));
+        return cell;
     }
 
     private Grid.Column<SecurityModel.Row> count(String header, ToIntFunction<Counts> value) {
@@ -193,7 +229,7 @@ public class SecurityPanel extends Div {
             case REMAINING_MEDIUM -> Theme.REMAINING_MEDIUM;
             case REMAINING_LOW -> Theme.REMAINING_LOW;
             case CLEAN -> Theme.CLEAN;
-            case NOT_SCANNED -> null;
+            case PARTIAL, NOT_SCANNED -> null;
         };
     }
 

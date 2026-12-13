@@ -52,7 +52,23 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
     /** The worst severity remaining in the scanned rows of every profile. */
     public Remaining remaining() {
         return Remaining.of(profiles.stream().anyMatch(p -> p.units().stream().anyMatch(UnitStatus::scanned)),
-                remainder());
+                remainder()).unlessPartly(profiles.stream().allMatch(ProfileStatus::complete));
+    }
+
+    /** The components and runtime modules scanned, over every profile. */
+    public int scanned() {
+        return profiles.stream().mapToInt(ProfileStatus::scanned).sum();
+    }
+
+    /** The components and runtime modules of every profile; {@code null} when the modules could not be listed. */
+    public Integer units() {
+        return profiles.stream().anyMatch(p -> p.total() == null) ? null
+                : profiles.stream().mapToInt(ProfileStatus::total).sum();
+    }
+
+    /** The share fixed over everything, « other » findings included, see {@link Coverage}. */
+    public Integer fixedPercent() {
+        return Coverage.fixedPercent(total.fixed(), total.findings(), scanned(), units());
     }
 
     /** The refs an issue's body lists, each once, in their order. */

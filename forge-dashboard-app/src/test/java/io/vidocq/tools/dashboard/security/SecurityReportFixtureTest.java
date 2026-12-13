@@ -32,7 +32,6 @@ class SecurityReportFixtureTest {
         assertEquals(List.of(194, 56, 23, 115, 0), List.of(total.findings(), total.noIssue(), total.open(),
                 total.fixed(), total.dismissed()));
         assertEquals(59, total.fixedPercent());
-        assertEquals(71, total.issuedPercent(), "138 of 194 findings have an issue");
         assertEquals(0, report.other().findings());
         assertTrue(report.unknownRefs().isEmpty());
     }
@@ -113,9 +112,20 @@ class SecurityReportFixtureTest {
         assertEquals(Remaining.CLEAN, unit("vidocq-runtime-cassini-rest-extension").remaining(),
                 "its two findings are fixed");
         assertEquals(List.of(Remaining.REMAINING_MEDIUM, Remaining.REMAINING_MEDIUM, Remaining.REMAINING_MEDIUM,
-                Remaining.REMAINING_LOW, Remaining.CLEAN), report.profiles().stream().map(ProfileStatus::remaining)
+                Remaining.REMAINING_LOW, Remaining.PARTIAL), report.profiles().stream().map(ProfileStatus::remaining)
                 .toList(), "Core, Web, Micro, Transport, Runtime");
         assertEquals(Remaining.REMAINING_MEDIUM, report.remaining());
+    }
+
+    /** 115 of 194 findings are fixed (59 %), in 13 of the 72 components and modules: 11 % of the whole. */
+    @Test
+    void theShareFixedOverEverything() {
+        assertEquals(13, report.scanned());
+        assertEquals(72, report.units());
+        assertEquals(11, report.fixedPercent());
+        ProfileStatus web = profile(Profile.WEB);
+        assertEquals(Coverage.fixedPercent(web.counts().fixed(), web.counts().findings(), 2, 7), web.fixedPercent());
+        assertTrue(web.fixedPercent() <= 29, "two of seven components scanned");
     }
 
     private static List<Integer> figures(Counts c) {

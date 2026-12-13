@@ -22,7 +22,17 @@ public record ProfileStatus(Profile profile, List<UnitStatus> units, int scanned
 
     /** The worst severity remaining among its scanned rows; neutral when none was scanned. */
     public Remaining remaining() {
-        return Remaining.of(units.stream().anyMatch(UnitStatus::scanned), remainder());
+        return Remaining.of(units.stream().anyMatch(UnitStatus::scanned), remainder()).unlessPartly(complete());
+    }
+
+    /** Whether every row that counts was scanned. */
+    boolean complete() {
+        return total != null && scanned == total;
+    }
+
+    /** The share fixed over the whole profile, see {@link Coverage}. */
+    public Integer fixedPercent() {
+        return Coverage.fixedPercent(counts.fixed(), counts.findings(), scanned, total);
     }
 
     /** The names of the rows that count and that no scan covered yet, in their order. */

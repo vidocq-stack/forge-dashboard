@@ -51,11 +51,14 @@ public final class SecurityModel {
      * @param lastScan   the day of the latest scan, UTC, {@code null} for none
      * @param commit     the first seven characters of the commit it read, {@code null} for none
      * @param coverage   « N of M (%) » for a profile and the total, empty for the others
+     * @param fixedPercent over the whole profile (the total: over everything), what no scan covered counted as not
+     *                   fixed; for a component, the share of its findings; {@code null} without a figure
      * @param remaining  the colour of its name: the worst severity remaining, clean, or neutral (never scanned)
      * @param remainingText why, « 2 medium, 5 low remaining »; {@code null} for a neutral name
      */
     public record Row(Kind kind, Profile profile, String name, boolean unfoldable, boolean unfolded, boolean scanned,
-                      String lastScan, String commit, String commitUrl, String coverage, Counts counts,
+                      String lastScan, String commit, String commitUrl, String coverage, Integer fixedPercent,
+                      Counts counts,
                       Remaining remaining, String remainingText) {
     }
 
@@ -82,19 +85,18 @@ public final class SecurityModel {
             boolean open = unfolded.contains(p.profile());
             rows.add(new Row(Kind.PROFILE, p.profile(), profileName(p.profile(), m), true, open, p.scanned() > 0,
                     day(p.lastScan()), shortSha(p.commit()), commitUrl(commits, p.commit()), coverage(p, m),
-                    p.counts(), p.remaining(), remainingText(p.remaining(), p.remainder(), m)));
+                    p.fixedPercent(), p.counts(), p.remaining(), remainingText(p.remaining(), p.remainder(), m)));
             if (open) {
                 shown(p).forEach(u -> rows.add(unitRow(u, commits, m)));
             }
         }
         if (report.other().findings() > 0) {
             rows.add(new Row(Kind.OTHER, null, m.text("security.other"), false, false, false, null, null, null, "",
-                    report.other(), Remaining.NOT_SCANNED, null));
+                    report.other().fixedPercent(), report.other(), Remaining.NOT_SCANNED, null));
         }
-        rows.add(new Row(Kind.TOTAL, null, m.text("security.total"), false, false, report.componentsScanned() > 0,
-                null, null, null, m.text("security.coverage", report.componentsScanned(), report.componentsTotal(),
-                percentNumber(Counts.percent(report.componentsScanned(), report.componentsTotal()))),
-                report.total(), report.remaining(), remainingText(report.remaining(), report.remainder(), m)));
+        rows.add(new Row(Kind.TOTAL, null, m.text("security.total"), false, false, report.scanned() > 0,
+                null, null, null, totalCoverage(report, m), report.fixedPercent(), report.total(),
+                report.remaining(), remainingText(report.remaining(), report.remainder(), m)));
         return rows;
     }
 
@@ -110,7 +112,8 @@ public final class SecurityModel {
     private static Row unitRow(UnitStatus u, String commits, Messages m) {
         String name = u.unit().counted() ? u.unit().name() : m.text("security.runtimeRest");
         return new Row(Kind.UNIT, u.unit().profile(), name, false, false, u.scanned(), day(u.lastScan()),
-                shortSha(u.commit()), commitUrl(commits, u.commit()), "", u.counts(), u.remaining(),
+                shortSha(u.commit()), commitUrl(commits, u.commit()), "", u.counts().fixedPercent(), u.counts(),
+                u.remaining(),
                 remainingText(u.remaining(), u.counts().remainder(), m));
     }
 
@@ -121,6 +124,9 @@ public final class SecurityModel {
     public static String remainingText(Remaining remaining, Remainder remainder, Messages m) {
         if (remaining == Remaining.NOT_SCANNED) {
             return null;
+        }
+        if (remaining == Remaining.PARTIAL) {
+            return m.text("security.remaining.partial");
         }
         if (remaining == Remaining.CLEAN) {
             return m.text("security.remaining.none");
@@ -146,6 +152,13 @@ public final class SecurityModel {
         }
         String key = p.profile() == Profile.RUNTIME ? "security.coverage.modules" : "security.coverage";
         return m.text(key, p.scanned(), p.total(), percentNumber(Counts.percent(p.scanned(), p.total())));
+    }
+
+    private static String totalCoverage(SecurityReport report, Messages m) {
+        Integer total = report.units();
+        return total == null ? m.text("security.coverage.modulesUnknown", report.scanned())
+                : m.text("security.coverage", report.scanned(), total,
+                percentNumber(Counts.percent(report.scanned(), total)));
     }
 
     public static String profileName(Profile profile, Messages m) {

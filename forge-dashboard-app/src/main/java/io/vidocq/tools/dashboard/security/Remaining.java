@@ -2,10 +2,16 @@ package io.vidocq.tools.dashboard.security;
 
 /**
  * The colour of a row of the security tab: the worst severity still remaining (open, or without an issue) among the
- * findings of what was scanned. A critical counts as a high. Never scanned: neutral, whatever its findings.
+ * findings of what was scanned. A critical counts as a high. Never scanned: neutral, whatever its findings. Partly
+ * scanned with nothing remaining: neutral too, since what was not scanned is not clean.
  */
 public enum Remaining {
-    REMAINING_HIGH, REMAINING_MEDIUM, REMAINING_LOW, CLEAN, NOT_SCANNED;
+    REMAINING_HIGH, REMAINING_MEDIUM, REMAINING_LOW, CLEAN, PARTIAL, NOT_SCANNED;
+
+    /** {@link #CLEAN} only when everything was scanned. */
+    Remaining unlessPartly(boolean complete) {
+        return this == CLEAN && !complete ? PARTIAL : this;
+    }
 
     public static Remaining of(boolean scanned, Remainder remainder) {
         if (!scanned) {

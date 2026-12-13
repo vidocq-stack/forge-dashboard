@@ -13,6 +13,7 @@ import io.vidocq.tools.dashboard.security.IssueState;
 import io.vidocq.tools.dashboard.security.Profile;
 import io.vidocq.tools.dashboard.security.SecurityFixtures;
 import io.vidocq.tools.dashboard.security.SecurityReport;
+import io.vidocq.tools.dashboard.security.Tally;
 import io.vidocq.tools.dashboard.ui.model.SecurityModel;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,7 @@ import java.util.Locale;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The security panel on the state the loop leaves; the main view gets it from Vauban (MainViewIntegrationTest). */
@@ -64,8 +66,8 @@ class SecurityPanelTest {
         SecurityPanel panel = panel(ready());
         @SuppressWarnings("unchecked")
         Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
-        assertEquals(List.of("Profil", "Dernier scan", "Scannés", "Critiques", "Hautes", "Moyennes", "Basses",
-                "Findings", "Sans issue", "Ouverts", "Corrigés", "Écartés", "% corrigés", "% avec issue", "Issues"),
+        assertEquals(List.of("Profil", "Dernier scan", "Scannés", "% corrigés", "Critiques", "Hautes", "Moyennes",
+                "Basses", "Sans issue", "Ouverts", "Corrigés", "Écartés", "Issues"),
                 headers(summary));
         assertEquals(6, rows(summary).size());
 
@@ -74,7 +76,7 @@ class SecurityPanelTest {
                 rows(summary).subList(0, 4).stream().map(SecurityModel.Row::name).toList());
 
         panel.narrow(true);
-        assertEquals(List.of("Profil", "Dernier scan", "Findings", "% corrigés"), visibleHeaders(summary));
+        assertEquals(List.of("Profil", "Dernier scan", "Scannés", "% corrigés"), visibleHeaders(summary));
     }
 
     /**
@@ -97,11 +99,30 @@ class SecurityPanelTest {
         assertTrue(web.getElement().getAttribute("title").endsWith("Restent : 1 moyenne, 16 basses"),
                 web.getElement().getAttribute("title"));
         Component runtime = panel.name(row(rows, "Runtime"));
-        assertTrue(runtime.getElement().getClassList().contains(Theme.CLEAN));
-        assertTrue(((Button) runtime).getText().endsWith("✓"), ((Button) runtime).getText());
+        assertTrue(runtime.getElement().getClassList().isEmpty(), "partly scanned: not clean");
+        assertFalse(((Button) runtime).getText().endsWith("✓"), ((Button) runtime).getText());
         Component peano = panel.name(row(rows, "peano"));
         assertTrue(peano.getElement().getClassList().isEmpty(), "never scanned: neutral");
         assertEquals(null, peano.getElement().getAttribute("title"));
+    }
+
+    /** A severity: what is fixed, coloured by what remains, the open ones and those without an issue under it. */
+    @Test
+    void aSeverityShowsFixedThenWhatRemains() {
+        SecurityPanel panel = panel(ready());
+        panel.toggle(Profile.WEB);
+        @SuppressWarnings("unchecked")
+        Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
+        SecurityModel.Row foy = row(rows(summary), "foy");
+
+        Component low = TestUi.get(Locale.FRENCH, () -> panel.severity(foy, "LOW"));
+        Tally tally = foy.counts().severity("LOW");
+        List<String> lines = texts(low);
+        assertEquals(Integer.toString(tally.fixed()), lines.getFirst());
+        assertEquals("0 ouvert · 13 sans issue", lines.get(1));
+        assertTrue(descendants(low).anyMatch(c -> c.getElement().getClassList().contains(Theme.REMAINING_LOW)));
+        assertEquals(List.of("—"), texts(TestUi.get(Locale.FRENCH,
+                () -> panel.severity(row(rows(summary), "peano"), "LOW"))), "never scanned");
     }
 
     private static SecurityModel.Row row(List<SecurityModel.Row> rows, String name) {
