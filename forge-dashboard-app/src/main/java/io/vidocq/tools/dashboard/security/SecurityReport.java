@@ -151,12 +151,12 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
     }
 
     /**
-     * The findings of every folder, by ref, as {@code status.py} reads them: the folders in name order; an id that a
-     * folder of the same date already holds is {@code <date><time>-<id>}.
+     * The findings of every folder, by ref, as {@code status.py} reads them: the oldest scan first; an id that an
+     * earlier folder of the same date already holds is {@code <date><time>-<id>}.
      */
     private static Map<String, Finding> byRef(List<Scan> scans) {
         Map<String, Finding> byRef = new LinkedHashMap<>();
-        for (Scan scan : scans.stream().sorted(Comparator.comparing(Scan::folder)).toList()) {
+        for (Scan scan : scans.stream().sorted(Scan.OLDEST_FIRST).toList()) {
             for (Finding f : scan.findings()) {
                 Finding named = byRef.containsKey(f.ref()) ? new Finding(scan.longRef(f.ref()), f.severity(),
                         f.file(), f.title()) : f;

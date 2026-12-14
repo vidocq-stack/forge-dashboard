@@ -60,7 +60,7 @@ class SecurityReportTest {
 
     /**
      * As status.py: a second folder of the same date that reuses an id is read as {@code <date><time>-<id>}, the
-     * folders taken in name order; an issue names either form.
+     * oldest scan first; an issue names either form.
      */
     @Test
     void aSecondFolderOfTheSameDateKeepsItsFindings() {
@@ -80,6 +80,24 @@ class SecurityReportTest {
         assertEquals(0, report.outsideIssues());
         assertEquals(List.of(), report.unknownRefs());
         assertEquals(List.of("20261213-F1", "20261213230140-F1"),
+                report.findings().stream().map(t -> t.finding().ref()).toList());
+    }
+
+    /** The oldest scan keeps the short ref, whatever the modules in the folder's name. */
+    @Test
+    void theOldestScanOfADayKeepsTheShortRef() {
+        SecurityReport report = report(List.of(
+                scan("CLAUDE-SECURITY-foy-20261214-124236",
+                        List.of(finding("20261214-F1", "LOW", "c/web/foy/B.java")),
+                        "2026-12-14T12:42:36Z", "bbbb222", "c/web/foy"),
+                scan("CLAUDE-SECURITY-kerckhoffs-20261214-094845",
+                        List.of(finding("20261214-F1", "HIGH", "c/transport/chappe/A.java")),
+                        "2026-12-14T09:48:45Z", "aaaa111", "c/transport/chappe")),
+                List.of(issue(1, "closed", "- `20261214-F1`")));
+
+        assertEquals(1, unit(report, "chappe").counts().fixed());
+        assertEquals(0, unit(report, "foy").counts().fixed());
+        assertEquals(List.of("20261214-F1", "20261214124236-F1"),
                 report.findings().stream().map(t -> t.finding().ref()).toList());
     }
 

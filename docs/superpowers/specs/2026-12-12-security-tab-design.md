@@ -15,7 +15,7 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
 - **Scan folders**: the root folders named `CLAUDE-SECURITY-<modules>-<YYYYMMDD>-<HHMMSS>`; the date is the
   second-to-last dash part. Findings come from `FINDINGS-TRIAGE.jsonl` (only `verdict == "valid"`) when the folder
   has one, else from `CLAUDE-SECURITY-RESULTS.jsonl`. A finding's ref is `<date>-<id>`, its severity in upper case;
-  when a folder of the same date already holds that id (folders in name order), `<date><time>-<id>`.
+  when a folder of the same date already holds that id (folders walked oldest first, by the date and time of their names), `<date><time>-<id>`.
 - **Issues** of the scans repository (`state=all&type=issues`, every page): an issue tracks the refs its body lists
   as lines ``- `<date>-F<n>` `` or ``- `<date><time>-F<n>` `` (each ref once, body order). Issue state: open; closed with a label `wontfix`,
   `invalid` or `duplicate` = dismissed; any other closed one = fixed. Finding state: no issue; else open if one of
