@@ -18,6 +18,11 @@ public record Scan(String folder, List<Finding> findings, ScanRevision revision)
         return ScanReports.date(folder);
     }
 
+    /** A ref of this folder with its time after the date: {@code 20261213-F1} as {@code 20261213230140-F1}. */
+    public String longRef(String ref) {
+        return date() + folder.substring(folder.lastIndexOf('-') + 1) + ref.substring(date().length());
+    }
+
     /** When it ran: the revision's {@code generated_at}, else the folder's timestamp; {@code null} if neither. */
     public Instant when() {
         return revision != null && revision.generatedAt() != null ? revision.generatedAt()

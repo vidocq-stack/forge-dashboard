@@ -14,9 +14,10 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
 
 - **Scan folders**: the root folders named `CLAUDE-SECURITY-<modules>-<YYYYMMDD>-<HHMMSS>`; the date is the
   second-to-last dash part. Findings come from `FINDINGS-TRIAGE.jsonl` (only `verdict == "valid"`) when the folder
-  has one, else from `CLAUDE-SECURITY-RESULTS.jsonl`. A finding's ref is `<date>-<id>`, its severity in upper case.
+  has one, else from `CLAUDE-SECURITY-RESULTS.jsonl`. A finding's ref is `<date>-<id>`, its severity in upper case;
+  when a folder of the same date already holds that id (folders in name order), `<date><time>-<id>`.
 - **Issues** of the scans repository (`state=all&type=issues`, every page): an issue tracks the refs its body lists
-  as lines ``- `<date>-F<n>` `` (each ref once, body order). Issue state: open; closed with a label `wontfix`,
+  as lines ``- `<date>-F<n>` `` or ``- `<date><time>-F<n>` `` (each ref once, body order). Issue state: open; closed with a label `wontfix`,
   `invalid` or `duplicate` = dismissed; any other closed one = fixed. Finding state: no issue; else open if one of
   its issues is open; else fixed if one is fixed; else dismissed.
 - **Component of a finding**: the components.json entry with the longest folder holding its `file`.
@@ -24,7 +25,7 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
   - a file under `vidocq-runtime/` belongs to the **Runtime** row (its extension module when it is in one, else
     « vidocq-runtime, other modules »); `status.py` names it `other`. A file outside every tracked component
     (`vidocq-parent`, the incubator, the root) is « Other files », counted in the total only.
-  - `status.py` stops on a ref that two folders of the same date hold, or that an issue names and no report holds;
+  - `status.py` stops on an id already held under both its refs, or that an issue names and no report holds;
     the dashboard keeps the first finding, skips the unknown ref and names it under the issues list.
   - The issues that list no ref (« found outside the scans ») are not counted, as in `STATUS.md`; the tab says how
     many there are.

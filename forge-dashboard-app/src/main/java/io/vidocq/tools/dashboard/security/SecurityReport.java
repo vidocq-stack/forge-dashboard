@@ -31,8 +31,11 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                              Counts other, List<TrackedFinding> findings, List<TrackedIssue> issues, int outsideIssues,
                              List<String> unknownRefs) {
 
-    /** An issue tracks the refs its body lists, one per line: {@code - `20261201-F7`}. */
-    private static final Pattern REFERENCE = Pattern.compile("^- `(\\d{8}-F\\d+)`",
+    /**
+     * An issue tracks the refs its body lists, one per line: {@code - `20261201-F7`}, or with the time of the folder
+     * after the date, {@code - `20261213230140-F1`}.
+     */
+    private static final Pattern REFERENCE = Pattern.compile("^- `(\\d{8}(?:\\d{6})?-F\\d+)`",
             Pattern.MULTILINE | Pattern.UNIX_LINES);
     private static final List<String> SEVERITIES = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
     private static final String INCUBATOR = "incubator";
@@ -89,10 +92,7 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                                     List<String> runtimeModules) {
         List<SecurityUnit> units = units(scans, components, runtimeModules);
 
-        Map<String, Finding> byRef = new LinkedHashMap<>();
-        for (Scan scan : scans) {
-            scan.findings().forEach(f -> byRef.putIfAbsent(f.ref(), f));
-        }
+        Map<String, Finding> byRef = byRef(scans);
         Map<String, List<ForgeIssue>> issuesOf = new LinkedHashMap<>();
         List<ForgeIssue> sorted = issues.stream().sorted(Comparator.comparingInt(ForgeIssue::number)).toList();
         Set<String> unknown = new LinkedHashSet<>();
@@ -148,6 +148,22 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                 (int) components4.stream().filter(UnitStatus::scanned).count(), components4.size(),
                 Counts.of(findings.stream().filter(f -> f.unit() == null).toList()), findings, trackedIssues, outside,
                 List.copyOf(unknown));
+    }
+
+    /**
+     * The findings of every folder, by ref, as {@code status.py} reads them: the folders in name order; an id that a
+     * folder of the same date already holds is {@code <date><time>-<id>}.
+     */
+    private static Map<String, Finding> byRef(List<Scan> scans) {
+        Map<String, Finding> byRef = new LinkedHashMap<>();
+        for (Scan scan : scans.stream().sorted(Comparator.comparing(Scan::folder)).toList()) {
+            for (Finding f : scan.findings()) {
+                Finding named = byRef.containsKey(f.ref()) ? new Finding(scan.longRef(f.ref()), f.severity(),
+                        f.file(), f.title()) : f;
+                byRef.putIfAbsent(named.ref(), named);
+            }
+        }
+        return byRef;
     }
 
     /**

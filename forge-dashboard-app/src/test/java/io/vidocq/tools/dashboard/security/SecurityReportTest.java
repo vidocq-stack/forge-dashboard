@@ -58,6 +58,31 @@ class SecurityReportTest {
         return report.profiles().stream().filter(p -> p.profile() == profile).findFirst().orElseThrow();
     }
 
+    /**
+     * As status.py: a second folder of the same date that reuses an id is read as {@code <date><time>-<id>}, the
+     * folders taken in name order; an issue names either form.
+     */
+    @Test
+    void aSecondFolderOfTheSameDateKeepsItsFindings() {
+        SecurityReport report = report(List.of(
+                scan("CLAUDE-SECURITY-foy-20261213-230140",
+                        List.of(finding("20261213-F1", "LOW", "c/web/foy/B.java")),
+                        "2026-12-13T23:01:40Z", "bbbb222", "c/web/foy"),
+                scan("CLAUDE-SECURITY-chappe-20261213-195954",
+                        List.of(finding("20261213-F1", "HIGH", "c/transport/chappe/A.java")),
+                        "2026-12-13T19:59:54Z", "aaaa111", "c/transport/chappe")),
+                List.of(issue(1, "closed", "- `20261213-F1`"), issue(2, "open", "- `20261213230140-F1`")));
+
+        assertEquals(2, report.total().findings());
+        assertEquals(1, unit(report, "chappe").counts().fixed());
+        assertEquals(1, unit(report, "foy").counts().findings());
+        assertEquals(1, unit(report, "foy").counts().open());
+        assertEquals(0, report.outsideIssues());
+        assertEquals(List.of(), report.unknownRefs());
+        assertEquals(List.of("20261213-F1", "20261213230140-F1"),
+                report.findings().stream().map(t -> t.finding().ref()).toList());
+    }
+
     @Test
     void theRefsOfAnIssueAreItsListLinesEachOnce() {
         assertEquals(List.of("20261201-F7", "20261202-F9"), SecurityReport.refs("""
@@ -322,14 +347,19 @@ class SecurityReportTest {
         assertNull(Counts.percent(0, 0));
     }
 
-    /** Two folders of the same date with the same id: the first one holds the ref. */
+    /** The short ref and the one with the time both taken: status.py stops; here the first ones keep them. */
     @Test
     void aRefIsKeptOnce() {
         SecurityReport report = report(List.of(
-                new Scan("CLAUDE-SECURITY-a-20261201-000000", List.of(finding("20261201-F1", "HIGH", "c/web/foy/A")), null),
-                new Scan("CLAUDE-SECURITY-b-20261201-010000", List.of(finding("20261201-F1", "LOW", "c/web/foy/B")), null)),
+                new Scan("CLAUDE-SECURITY-a-20261201-000000",
+                        List.of(finding("20261201-F1", "HIGH", "c/web/foy/A")), null),
+                new Scan("CLAUDE-SECURITY-b-20261201-000000",
+                        List.of(finding("20261201-F1", "MEDIUM", "c/web/foy/B")), null),
+                new Scan("CLAUDE-SECURITY-c-20261201-000000",
+                        List.of(finding("20261201-F1", "LOW", "c/web/foy/C")), null)),
                 List.of());
-        assertEquals(1, report.total().findings());
-        assertEquals(1, report.total().high());
+        assertEquals(List.of("20261201-F1", "20261201000000-F1"),
+                report.findings().stream().map(t -> t.finding().ref()).toList());
+        assertEquals(0, report.total().low());
     }
 }
