@@ -75,6 +75,15 @@ public interface ForgeApi {
     /** Every issue of the repository, open or closed, pull requests aside, all pages. */
     List<ForgeIssue> listIssues(String owner, String repo);
 
+    /** Every milestone of the repository, open or closed, all pages. */
+    List<ForgeMilestone> listMilestones(String owner, String repo);
+
+    /** Every tag of the repository, all pages. */
+    List<ForgeTag> listTags(String owner, String repo);
+
+    /** Every issue of a milestone, open or closed, pull requests aside, all pages. */
+    List<ForgeIssue> listMilestoneIssues(String owner, String repo, int milestoneId);
+
     /** Whether the token may read the organisation's runners. */
     boolean canReadRunners(String org);
 }

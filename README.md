@@ -34,6 +34,17 @@ ajoute depuis l'interface). Un onglet par org, six vues :
   nombre de jobs terminés, leurs échecs et annulations, et leurs durées (min, médiane, moyenne, p90, max). Les durées
   des jobs ne prennent que les succès et les échecs ; un job sauté ne compte pas. Une PR abandonnée avant cette
   version n'a pas de date de fermeture : elle n'est comptée que si elle est mise à jour depuis.
+- **Roadmap** : ce qui est fait et ce qui reste par version du monorepo (`DASHBOARD_ROADMAP_REPO`), la même vue
+  pour toutes les orgs. Les versions viennent des jalons : « En cours et à venir » (la plus proche échéance d'abord) et
+  « Livrées » (la dernière d'abord). Une version est livrée quand son tag existe (`v<version>`, sa date est celle du
+  commit du tag). Pour chacune : état, avancement (issues fermées sur toutes, en % à partir de 5 issues, sinon les
+  seuls comptes), date (livraison ou échéance), contenu du plan de versions de `DASHBOARD_ROADMAP_FILE`
+  (`vidocq-runtime/ROADMAP.md`, tableau « Release plan », lu avec tolérance) ; un clic déplie les issues restantes et
+  faites. Le jalon `Backlog` n'est pas une version. **Les incohérences sont affichées** dans un cadre en haut (et un ⚠
+  sur la version), avec un lien vers le jalon à corriger : jalon encore ouvert alors que le tag existe, ou avec des
+  issues ouvertes ; jalon fermé sans tag (hors RC) ; échéance dépassée avec des issues ouvertes ; version absente du
+  plan, ou du plan sans jalon ; plan qui dit « released » sans tag, ou qui ne le dit pas alors que le tag existe.
+  Lue toutes les 10 min (bouton Rescanner).
 - **Sécurité** : les scans Claude Security des composants du monorepo, lus dans le dépôt privé
   `Vidocq/vidocq-security-scans` (`DASHBOARD_SECURITY_REPO`) et ses issues, la même vue pour toutes les orgs (les onglets d’org y sont masqués). Une
   ligne par profil — Core, Web (preview comprise : kerckhoffs, noether), Micro, Transport (chappe) et Runtime (ses
@@ -154,6 +165,8 @@ dashboard, avec le même effet.
 | `FORGEJO_TOKEN` | oui | | Jeton de service : lecture des repos, PR, commits, et des runners de chaque org (owner de l'org) ; lecture du dépôt privé des scans de sécurité pour l'onglet Sécurité |
 | `DASHBOARD_SECURITY_REPO` | non | `Vidocq/vidocq-security-scans` | Dépôt des scans de sécurité et de leurs issues |
 | `DASHBOARD_SECURITY_MONOREPO` | non | `Vidocq/vidocq` | Monorepo scanné : `components.json`, modules du runtime, liens vers le code scanné |
+| `DASHBOARD_ROADMAP_REPO` | non | `Vidocq/vidocq` | Dépôt dont les jalons, tags et plan de versions forment la roadmap |
+| `DASHBOARD_ROADMAP_FILE` | non | `vidocq-runtime/ROADMAP.md` | Fichier (branche `main`) dont le tableau « Release plan » donne le contenu de chaque version |
 | `SONAR_URL` | non | `https://sonar.vidocq.dev` | Serveur Sonar (clé projet `vidocq-<repo>`) |
 | `SONAR_TOKEN` | non | | Jeton Sonar, pour lire mesures et quality gates |
 | `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | oui | | Application OAuth2 CodeFloe |

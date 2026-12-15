@@ -93,7 +93,7 @@ class MainViewIntegrationTest {
         TestUi.run(Locale.FRENCH, () -> {
             MainView view = mainView();
             Component toggle = toggleRow(button(view, "Projets"));
-            assertEquals(List.of("Projets", "PR", "CI", "Commiters", "Stats", "Sécurité"),
+            assertEquals(List.of("Projets", "PR", "CI", "Commiters", "Stats", "Roadmap", "Sécurité"),
                     toggle.getChildren().map(b -> ((Button) b).getText()).toList());
 
             button(view, "PR").click();
@@ -121,6 +121,25 @@ class MainViewIntegrationTest {
             button(view, "Stats").click();
 
             assertTrue(descendants(view).anyMatch(StatsPanel.class::isInstance), "the stats tab is shown");
+        });
+    }
+
+    /** The roadmap tab comes before the security tab, the same for every org: the org tabs are hidden there. */
+    @Test
+    void theRoadmapTabHidesTheOrgTabs() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+            Tabs tabs = descendants(view).filter(Tabs.class::isInstance).map(Tabs.class::cast).findFirst()
+                    .orElseThrow();
+
+            button(view, "Roadmap").click();
+
+            assertTrue(descendants(view).anyMatch(RoadmapPanel.class::isInstance), "the roadmap tab is shown");
+            assertFalse(tabs.isVisible(), "no org to choose on the roadmap tab");
+            assertTrue(button(view, "Rescanner").isVisible(), "the rescan button serves it");
+
+            button(view, "Stats").click();
+            assertTrue(tabs.isVisible(), "back with the other views");
         });
     }
 

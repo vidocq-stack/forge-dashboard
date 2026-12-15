@@ -3,7 +3,7 @@ package io.vidocq.tools.dashboard.live;
 /** What changed in the live state; the listeners read the new state themselves. */
 public sealed interface ChangeEvent permits ChangeEvent.RunnersChanged, ChangeEvent.PullsChanged,
         ChangeEvent.SonarChanged, ChangeEvent.CommitsChanged, ChangeEvent.HealthChanged, ChangeEvent.OrgsChanged,
-        ChangeEvent.SecurityChanged {
+        ChangeEvent.SecurityChanged, ChangeEvent.RoadmapChanged {
 
     record RunnersChanged(String org) implements ChangeEvent {
     }
@@ -25,5 +25,9 @@ public sealed interface ChangeEvent permits ChangeEvent.RunnersChanged, ChangeEv
 
     /** The security scans or their issues were read again. */
     record SecurityChanged() implements ChangeEvent {
+    }
+
+    /** The milestones, tags or release plan were read again. */
+    record RoadmapChanged() implements ChangeEvent {
     }
 }

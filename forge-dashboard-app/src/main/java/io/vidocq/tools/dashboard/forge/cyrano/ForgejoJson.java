@@ -5,6 +5,8 @@ import io.vidocq.tools.dashboard.domain.RawCommit;
 import io.vidocq.tools.dashboard.forge.CombinedStatus;
 import io.vidocq.tools.dashboard.forge.ForgeEntry;
 import io.vidocq.tools.dashboard.forge.ForgeIssue;
+import io.vidocq.tools.dashboard.forge.ForgeMilestone;
+import io.vidocq.tools.dashboard.forge.ForgeTag;
 import io.vidocq.tools.dashboard.forge.ForgeJob;
 import io.vidocq.tools.dashboard.forge.ForgePull;
 import io.vidocq.tools.dashboard.forge.ForgeRepo;
@@ -109,6 +111,37 @@ public final class ForgejoJson {
 
     public record RawIssue(int number, String title, String state, List<RawLabel> labels, String body,
                            @JsonbProperty("html_url") String htmlUrl) {
+    }
+
+    public record RawMilestone(int id, String title, String state, @JsonbProperty("open_issues") int openIssues,
+                               @JsonbProperty("closed_issues") int closedIssues,
+                               @JsonbProperty("due_on") String dueOn, String description) {
+    }
+
+    public record RawTagCommit(String created) {
+    }
+
+    public record RawTag(String name, RawTagCommit commit) {
+    }
+
+    /** A page of milestones; a due date of the year 1 or so means none. */
+    public static List<ForgeMilestone> toMilestones(String json) {
+        return list(json, RawMilestone[].class).stream()
+                .map(m -> new ForgeMilestone(m.id(), m.title(), m.state(), m.openIssues(), m.closedIssues(),
+                        due(m.dueOn()), m.description()))
+                .toList();
+    }
+
+    /** A page of tags, with the date of each one's commit. */
+    public static List<ForgeTag> toTags(String json) {
+        return list(json, RawTag[].class).stream()
+                .map(t -> new ForgeTag(t.name(), t.commit() == null ? null : instant(t.commit().created())))
+                .toList();
+    }
+
+    private static Instant due(String text) {
+        Instant at = instant(text);
+        return at == null || at.isBefore(Instant.parse("1971-01-01T00:00:00Z")) ? null : at;
     }
 
     public static List<ForgeRepo> toRepos(String json) {

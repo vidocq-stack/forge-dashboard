@@ -49,6 +49,12 @@ public class FakeForgeApi implements ForgeApi {
     public final Map<String, List<ForgeIssue>> issues = new HashMap<>();
     /** orgs whose runners the token may not read. */
     public final List<String> runnersForbidden = new ArrayList<>();
+    /** "owner/repo" → its milestones; absent: a 404. */
+    public final Map<String, List<ForgeMilestone>> milestones = new HashMap<>();
+    /** "owner/repo" → its tags. */
+    public final Map<String, List<ForgeTag>> tags = new HashMap<>();
+    /** "owner/repo#milestone id" → the issues of that milestone. */
+    public final Map<String, List<ForgeIssue>> milestoneIssues = new HashMap<>();
     /** Method name → number of calls. */
     public final Map<String, Integer> calls = new ConcurrentHashMap<>();
     /** The {@code since} of each {@link #listCommits} call, in order. */
@@ -209,6 +215,24 @@ public class FakeForgeApi implements ForgeApi {
     public List<ForgeIssue> listIssues(String owner, String repo) {
         enter("listIssues", owner, repo);
         return List.copyOf(found(issues.get(owner + "/" + repo), "issues of " + owner + "/" + repo));
+    }
+
+    @Override
+    public List<ForgeMilestone> listMilestones(String owner, String repo) {
+        enter("listMilestones", owner, repo);
+        return List.copyOf(found(milestones.get(owner + "/" + repo), "milestones of " + owner + "/" + repo));
+    }
+
+    @Override
+    public List<ForgeTag> listTags(String owner, String repo) {
+        enter("listTags", owner, repo);
+        return List.copyOf(tags.getOrDefault(owner + "/" + repo, List.of()));
+    }
+
+    @Override
+    public List<ForgeIssue> listMilestoneIssues(String owner, String repo, int milestoneId) {
+        enter("listMilestoneIssues", owner, repo);
+        return List.copyOf(milestoneIssues.getOrDefault(owner + "/" + repo + "#" + milestoneId, List.of()));
     }
 
     @Override

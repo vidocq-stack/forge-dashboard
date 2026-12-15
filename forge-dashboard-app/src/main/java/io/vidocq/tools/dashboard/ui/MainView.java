@@ -48,7 +48,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The dashboard: one tab per tracked org, the toggle {@code Projects | PR | CI | Committers | Stats | Security} in the middle of the header,
+ * The dashboard: one tab per tracked org, the toggle {@code Projects | PR | CI | Committers | Stats | Roadmap | Security} in the middle of the header,
  * the freshness badge and the user menu on the right, and the panel of the current view for the current org below.
  * The view, the period, the org tab and the language come back from the user's preferences; each change is saved. The
  * language is the browser's (Vaadin picks it among the dashboard's) unless the user chose one in the avatar menu. On a
@@ -73,6 +73,7 @@ public class MainView extends VerticalLayout {
     private final Instance<CommittersPanel> committers;
     private final Instance<StatsPanel> statistics;
     private final Instance<SecurityPanel> security;
+    private final Instance<RoadmapPanel> roadmap;
     private final Optional<DashboardUser> user;
     private final Messages messages;
     private final Tabs orgTabs = new Tabs();
@@ -96,6 +97,7 @@ public class MainView extends VerticalLayout {
     public MainView(ChangeBus bus, UserPrefs prefs, OrgRegistry orgs, CollectorScheduler collector, Clock clock,
             Instance<ProjectsPanel> projects, Instance<PullsPanel> pulls, Instance<CiPanel> ci,
             Instance<CommittersPanel> committers, Instance<StatsPanel> statistics, Instance<SecurityPanel> security,
+            Instance<RoadmapPanel> roadmap,
             OrgAdmin admin) {
         this.prefs = prefs;
         this.orgs = orgs;
@@ -106,6 +108,7 @@ public class MainView extends VerticalLayout {
         this.committers = committers;
         this.statistics = statistics;
         this.security = security;
+        this.roadmap = roadmap;
         this.collector = collector;
         this.user = CurrentUser.get();
         this.current = user.map(u -> prefs.load(u.login())).orElseGet(() -> UserPreferences.defaults("?"));
@@ -207,6 +210,8 @@ public class MainView extends VerticalLayout {
             panel.narrow(narrow);
         } else if (shown instanceof SecurityPanel panel) {
             panel.narrow(narrow);
+        } else if (shown instanceof RoadmapPanel panel) {
+            panel.narrow(narrow);
         }
     }
 
@@ -250,7 +255,11 @@ public class MainView extends VerticalLayout {
             return;
         }
         rescan.setEnabled(false);
-        Rescan outcome = current.view() == ViewMode.SECURITY ? collector.rescanSecurity() : collector.rescanPulls(org);
+        Rescan outcome = switch (current.view()) {
+            case SECURITY -> collector.rescanSecurity();
+            case ROADMAP -> collector.rescanRoadmap();
+            default -> collector.rescanPulls(org);
+        };
         String said = messages.text("header.rescan." + outcome.name());
         rescanNote.setText(said);
         rescanNote.setVisible(true);
@@ -277,7 +286,11 @@ public class MainView extends VerticalLayout {
 
     /** What the « Rescan » button reads for the view shown. */
     private String rescanHint() {
-        return messages.text(current.view() == ViewMode.SECURITY ? "header.rescan.security.hint" : "header.rescan.hint");
+        return messages.text(switch (current.view()) {
+            case SECURITY -> "header.rescan.security.hint";
+            case ROADMAP -> "header.rescan.roadmap.hint";
+            default -> "header.rescan.hint";
+        });
     }
 
     private void onNarrow(Component component, String property, String value) {
@@ -373,10 +386,10 @@ public class MainView extends VerticalLayout {
     private void showContent() {
         content.removeAll();
         shown = null;
-        // the security scans are the same for every org: nothing to choose there
-        orgTabs.setVisible(current.view() != ViewMode.SECURITY);
+        // the roadmap and the security scans are the same for every org: nothing to choose there
+        orgTabs.setVisible(current.view() != ViewMode.SECURITY && current.view() != ViewMode.ROADMAP);
         rescan.setVisible(org != null && (current.view() == ViewMode.PROJECTS || current.view() == ViewMode.PULLS
-                || current.view() == ViewMode.SECURITY));
+                || current.view() == ViewMode.ROADMAP || current.view() == ViewMode.SECURITY));
         if (rescan.isEnabled()) {
             rescan.getElement().setAttribute("title", rescanHint());
         }
@@ -394,6 +407,7 @@ public class MainView extends VerticalLayout {
             case COMMITTERS -> committers.get().narrow(narrow).forOrg(org, current.periodDays(),
                     days -> save(current.withPeriodDays(days)));
             case STATS -> statistics.get().forOrg(org, current.periodDays(), days -> save(current.withPeriodDays(days)));
+            case ROADMAP -> roadmap.get().narrow(narrow).forView();
             case SECURITY -> security.get().narrow(narrow).forView();
         };
         content.add(shown);

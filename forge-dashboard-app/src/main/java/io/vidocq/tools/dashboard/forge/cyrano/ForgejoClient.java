@@ -90,6 +90,24 @@ public interface ForgejoClient {
                     @QueryParam("page") int page, @QueryParam("limit") int limit);
 
     @GET
+    @Path("/repos/{owner}/{repo}/issues")
+    Response milestoneIssues(@PathParam("owner") String owner, @PathParam("repo") String repo,
+                             @QueryParam("state") String state, @QueryParam("type") String type,
+                             @QueryParam("milestones") String milestones, @QueryParam("page") int page,
+                             @QueryParam("limit") int limit);
+
+    @GET
+    @Path("/repos/{owner}/{repo}/milestones")
+    Response milestones(@PathParam("owner") String owner, @PathParam("repo") String repo,
+                        @QueryParam("state") String state, @QueryParam("page") int page,
+                        @QueryParam("limit") int limit);
+
+    @GET
+    @Path("/repos/{owner}/{repo}/tags")
+    Response tags(@PathParam("owner") String owner, @PathParam("repo") String repo, @QueryParam("page") int page,
+                  @QueryParam("limit") int limit);
+
+    @GET
     @Path("/repos/{owner}/{repo}/commits/{ref}/status")
     Response status(@PathParam("owner") String owner, @PathParam("repo") String repo, @PathParam("ref") String ref,
                     @QueryParam("limit") int limit);

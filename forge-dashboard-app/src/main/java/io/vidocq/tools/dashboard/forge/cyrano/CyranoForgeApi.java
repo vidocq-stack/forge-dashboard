@@ -6,11 +6,13 @@ import io.vidocq.tools.dashboard.forge.ForgeApi;
 import io.vidocq.tools.dashboard.forge.ForgeEntry;
 import io.vidocq.tools.dashboard.forge.ForgeIssue;
 import io.vidocq.tools.dashboard.forge.ForgeJob;
+import io.vidocq.tools.dashboard.forge.ForgeMilestone;
 import io.vidocq.tools.dashboard.forge.ForgeNotFoundException;
 import io.vidocq.tools.dashboard.forge.ForgePull;
 import io.vidocq.tools.dashboard.forge.ForgeRepo;
 import io.vidocq.tools.dashboard.forge.ForgeRun;
 import io.vidocq.tools.dashboard.forge.ForgeRunner;
+import io.vidocq.tools.dashboard.forge.ForgeTag;
 import io.vidocq.tools.dashboard.forge.ForgeTask;
 import io.vidocq.tools.dashboard.forge.ForgeUnavailableException;
 import io.vidocq.tools.dashboard.forge.NextPage;
@@ -208,6 +210,25 @@ public class CyranoForgeApi implements ForgeApi {
     public List<ForgeIssue> listIssues(String owner, String repo) {
         return all("issues of " + owner + "/" + repo,
                 page -> api.issues(owner, repo, "all", "issues", page, LIMIT), ForgejoJson::toIssues);
+    }
+
+    @Override
+    public List<ForgeMilestone> listMilestones(String owner, String repo) {
+        return all("milestones of " + owner + "/" + repo,
+                page -> api.milestones(owner, repo, "all", page, LIMIT), ForgejoJson::toMilestones);
+    }
+
+    @Override
+    public List<ForgeTag> listTags(String owner, String repo) {
+        return all("tags of " + owner + "/" + repo, page -> api.tags(owner, repo, page, LIMIT),
+                ForgejoJson::toTags);
+    }
+
+    @Override
+    public List<ForgeIssue> listMilestoneIssues(String owner, String repo, int milestoneId) {
+        return all("issues of milestone " + milestoneId + " of " + owner + "/" + repo,
+                page -> api.milestoneIssues(owner, repo, "all", "issues", Integer.toString(milestoneId), page, LIMIT),
+                ForgejoJson::toIssues);
     }
 
     @Override

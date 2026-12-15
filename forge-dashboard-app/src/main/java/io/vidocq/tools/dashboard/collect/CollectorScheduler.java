@@ -43,6 +43,7 @@ public class CollectorScheduler {
     static final Duration RESCAN_COOLDOWN = Duration.ofSeconds(30);
     /** The key of the security rescans: the loop is not per organisation. */
     private static final String SECURITY = "security";
+    private static final String ROADMAP = "roadmap";
 
     private final OrgRegistry registry;
     private final RunnersLoop runners;
@@ -50,6 +51,7 @@ public class CollectorScheduler {
     private final SonarLoop sonar;
     private final CommitsLoop commits;
     private final SecurityLoop security;
+    private final RoadmapLoop roadmap;
     private final StatsQueries stats;
     private final ChangeBus bus;
     private final Clock clock;
@@ -58,6 +60,7 @@ public class CollectorScheduler {
     private final List<ScheduledExecutorService> executors = new CopyOnWriteArrayList<>();
     private final Rescans pullsRescans;
     private final Rescans securityRescans;
+    private final Rescans roadmapRescans;
 
     @Inject
     @ConfigProperty(name = "dashboard.collect.enabled", defaultValue = "true")
@@ -101,20 +104,26 @@ public class CollectorScheduler {
     long securitySeconds;
 
     @Inject
+    @ConfigProperty(name = "dashboard.collect.roadmap.seconds", defaultValue = "600")
+    long roadmapSeconds;
+
+    @Inject
     public CollectorScheduler(OrgRegistry registry, RunnersLoop runners, PullsLoop pulls, SonarLoop sonar,
-                              CommitsLoop commits, SecurityLoop security, StatsQueries stats, ChangeBus bus,
-                              Clock clock) {
+                              CommitsLoop commits, SecurityLoop security, RoadmapLoop roadmap, StatsQueries stats,
+                              ChangeBus bus, Clock clock) {
         this.registry = registry;
         this.runners = runners;
         this.pulls = pulls;
         this.sonar = sonar;
         this.commits = commits;
         this.security = security;
+        this.roadmap = roadmap;
         this.stats = stats;
         this.bus = bus;
         this.clock = clock;
         this.pullsRescans = new Rescans("pulls", RESCAN_COOLDOWN, clock, pulls::tick);
         this.securityRescans = new Rescans("security", RESCAN_COOLDOWN, clock, key -> security.tick());
+        this.roadmapRescans = new Rescans("roadmap", RESCAN_COOLDOWN, clock, key -> roadmap.tick());
     }
 
     public void onStart(@Observes Startup event) {
@@ -140,6 +149,8 @@ public class CollectorScheduler {
                         ? backfill : next);
         securityRescans.attach(schedule("security", securitySeconds, Duration.ofSeconds(20),
                 securityRescans.scheduled(security::tick), UnaryOperator.identity()));
+        roadmapRescans.attach(schedule("roadmap", roadmapSeconds, Duration.ofSeconds(25),
+                roadmapRescans.scheduled(roadmap::tick), UnaryOperator.identity()));
         schedule("purge", purgeSeconds, Duration.ofMinutes(5), this::purge, UnaryOperator.identity());
         LOG.log(System.Logger.Level.INFO, "Collector loops started for " + registry.activeOrgs());
     }
@@ -164,6 +175,11 @@ public class CollectorScheduler {
      */
     public Rescan rescanSecurity() {
         return securityRescans.request(SECURITY);
+    }
+
+    /** A pass of the roadmap loop now: the milestones, tags and release plan; the same guards as above. */
+    public Rescan rescanRoadmap() {
+        return roadmapRescans.request(ROADMAP);
     }
 
     public List<LoopHealth> health() {
