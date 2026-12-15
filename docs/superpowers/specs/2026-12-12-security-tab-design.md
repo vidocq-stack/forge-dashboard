@@ -27,8 +27,11 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
     (`vidocq-parent`, the incubator, the root) is « Other files », counted in the total only.
   - `status.py` stops on an id already held under both its refs, or that an issue names and no report holds;
     the dashboard keeps the first finding, skips the unknown ref and names it under the issues list.
-  - The issues that list no ref (« found outside the scans ») are not counted, as in `STATUS.md`; the tab says how
-    many there are.
+  - The issues that list no ref (« found outside the scans ») are not counted by `STATUS.md`. The tab lists them
+    with the others (a « outside the scans » pill, filter « Origin ») and offers a box that counts them: each then
+    stands for a finding of its own, its severity from its `severity/*` label, its row from its `component/*` label
+    (`runtime`: the rest of the runtime; a name with no row: « other »), its state from the issue. Unticked, the
+    figures are those of `STATUS.md`. The box is for the view in front of the user; it is not remembered.
 
 ## Coverage (new)
 
@@ -63,7 +66,7 @@ components, from the private repository `Vidocq/vidocq-security-scans` and its i
   runtime modules. « Partial » scans (researchers that did not return) are not marked yet: no file says so.
 - « Not scanned yet »: per profile, the components (or modules) no scan covers.
 - « Issues »: number (link to the issue), state, highest severity of its findings, components, title, refs;
-  filters by profile, component and state. On a phone: number, state, title.
+  filters by profile, component, state and origin (from a scan, outside the scans). On a phone: number, state, title.
 - States: « reading… » until the first pass, « no access » when the token cannot read the repository (Forgejo
   answers 404 for a private repository it hides), and the data otherwise. A failed pass keeps the last data; the
   freshness badge says the loop is late.

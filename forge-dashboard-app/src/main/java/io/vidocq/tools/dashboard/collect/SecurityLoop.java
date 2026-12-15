@@ -104,7 +104,8 @@ public class SecurityLoop {
             return;
         }
         SecurityReport report = SecurityReport.of(scans, issues, components, runtimeModules);
-        state.set(SecuritySnapshot.ready(scansRepo, monorepo, report, scansHead, clock.instant()));
+        SecurityReport withOutside = SecurityReport.of(scans, issues, components, runtimeModules, true);
+        state.set(SecuritySnapshot.ready(scansRepo, monorepo, report, withOutside, scansHead, clock.instant()));
     }
 
     private Optional<RawCommit> latest(Repo repo) {

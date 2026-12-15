@@ -72,6 +72,8 @@ class SecurityLoopTest {
         assertEquals(SCANS, snapshot.repo());
         assertEquals(SCANS_HEAD, snapshot.scansHead());
         assertEquals(T0, snapshot.readAt());
+        assertEquals(snapshot.report().total().findings() + 101, snapshot.withOutside().total().findings(),
+                "the same report, the issues found outside the scans counted");
         assertEquals(List.of(194, 56, 23, 115), List.of(report().total().findings(), report().total().noIssue(),
                 report().total().open(), report().total().fixed()));
         assertEquals(List.of(7, 53), List.of(runtime().scanned(), runtime().total()));

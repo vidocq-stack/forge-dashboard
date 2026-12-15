@@ -111,7 +111,12 @@ class SecurityModelTest {
     @Test
     void theIssuesAndTheirFilters() {
         List<SecurityModel.IssueRow> all = SecurityModel.issues(report, null, null, null);
-        assertEquals(88, all.size());
+        assertEquals(88 + 101, all.size(), "the issues of the scans, and those found outside them");
+        assertEquals(88, SecurityModel.issues(report, null, null, null, SecurityModel.Origin.SCANS).size());
+        List<SecurityModel.IssueRow> outside = SecurityModel.issues(report, null, null, null,
+                SecurityModel.Origin.OUTSIDE);
+        assertEquals(101, outside.size());
+        assertTrue(outside.stream().allMatch(i -> i.outside() && i.refs().isEmpty()));
         assertEquals(IssueState.OPEN, all.getFirst().state());
         SecurityModel.IssueRow one = all.stream().filter(i -> i.number() == 1).findFirst().orElseThrow();
         assertEquals("https://codefloe.com/Vidocq/vidocq-security-scans/issues/1", one.url());

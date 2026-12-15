@@ -2,6 +2,7 @@ package io.vidocq.tools.dashboard.ui;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
@@ -45,7 +46,9 @@ class SecurityPanelTest {
     private static SecuritySnapshot ready() {
         SecurityReport report = SecurityReport.of(SecurityFixtures.scans(), SecurityFixtures.issues(),
                 SecurityFixtures.components(), SecurityFixtures.runtimeModules());
-        return SecuritySnapshot.ready(SecurityFixtures.SCANS, SecurityFixtures.MONOREPO, report,
+        SecurityReport counting = SecurityReport.of(SecurityFixtures.scans(), SecurityFixtures.issues(),
+                SecurityFixtures.components(), SecurityFixtures.runtimeModules(), true);
+        return SecuritySnapshot.ready(SecurityFixtures.SCANS, SecurityFixtures.MONOREPO, report, counting,
                 SecurityFixtures.SCANS_HEAD, READ);
     }
 
@@ -157,6 +160,24 @@ class SecurityPanelTest {
                 texts(TestUi.get(Locale.FRENCH, () -> panel.fixedShare(clean))));
     }
 
+    /** The box counts the issues found outside the scans in the rows; unticked, they are only listed. */
+    @Test
+    void theOutsideIssuesCanBeCounted() {
+        SecurityPanel panel = panel(ready());
+        @SuppressWarnings("unchecked")
+        Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
+        int before = rows(summary).getLast().counts().findings();
+        Checkbox box = descendants(panel).filter(Checkbox.class::isInstance).map(c -> (Checkbox) c).findFirst()
+                .orElseThrow();
+        assertFalse(box.getValue());
+        assertTrue(box.getLabel().contains("101"), box.getLabel());
+
+        box.setValue(true);
+        assertEquals(before + 101, rows(summary).getLast().counts().findings());
+        box.setValue(false);
+        assertEquals(before, rows(summary).getLast().counts().findings());
+    }
+
     private static SecurityModel.Row row(List<SecurityModel.Row> rows, String name) {
         return rows.stream().filter(r -> r.name().equals(name)).findFirst().orElseThrow();
     }
@@ -172,10 +193,10 @@ class SecurityPanelTest {
         @SuppressWarnings("unchecked")
         Grid<SecurityModel.IssueRow> issues = (Grid<SecurityModel.IssueRow>) grids(panel).get(1);
         List<SecurityModel.IssueRow> shown = rows(issues);
-        assertEquals(20, shown.size());
+        long outsideOpen = ready().report().outside().stream().filter(o -> o.state() == IssueState.OPEN).count();
+        assertEquals(20 + outsideOpen, shown.size(), "20 from the scans, the others found outside them");
         assertTrue(shown.stream().allMatch(i -> i.state() == IssueState.OPEN));
-        assertTrue(texts(panel).contains("101 autres issues ont été relevées hors des scans : elles ne sont pas "
-                + "comptées."), texts(panel).toString());
+        assertEquals(20, shown.stream().filter(i -> !i.outside()).count());
     }
 
     private static List<Grid<?>> grids(Component root) {

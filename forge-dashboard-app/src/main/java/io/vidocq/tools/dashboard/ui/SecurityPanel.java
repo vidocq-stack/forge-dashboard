@@ -2,6 +2,7 @@ package io.vidocq.tools.dashboard.ui;
 
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.checkbox.Checkbox;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
@@ -60,9 +61,11 @@ public class SecurityPanel extends Div {
     private final ComboBox<Profile> profileFilter = new ComboBox<>();
     private final ComboBox<String> componentFilter = new ComboBox<>();
     private final ComboBox<IssueState> stateFilter = new ComboBox<>();
+    private final ComboBox<SecurityModel.Origin> originFilter = new ComboBox<>();
+    /** Whether the issues found outside the scans count in the figures; for this view only. */
+    private final Checkbox countOutside = new Checkbox();
     private final Grid<SecurityModel.IssueRow> issues = new Grid<>();
     private final Span issuesEmpty = Parts.muted("");
-    private final Span outside = Parts.muted("");
     private final Span unknownRefs = Parts.muted("");
     private final Div body = new Div();
     private final List<Grid.Column<?>> wideOnly = new ArrayList<>();
@@ -81,12 +84,12 @@ public class SecurityPanel extends Div {
         buildIssues();
         note.setText(messages.text("security.note"));
         note.getStyle().set("display", "block").set("font-size", "var(--lumo-font-size-s)");
-        HorizontalLayout filters = new HorizontalLayout(profileFilter, componentFilter, stateFilter);
+        HorizontalLayout filters = new HorizontalLayout(profileFilter, componentFilter, stateFilter, originFilter);
         filters.setAlignItems(FlexComponent.Alignment.BASELINE);
         filters.getStyle().set("flex-wrap", "wrap");
-        body.add(source, summary, note, Parts.section(messages.text("security.notScannedTitle")), notScanned,
-                Parts.section(messages.text("security.issuesTitle")), filters, issues, issuesEmpty, outside,
-                unknownRefs);
+        countOutside.addValueChangeListener(e -> showRows());
+        body.add(source, countOutside, summary, note, Parts.section(messages.text("security.notScannedTitle")), notScanned,
+                Parts.section(messages.text("security.issuesTitle")), filters, issues, issuesEmpty, unknownRefs);
         add(status, body);
     }
 
@@ -278,9 +281,13 @@ public class SecurityPanel extends Div {
         // the room left, not the longest title: on a phone a long title would push the grid off the screen
         issues.addColumn(SecurityModel.IssueRow::title).setHeader(messages.text("security.issue.column.title"))
                 .setWidth("12rem").setFlexGrow(1);
-        wide(issues.addComponentColumn(i -> Parts.muted(i.refs()))
+        wide(issues.addComponentColumn(i -> i.outside() ? outsidePill() : Parts.muted(i.refs()))
                 .setHeader(messages.text("security.issue.column.refs")).setWidth("14rem").setFlexGrow(0));
 
+        originFilter.setLabel(messages.text("security.filter.origin"));
+        originFilter.setItems(SecurityModel.Origin.values());
+        originFilter.setItemLabelGenerator(o -> messages.text("security.origin." + o.name()));
+        originFilter.addValueChangeListener(e -> showIssues());
         profileFilter.setLabel(messages.text("security.filter.profile"));
         profileFilter.setItems(Profile.values());
         profileFilter.setItemLabelGenerator(p -> SecurityModel.profileName(p, messages));
@@ -288,7 +295,7 @@ public class SecurityPanel extends Div {
         stateFilter.setLabel(messages.text("security.filter.state"));
         stateFilter.setItems(IssueState.values());
         stateFilter.setItemLabelGenerator(s -> messages.text("security.state." + s.name()));
-        for (ComboBox<?> box : List.of(profileFilter, componentFilter, stateFilter)) {
+        for (ComboBox<?> box : List.of(profileFilter, componentFilter, stateFilter, originFilter)) {
             box.setPlaceholder(messages.text("security.filter.all"));
             box.setClearButtonVisible(true);
             box.setMaxWidth("100%");
@@ -303,6 +310,12 @@ public class SecurityPanel extends Div {
             }
         });
         stateFilter.addValueChangeListener(e -> showIssues());
+    }
+
+    private Span outsidePill() {
+        Span pill = new Span(messages.text("security.outsidePill"));
+        pill.addClassNames(Theme.PILL, Theme.PILL_ZERO);
+        return pill;
     }
 
     private Span statePill(IssueState state) {
@@ -372,9 +385,9 @@ public class SecurityPanel extends Div {
         }
         updateComponents();
         showIssues();
-        outside.setText(messages.text("security.outside", report.outsideIssues()));
-        outside.setVisible(report.outsideIssues() > 0);
-        outside.getStyle().set("display", "block");
+        long open = report.outside().stream().filter(o -> o.state() == IssueState.OPEN).count();
+        countOutside.setLabel(messages.text("security.countOutside", report.outsideIssues(), open));
+        countOutside.setVisible(report.outsideIssues() > 0);
         unknownRefs.setText(messages.text("security.unknownRefs", String.join(", ", report.unknownRefs())));
         unknownRefs.setVisible(!report.unknownRefs().isEmpty());
     }
@@ -383,7 +396,9 @@ public class SecurityPanel extends Div {
         if (shown == null || shown.report() == null) {
             return;
         }
-        summary.setItems(SecurityModel.rows(shown.report(), unfolded, scanLinks(shown), messages));
+        SecurityReport counted = countOutside.getValue() && shown.withOutside() != null ? shown.withOutside()
+                : shown.report();
+        summary.setItems(SecurityModel.rows(counted, unfolded, scanLinks(shown), messages));
         summary.recalculateColumnWidths();
     }
 
@@ -418,7 +433,7 @@ public class SecurityPanel extends Div {
             return;
         }
         List<SecurityModel.IssueRow> rows = SecurityModel.issues(shown.report(), profileFilter.getValue(),
-                componentFilter.getValue(), stateFilter.getValue());
+                componentFilter.getValue(), stateFilter.getValue(), originFilter.getValue());
         issues.setItems(rows);
         issues.setVisible(!rows.isEmpty());
         issuesEmpty.setText(messages.text("security.issuesEmpty"));

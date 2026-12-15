@@ -101,6 +101,46 @@ class SecurityReportTest {
                 report.findings().stream().map(t -> t.finding().ref()).toList());
     }
 
+    /**
+     * An issue that lists no ref was found outside the scans: it is kept apart, with the severity and component of its
+     * labels, and counted as a finding of its own only when asked.
+     */
+    @Test
+    void issuesFoundOutsideTheScansCanBeCounted() {
+        List<Scan> scans = List.of(scan("CLAUDE-SECURITY-foy-20261213-230140", List.of(), "2026-12-13T23:01:40Z",
+                "bbbb222", "c/web/foy"));
+        List<ForgeIssue> issues = List.of(
+                issue(1, "open", "found by a fix", "component/foy", "severity/low"),
+                issue(2, "closed", "found by a fix", "component/foy", "severity/medium", "wontfix"),
+                issue(3, "open", "no scan row", "component/zzz", "severity/high"),
+                issue(4, "open", "no severity", "component/foy"));
+
+        SecurityReport apart = SecurityReport.of(scans, issues, MAP, MODULES);
+        assertEquals(4, apart.outsideIssues());
+        assertEquals(0, apart.total().findings(), "not counted");
+        OutsideIssue first = apart.outside().getFirst();
+        assertEquals("foy", first.unit().name());
+        assertEquals("LOW", first.severity());
+        assertEquals(IssueState.OPEN, first.state());
+        assertEquals(IssueState.DISMISSED, apart.outside().get(1).state());
+        assertNull(apart.outside().get(2).unit(), "no row of that name");
+        assertEquals("zzz", apart.outside().get(2).component());
+        assertNull(apart.outside().get(3).severity());
+
+        SecurityReport counted = SecurityReport.of(scans, issues, MAP, MODULES, true);
+        assertEquals(4, counted.outsideIssues());
+        assertEquals(4, counted.total().findings());
+        Counts foy = unit(counted, "foy").counts();
+        assertEquals(3, foy.findings());
+        assertEquals(2, foy.open());
+        assertEquals(1, foy.dismissed());
+        assertEquals(1, foy.severity("LOW").open());
+        assertEquals(1, foy.severity("MEDIUM").findings());
+        assertEquals(3, foy.issues());
+        assertEquals(1, counted.other().findings(), "the one whose component has no row");
+        assertEquals(1, counted.other().high());
+    }
+
     @Test
     void theRefsOfAnIssueAreItsListLinesEachOnce() {
         assertEquals(List.of("20261201-F7", "20261202-F9"), SecurityReport.refs("""

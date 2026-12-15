@@ -9,7 +9,6 @@ import io.vidocq.tools.dashboard.security.Remainder;
 import io.vidocq.tools.dashboard.security.Remaining;
 import io.vidocq.tools.dashboard.security.SecurityReport;
 import io.vidocq.tools.dashboard.security.SecurityUnit;
-import io.vidocq.tools.dashboard.security.TrackedIssue;
 import io.vidocq.tools.dashboard.security.UnitStatus;
 
 import java.time.Instant;
@@ -32,10 +31,15 @@ public final class SecurityModel {
             .withZone(ZoneOffset.UTC);
     private static final int SHORT_SHA = 7;
     private static final String REPORT = "CLAUDE-SECURITY-RESULTS.md";
-    private static final Comparator<TrackedIssue> ISSUES = Comparator
-            .comparingInt((TrackedIssue i) -> i.state().ordinal()).thenComparingInt(i -> i.issue().number());
+    private static final Comparator<IssueRow> ISSUES = Comparator
+            .comparingInt((IssueRow i) -> i.state().ordinal()).thenComparingInt(IssueRow::number);
 
     private SecurityModel() {
+    }
+
+    /** Where an issue comes from: a finding of a scan, or found outside the scans. */
+    public enum Origin {
+        SCANS, OUTSIDE
     }
 
     public enum Kind {
@@ -96,10 +100,11 @@ public final class SecurityModel {
 
     /**
      * An issue of the list: its number and page, its state, the highest severity of its findings, their components,
-     * its title and the refs it lists ({@code 20261201-F7, 20261201-F8}).
+     * its title and the refs it lists ({@code 20261201-F7, 20261201-F8}); {@code outside}: found outside the scans, it
+     * lists no ref and its severity and component come from its labels.
      */
     public record IssueRow(int number, String url, IssueState state, String severity, List<String> components,
-                           List<Profile> profiles, String title, String refs) {
+                           List<Profile> profiles, String title, String refs, boolean outside) {
     }
 
     /**
@@ -210,26 +215,39 @@ public final class SecurityModel {
     }
 
     /**
-     * The issues that name findings, open first, then fixed, then dismissed, each by number; only those of
-     * {@code profile}, {@code component} and {@code state} when given ({@code null}: any).
+     * The issues, open first, then fixed, then dismissed, each by number: those that name findings, and those found
+     * outside the scans; only those of {@code profile}, {@code component} and {@code state} when given ({@code null}:
+     * any).
      */
     public static List<IssueRow> issues(SecurityReport report, Profile profile, String component, IssueState state) {
-        return report.issues().stream()
-                .filter(i -> profile == null || i.units().stream().anyMatch(u -> u.profile() == profile))
-                .filter(i -> component == null || i.units().stream().anyMatch(u -> u.name().equals(component)))
+        return issues(report, profile, component, state, null);
+    }
+
+    /** As above, within {@code origin} when given. */
+    public static List<IssueRow> issues(SecurityReport report, Profile profile, String component, IssueState state,
+                                        Origin origin) {
+        List<IssueRow> rows = new ArrayList<>();
+        report.issues().forEach(i -> rows.add(new IssueRow(i.issue().number(), i.issue().htmlUrl(), i.state(),
+                i.severity(), i.units().stream().map(SecurityUnit::name).toList(),
+                i.units().stream().map(SecurityUnit::profile).distinct().toList(), i.issue().title(),
+                String.join(", ", i.refs()), false)));
+        report.outside().forEach(o -> rows.add(new IssueRow(o.issue().number(), o.issue().htmlUrl(), o.state(),
+                o.severity(), o.unit() != null ? List.of(o.unit().name())
+                : o.component() != null ? List.of(o.component()) : List.of(),
+                o.unit() == null ? List.of() : List.of(o.unit().profile()), o.issue().title(), "", true)));
+        return rows.stream()
+                .filter(i -> profile == null || i.profiles().contains(profile))
+                .filter(i -> component == null || i.components().contains(component))
                 .filter(i -> state == null || i.state() == state)
-                .sorted(ISSUES)
-                .map(i -> new IssueRow(i.issue().number(), i.issue().htmlUrl(), i.state(), i.severity(),
-                        i.units().stream().map(SecurityUnit::name).toList(),
-                        i.units().stream().map(SecurityUnit::profile).distinct().toList(), i.issue().title(),
-                        String.join(", ", i.refs())))
-                .toList();
+                .filter(i -> origin == null || i.outside() == (origin == Origin.OUTSIDE))
+                .sorted(ISSUES).toList();
     }
 
     /** The components that have an issue, in the order of the rows; within {@code profile} when given. */
     public static List<String> components(SecurityReport report, Profile profile) {
         Set<String> withIssue = new java.util.HashSet<>();
         report.issues().forEach(i -> i.units().forEach(u -> withIssue.add(u.name())));
+        report.outside().stream().filter(o -> o.unit() != null).forEach(o -> withIssue.add(o.unit().name()));
         return report.profiles().stream().filter(p -> profile == null || p.profile() == profile)
                 .flatMap(p -> p.units().stream()).map(u -> u.unit().name()).filter(withIssue::contains).distinct()
                 .toList();

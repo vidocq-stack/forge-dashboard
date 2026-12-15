@@ -46,7 +46,9 @@ ajoute depuis l'interface). Un onglet par org, six vues :
   scanné. Sur la ligne d'un composant, le % est celui de ses findings : 100 % et « aucune faille » si son scan n'a rien
   trouvé, « — » s'il n'a jamais été scanné. Le total compte les composants et les modules du runtime. En dessous, ce qu'aucun scan n'a
   encore couvert, puis la liste des issues (numéro et lien, état, sévérité, composant, titre, findings), filtrable par
-  profil, composant et état. Les règles sont celles de `status.py` du dépôt des scans (un finding d'un fichier de
+  profil, composant, état et origine, avec les issues trouvées hors des scans (sans ligne de référence), qu'une case
+  permet de compter comme des findings à part entière (sévérité et composant lus dans leurs étiquettes ; décochée, les
+  chiffres sont ceux de `STATUS.md`). Les règles sont celles de `status.py` du dépôt des scans (un finding d'un fichier de
   `vidocq-runtime/` compte dans la ligne Runtime, quand le script le met dans « other ») ; le détail est dans
   `docs/superpowers/specs/2026-12-12-security-tab-design.md`. Si le jeton du dashboard ne peut pas lire ce dépôt
   privé, l'onglet le dit. Tout utilisateur connecté voit tout, titres des issues compris.

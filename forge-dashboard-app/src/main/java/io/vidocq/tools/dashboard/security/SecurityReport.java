@@ -9,6 +9,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -24,11 +25,13 @@ import java.util.regex.Pattern;
  * @param profiles      Core, Web, Micro, Transport and Runtime, those components.json has
  * @param total         every finding, « other » included
  * @param other         the findings outside every tracked component (vidocq-parent, the incubator, the root)
- * @param outsideIssues the issues that name no finding (noticed outside the scans): not counted
+ * @param outside       the issues that name no finding (found outside the scans); counted as findings of their
+ *                      own only in the report made for it, see {@link #of(List, List, ComponentMap, List, boolean)}
  * @param unknownRefs   refs that issues name and no report holds
  */
 public record SecurityReport(List<ProfileStatus> profiles, Counts total, int componentsScanned, int componentsTotal,
-                             Counts other, List<TrackedFinding> findings, List<TrackedIssue> issues, int outsideIssues,
+                             Counts other, List<TrackedFinding> findings, List<TrackedIssue> issues,
+                             List<OutsideIssue> outside,
                              List<String> unknownRefs) {
 
     /**
@@ -39,12 +42,19 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
             Pattern.MULTILINE | Pattern.UNIX_LINES);
     private static final List<String> SEVERITIES = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
     private static final String INCUBATOR = "incubator";
+    private static final String RUNTIME_LABEL = "runtime";
 
     public SecurityReport {
+        outside = List.copyOf(outside);
         profiles = List.copyOf(profiles);
         findings = List.copyOf(findings);
         issues = List.copyOf(issues);
         unknownRefs = List.copyOf(unknownRefs);
+    }
+
+    /** How many issues were found outside the scans. */
+    public int outsideIssues() {
+        return outside.size();
     }
 
     /** What remains in the scanned rows of every profile; the files outside the components are left out. */
@@ -90,18 +100,24 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
      */
     public static SecurityReport of(List<Scan> scans, List<ForgeIssue> issues, ComponentMap components,
                                     List<String> runtimeModules) {
+        return of(scans, issues, components, runtimeModules, false);
+    }
+
+    /** As above; {@code countOutside}: the issues found outside the scans count as findings of their own. */
+    public static SecurityReport of(List<Scan> scans, List<ForgeIssue> issues, ComponentMap components,
+                                    List<String> runtimeModules, boolean countOutside) {
         List<SecurityUnit> units = units(scans, components, runtimeModules);
 
         Map<String, Finding> byRef = byRef(scans);
         Map<String, List<ForgeIssue>> issuesOf = new LinkedHashMap<>();
         List<ForgeIssue> sorted = issues.stream().sorted(Comparator.comparingInt(ForgeIssue::number)).toList();
         Set<String> unknown = new LinkedHashSet<>();
+        List<OutsideIssue> outside = new ArrayList<>();
         Map<ForgeIssue, List<String>> tracked = new LinkedHashMap<>();
-        int outside = 0;
-        for (ForgeIssue issue : sorted) {
+                for (ForgeIssue issue : sorted) {
             List<String> refs = refs(issue.body());
             if (refs.isEmpty()) {
-                outside++;
+                outside.add(outside(issue, units));
                 continue;
             }
             tracked.put(issue, refs);
@@ -122,6 +138,10 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                     FindingState.of(its.stream().map(IssueState::of).toList()));
             findings.add(t);
             trackedByRef.put(f.ref(), t);
+        }
+
+        if (countOutside) {
+            outside.forEach(o -> findings.add(o.asFinding()));
         }
 
         List<ProfileStatus> profiles = new ArrayList<>();
@@ -192,6 +212,36 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
             units.add(new SecurityUnit(lastPart(c.path()), c.path(), Profile.RUNTIME, false));
         }
         return units;
+    }
+
+    /**
+     * An issue that names no finding: the severity and the component of its labels {@code severity/*} and
+     * {@code component/*}; the component is the first label that names a row (« runtime »: the rest of the runtime),
+     * else the first label.
+     */
+    private static OutsideIssue outside(ForgeIssue issue, List<SecurityUnit> units) {
+        String severity = labels(issue, "severity/").stream().map(s -> s.toUpperCase(Locale.ROOT)).findFirst()
+                .orElse(null);
+        List<String> components = labels(issue, "component/");
+        for (String name : components) {
+            SecurityUnit unit = unitNamed(name, units);
+            if (unit != null) {
+                return new OutsideIssue(issue, IssueState.of(issue), severity, unit, name);
+            }
+        }
+        return new OutsideIssue(issue, IssueState.of(issue), severity, null,
+                components.isEmpty() ? null : components.getFirst());
+    }
+
+    private static List<String> labels(ForgeIssue issue, String prefix) {
+        return issue.labels().stream().filter(l -> l.startsWith(prefix)).map(l -> l.substring(prefix.length()))
+                .toList();
+    }
+
+    private static SecurityUnit unitNamed(String name, List<SecurityUnit> units) {
+        return units.stream().filter(u -> u.counted() && u.name().equals(name)).findFirst()
+                .orElseGet(() -> RUNTIME_LABEL.equals(name) ? units.stream()
+                        .filter(u -> !u.counted() && u.profile() == Profile.RUNTIME).findFirst().orElse(null) : null);
     }
 
     /** The unit with the longest folder that holds {@code file}; {@code null} for none. */
