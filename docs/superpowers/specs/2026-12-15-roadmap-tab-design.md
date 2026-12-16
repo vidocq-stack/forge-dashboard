@@ -25,7 +25,8 @@ so that the tickets or the file get fixed. Approved by the maintainer on 2026-12
 - Version status: `RELEASED` (tag `v<title>` or `<title>` exists), `COMPLETE` (all issues closed, no tag),
   `IN_PROGRESS`, `PLANNED`. `Backlog` is not a version.
 - Completeness: closed / all issues, whole percent from 5 issues, counts only below.
-- Upcoming: nearest due date first, none last. Released: latest first.
+- Upcoming: by version number ascending (a release candidate before its release, `1.0.x` after the releases of its
+  line), not by due date. Released: by version number descending.
 - Warnings: released milestone open; released with open issues; closed without tag (not for `-RC`); closed with open
   issues; open past its due date with open issues; milestone absent from the plan; plan version without milestone;
   plan says released without tag; tag without the plan saying released.

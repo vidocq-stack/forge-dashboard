@@ -13,9 +13,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
- * The roadmap: the versions not released yet (the nearest first), those released (the latest first), and every
+ * The roadmap: the versions not released yet (by version number, the lowest first), those released (the highest
+ * first), and every
  * disagreement between the sources (milestones, tags, release plan).
  */
 public record RoadmapReport(List<RoadmapVersion> upcoming, List<RoadmapVersion> released,
@@ -24,6 +27,26 @@ public record RoadmapReport(List<RoadmapVersion> upcoming, List<RoadmapVersion> 
     /** Below this many issues a percentage says nothing. */
     static final int MIN_ISSUES_FOR_PERCENT = 5;
     private static final String BACKLOG = "Backlog";
+    private static final Pattern VERSION = Pattern.compile("^v?(\\d+)\\.(\\d+)\\.(\\d+|x)(?:-RC(\\d+))?$");
+    /**
+     * By version number, not by date: 0.6.0 before 0.10.0, a release candidate before its release, a patch line
+     * ({@code 1.0.x}) after the releases of its line; what is no version after all of them, by title.
+     */
+    static final Comparator<String> VERSION_ORDER = Comparator.comparing(RoadmapReport::key,
+            Comparator.nullsLast(Comparator.<long[], Long>comparing(k -> k[0]).thenComparing(k -> k[1])
+                    .thenComparing(k -> k[2]).thenComparing(k -> k[3])))
+            .thenComparing(Comparator.naturalOrder());
+
+    /** major, minor, patch ({@code x} is the largest), release candidate (a release is after its candidates). */
+    private static long[] key(String title) {
+        Matcher m = VERSION.matcher(title);
+        if (!m.matches()) {
+            return null;
+        }
+        long patch = "x".equals(m.group(3)) ? Long.MAX_VALUE : Long.parseLong(m.group(3));
+        long candidate = m.group(4) == null ? Long.MAX_VALUE : Long.parseLong(m.group(4));
+        return new long[] {Long.parseLong(m.group(1)), Long.parseLong(m.group(2)), patch, candidate};
+    }
 
     public RoadmapReport {
         upcoming = List.copyOf(upcoming);
@@ -54,11 +77,8 @@ public record RoadmapReport(List<RoadmapVersion> upcoming, List<RoadmapVersion> 
             plan.stream().filter(row -> !titles.contains(row.version())).forEach(row -> warnings
                     .add(new RoadmapWarning(Kind.PLAN_WITHOUT_MILESTONE, row.version(), 0, "")));
         }
-        upcoming.sort(Comparator.comparing((RoadmapVersion v) -> v.milestone().dueOn(),
-                Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(RoadmapVersion::title));
-        released.sort(Comparator.comparing(RoadmapVersion::releasedAt,
-                Comparator.nullsLast(Comparator.<Instant>reverseOrder())).thenComparing(RoadmapVersion::title,
-                Comparator.reverseOrder()));
+        upcoming.sort(Comparator.comparing(RoadmapVersion::title, VERSION_ORDER));
+        released.sort(Comparator.comparing(RoadmapVersion::title, VERSION_ORDER.reversed()));
         return new RoadmapReport(upcoming, released, warnings);
     }
 

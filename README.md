@@ -35,8 +35,8 @@ ajoute depuis l'interface). Un onglet par org, six vues :
   des jobs ne prennent que les succès et les échecs ; un job sauté ne compte pas. Une PR abandonnée avant cette
   version n'a pas de date de fermeture : elle n'est comptée que si elle est mise à jour depuis.
 - **Roadmap** : ce qui est fait et ce qui reste par version du monorepo (`DASHBOARD_ROADMAP_REPO`), la même vue
-  pour toutes les orgs. Les versions viennent des jalons : « En cours et à venir » (la plus proche échéance d'abord) et
-  « Livrées » (la dernière d'abord). Une version est livrée quand son tag existe (`v<version>`, sa date est celle du
+  pour toutes les orgs. Les versions viennent des jalons : « En cours et à venir » (par numéro de version croissant : 1.0.0-RC1 avant
+  1.0.0) et « Livrées » (la version la plus haute d'abord). Une version est livrée quand son tag existe (`v<version>`, sa date est celle du
   commit du tag). Pour chacune : état, avancement (issues fermées sur toutes, en % à partir de 5 issues, sinon les
   seuls comptes), date (livraison ou échéance), contenu du plan de versions de `DASHBOARD_ROADMAP_FILE`
   (`vidocq-runtime/ROADMAP.md`, tableau « Release plan », lu avec tolérance) ; un clic déplie les issues restantes et

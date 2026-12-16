@@ -89,20 +89,29 @@ class RoadmapReportTest {
         assertEquals(VersionStatus.COMPLETE, report(null).upcoming().getFirst().status());
     }
 
+    /** By version number, not by date: a release candidate comes before its release, whatever the due dates say. */
     @Test
-    void theUpcomingNearestDueDateFirstAndNoDateLast_theReleasedLatestFirst() {
+    void theUpcomingAscendingByVersion_theReleasedDescending() {
         milestone(1, "1.1.0", "open", "2027-04-30T00:00:00Z", 0, 3);
-        milestone(2, "1.0.0-RC1", "open", "2027-01-15T00:00:00Z", 0, 3);
-        milestone(3, "0.6.0", "open", null, 0, 3);
-        milestone(4, "0.4.0", "closed", null, 5, 0);
-        milestone(5, "0.5.0", "closed", null, 5, 0);
-        tags.add(new ForgeTag("v0.4.0", Instant.parse("2026-11-24T00:00:00Z")));
-        tags.add(new ForgeTag("v0.5.0", Instant.parse("2026-12-01T00:00:00Z")));
+        milestone(2, "1.0.0", "open", "2027-06-30T00:00:00Z", 0, 3);
+        milestone(3, "1.0.0-RC1", "open", "2027-01-15T00:00:00Z", 0, 3);
+        milestone(4, "1.0.x", "open", "2027-03-31T00:00:00Z", 0, 3);
+        milestone(5, "0.6.0", "open", null, 0, 3);
+        milestone(6, "0.10.0", "open", null, 0, 3);
+        milestone(7, "0.4.0", "closed", null, 5, 0);
+        milestone(8, "0.5.0", "closed", null, 5, 0);
+        milestone(9, "0.4.0-RC1", "closed", null, 5, 0);
+        milestone(10, "0.4.0-RC2", "closed", null, 5, 0);
+        for (String t : List.of("0.4.0", "0.5.0", "0.4.0-RC1", "0.4.0-RC2")) {
+            tags.add(new ForgeTag("v" + t, null));
+        }
 
         RoadmapReport report = report(null);
 
-        assertEquals(List.of("1.0.0-RC1", "1.1.0", "0.6.0"), report.upcoming().stream().map(RoadmapVersion::title).toList());
-        assertEquals(List.of("0.5.0", "0.4.0"), report.released().stream().map(RoadmapVersion::title).toList());
+        assertEquals(List.of("0.6.0", "0.10.0", "1.0.0-RC1", "1.0.0", "1.0.x", "1.1.0"),
+                report.upcoming().stream().map(RoadmapVersion::title).toList());
+        assertEquals(List.of("0.5.0", "0.4.0", "0.4.0-RC2", "0.4.0-RC1"),
+                report.released().stream().map(RoadmapVersion::title).toList());
     }
 
     @Test
