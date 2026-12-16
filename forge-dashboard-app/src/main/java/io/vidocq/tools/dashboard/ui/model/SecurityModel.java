@@ -262,12 +262,6 @@ public final class SecurityModel {
         return percent == null ? "—" : percent.toString();
     }
 
-    /** « 88 (20 open, 68 closed) », « 0 » without an issue. */
-    public static String issues(Counts counts, Messages m) {
-        return counts.issues() == 0 ? "0"
-                : m.text("security.issuesCount", counts.issues(), counts.issuesOpen(), counts.issuesClosed());
-    }
-
     private static String day(Instant at) {
         return at == null ? null : DAY.format(at);
     }

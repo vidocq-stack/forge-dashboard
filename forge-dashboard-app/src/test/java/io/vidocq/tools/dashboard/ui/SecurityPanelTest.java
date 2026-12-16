@@ -72,9 +72,8 @@ class SecurityPanelTest {
         SecurityPanel panel = panel(ready());
         @SuppressWarnings("unchecked")
         Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
-        assertEquals(List.of("Profil", "Dernier scan", "Scannés", "% corrigés", "Critiques", "Hautes", "Moyennes",
-                "Basses", "Sans issue", "Ouverts", "Corrigés", "Écartés", "Issues"),
-                headers(summary));
+        assertEquals(List.of("Profil", "Dernier scan", "Scannés", "Détectés", "Ouverts", "Corrigés", "Sans issue",
+                "% corrigés"), headers(summary));
         assertEquals(6, rows(summary).size());
 
         panel.toggle(Profile.CORE);
@@ -112,23 +111,73 @@ class SecurityPanelTest {
         assertEquals(null, peano.getElement().getAttribute("title"));
     }
 
-    /** A severity: what is fixed, coloured by what remains, the open ones and those without an issue under it. */
+    /** Detected: every finding, its split in the tooltip; « — » for a component no scan covered. */
     @Test
-    void aSeverityShowsFixedThenWhatRemains() {
+    void detectedIsEveryFinding() {
+        SecurityPanel panel = panel(ready());
+        panel.toggle(Profile.WEB);
+        @SuppressWarnings("unchecked")
+        Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
+        SecurityModel.Row foy = row(rows(summary), "foy");
+        Counts counts = foy.counts();
+
+        Component detected = TestUi.get(Locale.FRENCH, () -> panel.detected(foy));
+        assertEquals(List.of(Integer.toString(counts.findings())), texts(detected));
+        assertEquals(counts.findings(), counts.open() + counts.fixed() + counts.noIssue() + counts.dismissed());
+        assertEquals(counts.findings() + " findings : " + counts.open() + " ouverts, " + counts.fixed()
+                + " corrigés, " + counts.noIssue() + " sans issue, " + counts.dismissed() + " écartés",
+                detected.getElement().getAttribute("title"));
+        assertEquals(List.of("—"), texts(TestUi.get(Locale.FRENCH,
+                () -> panel.detected(row(rows(summary), "peano")))), "never scanned");
+    }
+
+    /**
+     * Open and fixed: one number per severity, critical to low, the zero as « — »; the open ones in the colour of
+     * their severity, the fixed ones plain.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void figuresGiveOneNumberPerSeverity() {
+        SecurityPanel panel = panel(ready());
+        SecurityModel.Row total = rows((Grid<SecurityModel.Row>) grids(panel).getFirst()).getLast();
+        List<String> severities = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
+        List<String> colours = List.of(Theme.REMAINING_CRITICAL, Theme.REMAINING_HIGH, Theme.REMAINING_MEDIUM,
+                Theme.REMAINING_LOW);
+
+        Component open = TestUi.get(Locale.FRENCH, () -> panel.figures(total, Tally::open, true));
+        Component fixed = TestUi.get(Locale.FRENCH, () -> panel.figures(total, Tally::fixed, false));
+        List<Component> openCells = open.getChildren().toList();
+        List<Component> fixedCells = fixed.getChildren().toList();
+        assertEquals(4, openCells.size());
+        for (int i = 0; i < 4; i++) {
+            Tally tally = total.counts().severity(severities.get(i));
+            assertEquals(tally.open() == 0 ? "—" : Integer.toString(tally.open()), ((Span) openCells.get(i)).getText());
+            assertEquals(tally.fixed() == 0 ? "—" : Integer.toString(tally.fixed()),
+                    ((Span) fixedCells.get(i)).getText());
+            assertEquals(tally.open() > 0, openCells.get(i).getElement().getClassList().contains(colours.get(i)),
+                    severities.get(i));
+            assertTrue(colours.stream().noneMatch(fixedCells.get(i).getElement().getClassList()::contains),
+                    "fixed is plain");
+        }
+        assertTrue(total.counts().severity("MEDIUM").open() > 0 && total.counts().severity("LOW").open() > 0,
+                "the fixture has open mediums and lows");
+        assertEquals("Moyennes : " + total.counts().severity("MEDIUM").open(),
+                openCells.get(2).getElement().getAttribute("title"));
+    }
+
+    /** Without an issue: a number to act on, in the colour of the worst of them; « — » for none. */
+    @Test
+    void withoutAnIssueTakesTheColourOfTheWorst() {
         SecurityPanel panel = panel(ready());
         panel.toggle(Profile.WEB);
         @SuppressWarnings("unchecked")
         Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
         SecurityModel.Row foy = row(rows(summary), "foy");
 
-        Component low = TestUi.get(Locale.FRENCH, () -> panel.severity(foy, "LOW"));
-        Tally tally = foy.counts().severity("LOW");
-        List<String> lines = texts(low);
-        assertEquals(Integer.toString(tally.fixed()), lines.getFirst());
-        assertEquals("0 ouvert · 13 sans issue", lines.get(1));
-        assertTrue(descendants(low).anyMatch(c -> c.getElement().getClassList().contains(Theme.REMAINING_LOW)));
-        assertEquals(List.of("—"), texts(TestUi.get(Locale.FRENCH,
-                () -> panel.severity(row(rows(summary), "peano"), "LOW"))), "never scanned");
+        Component none = TestUi.get(Locale.FRENCH, () -> panel.noIssue(foy));
+        assertEquals(List.of("13"), texts(none));
+        assertTrue(none.getElement().getClassList().contains(Theme.REMAINING_LOW), "only lows: grey");
+        assertEquals(List.of("—"), texts(TestUi.get(Locale.FRENCH, () -> panel.noIssue(row(rows(summary), "peano")))));
     }
 
     /** The day opens the report of the latest scan, the sha the folder as it was scanned. */

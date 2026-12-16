@@ -340,15 +340,15 @@ class SecurityReportTest {
                 "2026-12-02T09:47:13Z", "aaaa111", "c/core/cassini", "c/core/vauban", "c/web/foy",
                 "c/micro/ravel", "c/transport/chappe")), issues);
 
-        assertEquals(Remaining.REMAINING_HIGH, unit(report, "cassini").remaining(), "a critical counts as high");
+        assertEquals(Remaining.REMAINING_CRITICAL, unit(report, "cassini").remaining(), "a critical is not a high");
         assertEquals(Remaining.REMAINING_LOW, unit(report, "vauban").remaining());
         assertEquals(Remaining.CLEAN, unit(report, "foy").remaining(), "its high is fixed");
         assertEquals(Remaining.NOT_SCANNED, unit(report, "noether").remaining(), "never scanned: neutral");
         assertEquals(Remaining.CLEAN, unit(report, "chappe").remaining(), "scanned, no finding");
-        assertEquals(Remaining.REMAINING_HIGH, profile(report, Profile.CORE).remaining());
+        assertEquals(Remaining.REMAINING_CRITICAL, profile(report, Profile.CORE).remaining());
         assertEquals(Remaining.PARTIAL, profile(report, Profile.WEB).remaining(), "noether is not scanned: not clean");
         assertEquals(Remaining.NOT_SCANNED, profile(report, Profile.RUNTIME).remaining());
-        assertEquals(Remaining.REMAINING_HIGH, report.remaining());
+        assertEquals(Remaining.REMAINING_CRITICAL, report.remaining());
         assertEquals(new Remainder(0, 0, 0, 0), profile(report, Profile.WEB).remainder(),
                 "the profile's remainder leaves the unscanned units out");
         assertEquals(new Remainder(1, 0, 0, 2), report.remainder());

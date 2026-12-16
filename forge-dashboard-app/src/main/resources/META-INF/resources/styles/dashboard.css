@@ -15,9 +15,10 @@
   --lumo-warning-color: #b45309;
   --dash-border: #c9ced6;
   /* The security tab's names, by the worst severity remaining: 4.5:1 at least on white and on the total's tint. */
-  --dash-remaining-high: #c81e1e;
-  --dash-remaining-medium: #a64b07;
-  --dash-remaining-low: #4b7718;
+  --dash-remaining-critical: #c81e1e;
+  --dash-remaining-high: #a64b07;
+  --dash-remaining-medium: #7a5f00;
+  --dash-remaining-low: #5b6573;
   --dash-clean: #0a7a3d;
 }
 
@@ -57,9 +58,14 @@ vaadin-grid::part(total) {
 }
 
 /*
- * Names of the security tab (Theme.REMAINING_…, Theme.CLEAN), by the worst severity remaining. A profile's name is a
+ * Names and figures of the security tab (Theme.REMAINING_…, Theme.CLEAN): red, orange, yellow, grey by severity. A profile's name is a
  * button: its own colour, not Lumo's primary blue.
  */
+.dash-remaining-critical,
+vaadin-button.dash-remaining-critical {
+  color: var(--dash-remaining-critical);
+}
+
 .dash-remaining-high,
 vaadin-button.dash-remaining-high {
   color: var(--dash-remaining-high);

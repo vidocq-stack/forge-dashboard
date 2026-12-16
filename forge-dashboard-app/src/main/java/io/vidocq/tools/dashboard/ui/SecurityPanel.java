@@ -68,6 +68,7 @@ public class SecurityPanel extends Div {
     private final Span issuesEmpty = Parts.muted("");
     private final Span unknownRefs = Parts.muted("");
     private final Div body = new Div();
+    private static final List<String> SEVERITIES = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
     private final List<Grid.Column<?>> wideOnly = new ArrayList<>();
     private final Set<Profile> unfolded = EnumSet.noneOf(Profile.class);
     /** While refresh() sets the component filter's items: its value change must not filter again. */
@@ -131,18 +132,18 @@ public class SecurityPanel extends Div {
                 .setAutoWidth(true).setFlexGrow(0);
         summary.addColumn(SecurityModel.Row::coverage).setHeader(messages.text("security.column.coverage"))
                 .setAutoWidth(true).setFlexGrow(0);
+        wide(summary.addComponentColumn(this::detected).setHeader(messages.text("security.column.detected"))
+                .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END));
+        wide(summary.addComponentColumn(r -> figures(r, Tally::open, true))
+                .setHeader(messages.text("security.column.open")).setAutoWidth(true).setFlexGrow(0)
+                .setTextAlign(ColumnTextAlign.END));
+        wide(summary.addComponentColumn(r -> figures(r, Tally::fixed, false))
+                .setHeader(messages.text("security.column.fixed")).setAutoWidth(true).setFlexGrow(0)
+                .setTextAlign(ColumnTextAlign.END));
+        wide(summary.addComponentColumn(this::noIssue).setHeader(messages.text("security.column.noIssue"))
+                .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END));
         summary.addComponentColumn(this::fixedShare).setHeader(messages.text("security.column.fixedPercent"))
                 .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END);
-        for (String severity : List.of("CRITICAL", "HIGH", "MEDIUM", "LOW")) {
-            wide(summary.addComponentColumn(r -> severity(r, severity))
-                    .setHeader(messages.text("security.column." + severity.toLowerCase(Locale.ROOT)))
-                    .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END));
-        }
-        wide(count("security.column.noIssue", Counts::noIssue));
-        wide(count("security.column.open", Counts::open));
-        wide(count("security.column.fixed", Counts::fixed));
-        wide(count("security.column.dismissed", Counts::dismissed));
-        wide(figure("security.column.issues", r -> SecurityModel.issues(r.counts(), messages)));
     }
 
     /**
@@ -162,40 +163,70 @@ public class SecurityPanel extends Div {
     }
 
     /**
-     * The findings of one severity: the fixed ones, coloured by whether some remain, and under them the open ones and
-     * those without an issue; « — » without any.
+     * Every finding the scans detected; its tooltip says how they split: open, fixed, without an issue, dismissed.
+     * « — » for a row no scan covered.
      */
-    Component severity(SecurityModel.Row row, String severity) {
-        Tally tally = row.counts().severity(severity);
-        if (tally.findings() == 0) {
+    Component detected(SecurityModel.Row row) {
+        Counts counts = row.counts();
+        if (counts.findings() == 0) {
             return Parts.muted("—");
         }
-        Span fixed = new Span(Integer.toString(tally.fixed()));
-        fixed.addClassName(colourOf(tally.remaining() == 0 ? Remaining.CLEAN : switch (severity) {
-            case "CRITICAL", "HIGH" -> Remaining.REMAINING_HIGH;
+        Span total = new Span(Integer.toString(counts.findings()));
+        total.getStyle().set("font-weight", "600");
+        total.getElement().setAttribute("title", messages.text("security.detectedTitle", counts.findings(),
+                counts.open(), counts.fixed(), counts.noIssue(), counts.dismissed()));
+        return total;
+    }
+
+    /**
+     * One number per severity, critical, high, medium, low, side by side; the zero as « — ». {@code coloured}: the
+     * open ones, each in its colour (red, orange, yellow, grey); the others stay plain.
+     */
+    Component figures(SecurityModel.Row row, ToIntFunction<Tally> value, boolean coloured) {
+        List<Component> cells = new ArrayList<>();
+        for (String severity : SEVERITIES) {
+            int n = value.applyAsInt(row.counts().severity(severity));
+            Span cell = n == 0 ? Parts.muted("—") : new Span(Integer.toString(n));
+            cell.getStyle().set("display", "inline-block").set("min-width", "2.2em").set("text-align", "end");
+            if (n > 0) {
+                cell.getElement().setAttribute("title", messages.text("security.figureTitle",
+                        messages.text("security.column." + severity.toLowerCase(Locale.ROOT)), n));
+                if (coloured) {
+                    cell.addClassName(colourOf(remainingOf(severity)));
+                    cell.getStyle().set("font-weight", "600");
+                }
+            }
+            cells.add(cell);
+        }
+        Div div = new Div(cells.toArray(Component[]::new));
+        div.getStyle().set("white-space", "nowrap");
+        return div;
+    }
+
+    /** The findings without an issue: a figure to act on, in the colour of the worst of them; « — » for none. */
+    Component noIssue(SecurityModel.Row row) {
+        int n = row.counts().noIssue();
+        if (n == 0) {
+            return Parts.muted("—");
+        }
+        Span span = new Span(Integer.toString(n));
+        for (String severity : SEVERITIES) {
+            if (row.counts().severity(severity).noIssue() > 0) {
+                span.addClassName(colourOf(remainingOf(severity)));
+                break;
+            }
+        }
+        span.getStyle().set("font-weight", "600");
+        return span;
+    }
+
+    private static Remaining remainingOf(String severity) {
+        return switch (severity) {
+            case "CRITICAL" -> Remaining.REMAINING_CRITICAL;
+            case "HIGH" -> Remaining.REMAINING_HIGH;
             case "MEDIUM" -> Remaining.REMAINING_MEDIUM;
             default -> Remaining.REMAINING_LOW;
-        }));
-        fixed.getStyle().set("display", "block").set("font-weight", "600");
-        Div cell = new Div(fixed);
-        if (tally.remaining() > 0) {
-            Span rest = Parts.muted(messages.text("security.severityRest", tally.open(), tally.noIssue()));
-            rest.getStyle().set("display", "block");
-            cell.add(rest);
-        }
-        cell.getElement().setAttribute("title", messages.text("security.severityTitle", tally.findings(),
-                tally.fixed(), tally.open(), tally.noIssue()));
-        return cell;
-    }
-
-    private Grid.Column<SecurityModel.Row> count(String header, ToIntFunction<Counts> value) {
-        return figure(header, r -> Integer.toString(value.applyAsInt(r.counts())));
-    }
-
-    private Grid.Column<SecurityModel.Row> figure(String header,
-                                                  java.util.function.Function<SecurityModel.Row, String> value) {
-        return summary.addColumn(value::apply).setHeader(messages.text(header)).setAutoWidth(true).setFlexGrow(0)
-                .setTextAlign(ColumnTextAlign.END);
+        };
     }
 
     private void wide(Grid.Column<?> column) {
@@ -236,6 +267,7 @@ public class SecurityPanel extends Div {
 
     private static String colourOf(Remaining remaining) {
         return switch (remaining) {
+            case REMAINING_CRITICAL -> Theme.REMAINING_CRITICAL;
             case REMAINING_HIGH -> Theme.REMAINING_HIGH;
             case REMAINING_MEDIUM -> Theme.REMAINING_MEDIUM;
             case REMAINING_LOW -> Theme.REMAINING_LOW;

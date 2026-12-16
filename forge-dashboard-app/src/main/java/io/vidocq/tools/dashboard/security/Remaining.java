@@ -6,7 +6,7 @@ package io.vidocq.tools.dashboard.security;
  * scanned with nothing remaining: neutral too, since what was not scanned is not clean.
  */
 public enum Remaining {
-    REMAINING_HIGH, REMAINING_MEDIUM, REMAINING_LOW, CLEAN, PARTIAL, NOT_SCANNED;
+    REMAINING_CRITICAL, REMAINING_HIGH, REMAINING_MEDIUM, REMAINING_LOW, CLEAN, PARTIAL, NOT_SCANNED;
 
     /** {@link #CLEAN} only when everything was scanned. */
     Remaining unlessPartly(boolean complete) {
@@ -17,7 +17,10 @@ public enum Remaining {
         if (!scanned) {
             return NOT_SCANNED;
         }
-        if (remainder.critical() + remainder.high() > 0) {
+        if (remainder.critical() > 0) {
+            return REMAINING_CRITICAL;
+        }
+        if (remainder.high() > 0) {
             return REMAINING_HIGH;
         }
         if (remainder.medium() > 0) {

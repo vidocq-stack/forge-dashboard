@@ -96,15 +96,17 @@ class ThemeTest {
     @Test
     void remainingColoursAreReadable() {
         String totalBackground = rule("vaadin-grid::part(total)").get("background");
-        for (String name : List.of(Theme.REMAINING_HIGH, Theme.REMAINING_MEDIUM, Theme.REMAINING_LOW, Theme.CLEAN)) {
+        for (String name : List.of(Theme.REMAINING_CRITICAL, Theme.REMAINING_HIGH, Theme.REMAINING_MEDIUM, Theme.REMAINING_LOW, Theme.CLEAN)) {
             String colour = colour(rule("." + name).get("color"));
             for (String background : List.of("#ffffff", totalBackground)) {
                 double ratio = contrast(colour, background);
                 assertTrue(ratio >= 4.5, name + " on " + background + ": " + String.format("%.2f", ratio) + ":1");
             }
         }
-        assertTrue(!colour(rule("." + Theme.REMAINING_LOW).get("color"))
-                .equalsIgnoreCase(colour(rule("." + Theme.CLEAN).get("color"))), "two greens");
+        List<String> colours = List.of(Theme.REMAINING_CRITICAL, Theme.REMAINING_HIGH, Theme.REMAINING_MEDIUM,
+                Theme.REMAINING_LOW, Theme.CLEAN).stream().map(n -> colour(rule("." + n).get("color")).toLowerCase())
+                .toList();
+        assertEquals(colours.size(), colours.stream().distinct().count(), "five colours, five meanings: " + colours);
     }
 
     /** A pill never shrinks: beside a long title, it keeps its size. */

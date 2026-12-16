@@ -207,11 +207,9 @@ class SecurityModelTest {
     }
 
     @Test
-    void percentAndIssues() {
+    void percentAndCoverage() {
         assertEquals("59 %", SecurityModel.percent(59));
         assertEquals("—", SecurityModel.percent(null));
-        SecurityModel.Row total = rows(Set.of()).getLast();
-        assertEquals("88 (20 open, 68 closed)", SecurityModel.issues(total.counts(), EN));
         Messages fr = Messages.forLocale(Locale.FRENCH);
         assertEquals("2 sur 3 (67 %)", SecurityModel.rows(report, Set.of(), LINKS, fr).getFirst().coverage());
     }
