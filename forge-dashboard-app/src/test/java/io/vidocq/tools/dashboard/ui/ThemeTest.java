@@ -121,6 +121,13 @@ class ThemeTest {
         assertEquals(4, tints.stream().map(t -> rule("." + t).get("background")).distinct().count());
     }
 
+    /** A figure and the initial above it have the same box, in pixels: em would follow the header's smaller font. */
+    @Test
+    void aFigureHasTheSameWidthInTheHeaderAndTheRows() {
+        String width = rule("." + Theme.FIGURE).get("min-width");
+        assertTrue(width != null && width.endsWith("px"), "min-width in px: " + width);
+    }
+
     /** A pill never shrinks: beside a long title, it keeps its size. */
     @Test
     void aPillKeepsItsSize() {

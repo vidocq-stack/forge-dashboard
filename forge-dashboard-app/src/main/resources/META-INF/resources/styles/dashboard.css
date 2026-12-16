@@ -93,7 +93,8 @@ vaadin-button.dash-clean {
 .dash-fig {
   display: inline-block;
   box-sizing: content-box;
-  min-width: 1.6em;
+  /* in pixels, not em: a header (11px) and a figure (14px) must have the same box, or the letters drift off the numbers */
+  min-width: 26px;
   margin: 0 2px;
   padding: 0 4px;
   border-radius: 4px;
