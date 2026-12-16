@@ -111,6 +111,24 @@ class SecurityPanelTest {
         assertEquals(null, peano.getElement().getAttribute("title"));
     }
 
+    /** The columns of four figures name their severities: C, H, M, L in English, C, H, M, B in French. */
+    @Test
+    void theFigureColumnsNameTheirSeverities() {
+        SecurityPanel panel = panel(ready());
+        @SuppressWarnings("unchecked")
+        Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
+        Grid.Column<?> open = summary.getColumns().get(4);
+        Grid.Column<?> fixed = summary.getColumns().get(5);
+        for (Grid.Column<?> column : List.of(open, fixed)) {
+            Component letters = column.getHeaderComponent().getChildren().toList().get(1);
+            assertEquals(List.of("C", "H", "M", "B"), texts(letters));
+            assertEquals(List.of("Critiques", "Hautes", "Moyennes", "Basses"), letters.getChildren()
+                    .map(c -> c.getElement().getAttribute("title")).toList());
+        }
+        assertEquals("Ouverts", title(open));
+        assertEquals("Corrigés", title(fixed));
+    }
+
     /** Detected: every finding, its split in the tooltip; « — » for a component no scan covered. */
     @Test
     void detectedIsEveryFinding() {
@@ -257,11 +275,17 @@ class SecurityPanelTest {
     }
 
     private static List<String> headers(Grid<?> grid) {
-        return grid.getColumns().stream().map(Grid.Column::getHeaderText).toList();
+        return grid.getColumns().stream().map(SecurityPanelTest::title).toList();
     }
 
     private static List<String> visibleHeaders(Grid<?> grid) {
-        return grid.getColumns().stream().filter(Grid.Column::isVisible).map(Grid.Column::getHeaderText).toList();
+        return grid.getColumns().stream().filter(Grid.Column::isVisible).map(SecurityPanelTest::title).toList();
+    }
+
+    /** The title of a column: its text, or the first line of a header made of a name and initials. */
+    private static String title(Grid.Column<?> column) {
+        return column.getHeaderText() != null ? column.getHeaderText()
+                : ((Span) column.getHeaderComponent().getChildren().findFirst().orElseThrow()).getText();
     }
 
     private static List<String> texts(Component root) {

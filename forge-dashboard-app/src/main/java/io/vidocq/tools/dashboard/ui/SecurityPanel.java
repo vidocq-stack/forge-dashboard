@@ -135,10 +135,10 @@ public class SecurityPanel extends Div {
         wide(summary.addComponentColumn(this::detected).setHeader(messages.text("security.column.detected"))
                 .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END));
         wide(summary.addComponentColumn(r -> figures(r, Tally::open, true))
-                .setHeader(messages.text("security.column.open")).setAutoWidth(true).setFlexGrow(0)
+                .setHeader(severityHeader("security.column.open")).setAutoWidth(true).setFlexGrow(0)
                 .setTextAlign(ColumnTextAlign.END));
         wide(summary.addComponentColumn(r -> figures(r, Tally::fixed, false))
-                .setHeader(messages.text("security.column.fixed")).setAutoWidth(true).setFlexGrow(0)
+                .setHeader(severityHeader("security.column.fixed")).setAutoWidth(true).setFlexGrow(0)
                 .setTextAlign(ColumnTextAlign.END));
         wide(summary.addComponentColumn(this::noIssue).setHeader(messages.text("security.column.noIssue"))
                 .setAutoWidth(true).setFlexGrow(0).setTextAlign(ColumnTextAlign.END));
@@ -160,6 +160,29 @@ public class SecurityPanel extends Div {
         Span none = Parts.muted(messages.text("security.noFinding"));
         none.getStyle().set("display", "block");
         return new Div(share, none);
+    }
+
+    /**
+     * The header of a column of four figures: its name, and under it the initial of each severity (C, H, M, L in
+     * English), above the figure it names, with the whole word in the tooltip.
+     */
+    Component severityHeader(String key) {
+        Span name = new Span(messages.text(key));
+        name.getStyle().set("display", "block");
+        List<Component> initials = new ArrayList<>();
+        for (String severity : SEVERITIES) {
+            String lower = severity.toLowerCase(Locale.ROOT);
+            Span initial = new Span(messages.text("security.initial." + lower));
+            initial.getStyle().set("display", "inline-block").set("min-width", "2.2em").set("text-align", "end")
+                    .set("font-weight", "600");
+            initial.getElement().setAttribute("title", messages.text("security.column." + lower));
+            initials.add(initial);
+        }
+        Div letters = new Div(initials.toArray(Component[]::new));
+        letters.getStyle().set("white-space", "nowrap");
+        Div header = new Div(name, letters);
+        header.getStyle().set("text-align", "end");
+        return header;
     }
 
     /**
