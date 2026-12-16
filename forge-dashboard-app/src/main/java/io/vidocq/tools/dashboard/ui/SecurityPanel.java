@@ -173,8 +173,8 @@ public class SecurityPanel extends Div {
         for (String severity : SEVERITIES) {
             String lower = severity.toLowerCase(Locale.ROOT);
             Span initial = new Span(messages.text("security.initial." + lower));
-            initial.getStyle().set("display", "inline-block").set("min-width", "2.2em").set("text-align", "end")
-                    .set("font-weight", "600");
+            initial.addClassName(Theme.FIGURE);
+            initial.getStyle().set("font-weight", "600");
             initial.getElement().setAttribute("title", messages.text("security.column." + lower));
             initials.add(initial);
         }
@@ -202,21 +202,21 @@ public class SecurityPanel extends Div {
     }
 
     /**
-     * One number per severity, critical, high, medium, low, side by side; the zero as « — ». {@code coloured}: the
-     * open ones, each in its colour (red, orange, yellow, grey); the others stay plain.
+     * One number per severity, critical, high, medium, low, side by side; the zero as « — ». {@code strong}: the
+     * open ones in bold. Each number has the tint of its severity (red, orange, yellow, grey).
      */
-    Component figures(SecurityModel.Row row, ToIntFunction<Tally> value, boolean coloured) {
+    Component figures(SecurityModel.Row row, ToIntFunction<Tally> value, boolean strong) {
         List<Component> cells = new ArrayList<>();
         for (String severity : SEVERITIES) {
             int n = value.applyAsInt(row.counts().severity(severity));
             Span cell = n == 0 ? Parts.muted("—") : new Span(Integer.toString(n));
-            cell.getStyle().set("display", "inline-block").set("min-width", "2.2em").set("text-align", "end");
+            cell.addClassName(Theme.FIGURE);
             if (n > 0) {
+                cell.addClassName(figureClass(severity));
                 cell.getElement().setAttribute("title", messages.text("security.figureTitle",
                         messages.text("security.column." + severity.toLowerCase(Locale.ROOT)), n));
-                if (coloured) {
-                    cell.addClassName(colourOf(remainingOf(severity)));
-                    cell.getStyle().set("font-weight", "600");
+                if (strong) {
+                    cell.getStyle().set("font-weight", "700");
                 }
             }
             cells.add(cell);
@@ -226,6 +226,16 @@ public class SecurityPanel extends Div {
         return div;
     }
 
+    /** The tint of a severity, the same in Open, Fixed and Without an issue: red, orange, yellow, grey. */
+    private static String figureClass(String severity) {
+        return switch (severity) {
+            case "CRITICAL" -> Theme.FIGURE_CRITICAL;
+            case "HIGH" -> Theme.FIGURE_HIGH;
+            case "MEDIUM" -> Theme.FIGURE_MEDIUM;
+            default -> Theme.FIGURE_LOW;
+        };
+    }
+
     /** The findings without an issue: a figure to act on, in the colour of the worst of them; « — » for none. */
     Component noIssue(SecurityModel.Row row) {
         int n = row.counts().noIssue();
@@ -233,23 +243,15 @@ public class SecurityPanel extends Div {
             return Parts.muted("—");
         }
         Span span = new Span(Integer.toString(n));
+        span.addClassName(Theme.FIGURE);
         for (String severity : SEVERITIES) {
             if (row.counts().severity(severity).noIssue() > 0) {
-                span.addClassName(colourOf(remainingOf(severity)));
+                span.addClassName(figureClass(severity));
                 break;
             }
         }
-        span.getStyle().set("font-weight", "600");
+        span.getStyle().set("font-weight", "700");
         return span;
-    }
-
-    private static Remaining remainingOf(String severity) {
-        return switch (severity) {
-            case "CRITICAL" -> Remaining.REMAINING_CRITICAL;
-            case "HIGH" -> Remaining.REMAINING_HIGH;
-            case "MEDIUM" -> Remaining.REMAINING_MEDIUM;
-            default -> Remaining.REMAINING_LOW;
-        };
     }
 
     private void wide(Grid.Column<?> column) {

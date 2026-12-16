@@ -17,7 +17,7 @@
   /* The security tab's names, by the worst severity remaining: 4.5:1 at least on white and on the total's tint. */
   --dash-remaining-critical: #c81e1e;
   --dash-remaining-high: #a64b07;
-  --dash-remaining-medium: #7a5f00;
+  --dash-remaining-medium: #806600;
   --dash-remaining-low: #5b6573;
   --dash-clean: #0a7a3d;
 }
@@ -84,6 +84,41 @@ vaadin-button.dash-remaining-low {
 .dash-clean,
 vaadin-button.dash-clean {
   color: var(--dash-clean);
+}
+
+/*
+ * The figures of the security tab (Theme.FIGURE…): one box per severity, so the numbers sit under their initial. A
+ * severity has its tint (red, orange, yellow, grey), dark text on a light ground: 4.5:1 at least.
+ */
+.dash-fig {
+  display: inline-block;
+  box-sizing: content-box;
+  min-width: 1.6em;
+  margin: 0 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-fig-critical {
+  background: #fde2e2;
+  color: #9b1c1c;
+}
+
+.dash-fig-high {
+  background: #fde8d3;
+  color: #8a3a05;
+}
+
+.dash-fig-medium {
+  background: #fbefb0;
+  color: #6b5200;
+}
+
+.dash-fig-low {
+  background: #e6e9ee;
+  color: #3f4854;
 }
 
 /* Pills (Theme.PILL…): a Sonar gate, the PR counts. Tabular figures so the counts line up from row to row. */

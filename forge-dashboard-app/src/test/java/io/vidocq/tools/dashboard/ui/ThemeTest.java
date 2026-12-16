@@ -109,6 +109,18 @@ class ThemeTest {
         assertEquals(colours.size(), colours.stream().distinct().count(), "five colours, five meanings: " + colours);
     }
 
+    /** The figures of the security tab: dark text on the light tint of their severity, four tints, four colours. */
+    @Test
+    void figureTintsAreReadable() {
+        List<String> tints = List.of(Theme.FIGURE_CRITICAL, Theme.FIGURE_HIGH, Theme.FIGURE_MEDIUM, Theme.FIGURE_LOW);
+        for (String tint : tints) {
+            Map<String, String> rule = rule("." + tint);
+            double ratio = contrast(colour(rule.get("color")), colour(rule.get("background")));
+            assertTrue(ratio >= 4.5, tint + ": " + String.format("%.2f", ratio) + ":1");
+        }
+        assertEquals(4, tints.stream().map(t -> rule("." + t).get("background")).distinct().count());
+    }
+
     /** A pill never shrinks: beside a long title, it keeps its size. */
     @Test
     void aPillKeepsItsSize() {

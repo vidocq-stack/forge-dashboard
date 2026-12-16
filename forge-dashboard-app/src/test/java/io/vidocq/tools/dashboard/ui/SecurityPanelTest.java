@@ -150,8 +150,8 @@ class SecurityPanelTest {
     }
 
     /**
-     * Open and fixed: one number per severity, critical to low, the zero as « — »; the open ones in the colour of
-     * their severity, the fixed ones plain.
+     * Open and fixed: one number per severity, critical to low, the zero as « — »; each number in the tint of its
+     * severity, the open ones bold.
      */
     @Test
     @SuppressWarnings("unchecked")
@@ -159,23 +159,24 @@ class SecurityPanelTest {
         SecurityPanel panel = panel(ready());
         SecurityModel.Row total = rows((Grid<SecurityModel.Row>) grids(panel).getFirst()).getLast();
         List<String> severities = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
-        List<String> colours = List.of(Theme.REMAINING_CRITICAL, Theme.REMAINING_HIGH, Theme.REMAINING_MEDIUM,
-                Theme.REMAINING_LOW);
+        List<String> tints = List.of(Theme.FIGURE_CRITICAL, Theme.FIGURE_HIGH, Theme.FIGURE_MEDIUM,
+                Theme.FIGURE_LOW);
 
-        Component open = TestUi.get(Locale.FRENCH, () -> panel.figures(total, Tally::open, true));
-        Component fixed = TestUi.get(Locale.FRENCH, () -> panel.figures(total, Tally::fixed, false));
-        List<Component> openCells = open.getChildren().toList();
-        List<Component> fixedCells = fixed.getChildren().toList();
+        List<Component> openCells = TestUi.get(Locale.FRENCH, () -> panel.figures(total, Tally::open, true))
+                .getChildren().toList();
+        List<Component> fixedCells = TestUi.get(Locale.FRENCH, () -> panel.figures(total, Tally::fixed, false))
+                .getChildren().toList();
         assertEquals(4, openCells.size());
         for (int i = 0; i < 4; i++) {
             Tally tally = total.counts().severity(severities.get(i));
             assertEquals(tally.open() == 0 ? "—" : Integer.toString(tally.open()), ((Span) openCells.get(i)).getText());
             assertEquals(tally.fixed() == 0 ? "—" : Integer.toString(tally.fixed()),
                     ((Span) fixedCells.get(i)).getText());
-            assertEquals(tally.open() > 0, openCells.get(i).getElement().getClassList().contains(colours.get(i)),
+            assertEquals(tally.open() > 0, openCells.get(i).getElement().getClassList().contains(tints.get(i)),
                     severities.get(i));
-            assertTrue(colours.stream().noneMatch(fixedCells.get(i).getElement().getClassList()::contains),
-                    "fixed is plain");
+            assertEquals(tally.fixed() > 0, fixedCells.get(i).getElement().getClassList().contains(tints.get(i)),
+                    severities.get(i));
+            assertTrue(openCells.get(i).getElement().getClassList().contains(Theme.FIGURE), "one box per severity");
         }
         assertTrue(total.counts().severity("MEDIUM").open() > 0 && total.counts().severity("LOW").open() > 0,
                 "the fixture has open mediums and lows");
@@ -194,7 +195,7 @@ class SecurityPanelTest {
 
         Component none = TestUi.get(Locale.FRENCH, () -> panel.noIssue(foy));
         assertEquals(List.of("13"), texts(none));
-        assertTrue(none.getElement().getClassList().contains(Theme.REMAINING_LOW), "only lows: grey");
+        assertTrue(none.getElement().getClassList().contains(Theme.FIGURE_LOW), "only lows: grey");
         assertEquals(List.of("—"), texts(TestUi.get(Locale.FRENCH, () -> panel.noIssue(row(rows(summary), "peano")))));
     }
 

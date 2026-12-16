@@ -46,10 +46,21 @@ final class Theme {
     /** Scanned, nothing remaining: green, with a tick. */
     static final String CLEAN = "dash-clean";
 
+    /** A figure of the security tab, the box of one severity: the same for a number, a « — » and an initial. */
+    static final String FIGURE = "dash-fig";
+    /** A figure of a critical finding: red. */
+    static final String FIGURE_CRITICAL = "dash-fig-critical";
+    /** A figure of a high finding: orange. */
+    static final String FIGURE_HIGH = "dash-fig-high";
+    /** A figure of a medium finding: yellow. */
+    static final String FIGURE_MEDIUM = "dash-fig-medium";
+    /** A figure of a low finding: grey. */
+    static final String FIGURE_LOW = "dash-fig-low";
+
     /** The CSS classes the views use. */
     static final List<String> CLASSES = List.of(PILL, PILL_OK, PILL_ERR, PILL_WARN, PILL_PENDING, PILL_ZERO, PILL_WIP,
             PILL_TAG, PILLS, MUTED, HEADER, TOGGLE, CARD, TITLE, REMAINING_CRITICAL, REMAINING_HIGH, REMAINING_MEDIUM, REMAINING_LOW,
-            CLEAN);
+            CLEAN, FIGURE, FIGURE_CRITICAL, FIGURE_HIGH, FIGURE_MEDIUM, FIGURE_LOW);
 
     /** Cells of a projects grid row in error (red main, red pull request, failed gate). */
     static final String ERROR_ROW = "error";
