@@ -40,6 +40,8 @@ module io.vidocq.tools.dashboard {
     requires vaadin.combo.box.flow;
     requires vaadin.checkbox.flow;
     requires vaadin.dialog.flow;
+    requires vaadin.notification.flow;
+    requires vaadin.progress.bar.flow;
     requires vaadin.text.field.flow;
     requires vaadin.renderer.flow;
     requires vaadin.lumo.theme;

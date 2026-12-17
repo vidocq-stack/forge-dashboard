@@ -1,15 +1,19 @@
 package io.vidocq.tools.dashboard.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
+import com.vaadin.flow.component.notification.Notification;
+import com.vaadin.flow.component.notification.NotificationVariant;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import io.vidocq.tools.dashboard.domain.CiState;
 import io.vidocq.tools.dashboard.i18n.Messages;
@@ -303,7 +307,44 @@ public class PullsPanel extends Div {
     void merge(PullView pr, Div cell) {
         MergeRequests.Outcome outcome = merges.ask(SessionTokens.current(), org, pr);
         cell.removeAll();
+        if (outcome == MergeRequests.Outcome.SIGN_IN_AGAIN) {
+            cell.add(signInAgain());
+            if (UI.getCurrent() != null) {
+                signInNotice().open();
+            }
+            return;
+        }
         cell.add(Parts.muted(messages.text("pulls.merge.outcome." + outcome.name())));
+    }
+
+    /** Where « Sign in again » leads: it ends the dashboard session, the next page asks CodeFloe again. */
+    static final String SIGN_IN_PATH = "/oauth2/logout";
+
+    /** The session holds no CodeFloe token any more: a red pill with the reason and, under it, the way back. */
+    Component signInAgain() {
+        Span reason = new Span(messages.text("pulls.merge.outcome.SIGN_IN_AGAIN"));
+        reason.addClassNames(Theme.PILL, Theme.PILL_ERR);
+        Anchor again = new Anchor(SIGN_IN_PATH, messages.text("auth.signInAgain"));
+        again.getStyle().set("display", "block").set("font-weight", "700");
+        return new Div(reason, again);
+    }
+
+    /** The same, as a notice at the top of the page that stays until closed: a muted line in a cell goes unseen. */
+    Notification signInNotice() {
+        Notification notice = new Notification();
+        notice.setPosition(Notification.Position.TOP_CENTER);
+        notice.setDuration(0);
+        notice.addThemeVariants(NotificationVariant.LUMO_ERROR);
+        Anchor again = new Anchor(SIGN_IN_PATH, messages.text("auth.signInAgain"));
+        again.getStyle().set("font-weight", "700").set("color", "inherit").set("text-decoration", "underline");
+        Button close = new Button("✕", e -> notice.close());
+        close.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+        close.getElement().setAttribute("aria-label", messages.text("notice.close"));
+        HorizontalLayout line = new HorizontalLayout(new Span(messages.text("pulls.merge.outcome.SIGN_IN_AGAIN")),
+                again, close);
+        line.setAlignItems(FlexComponent.Alignment.CENTER);
+        notice.add(line);
+        return notice;
     }
 
     private record Dot(Span dot, CiState state) {

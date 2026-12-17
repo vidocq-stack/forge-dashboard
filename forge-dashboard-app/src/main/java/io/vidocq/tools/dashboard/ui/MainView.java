@@ -16,6 +16,7 @@ import com.vaadin.flow.component.menubar.MenuBarVariant;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.page.ExtendedClientDetails;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
@@ -63,6 +64,8 @@ public class MainView extends VerticalLayout {
 
     /** How long the « Rescan » button stays disabled after a click. */
     static final Duration RESCAN_PAUSE = Duration.ofSeconds(30);
+    /** The bar goes away after that long even if the loop never answers (an error leaves no result). */
+    static final Duration RESCAN_PROGRESS_MAX = Duration.ofSeconds(120);
 
     private final UserPrefs prefs;
     private final OrgRegistry orgs;
@@ -87,6 +90,10 @@ public class MainView extends VerticalLayout {
     private final CollectorScheduler collector;
     private final Button rescan = new Button();
     private final Span rescanNote = Parts.muted("");
+    /** A thin bar under the header while a rescan runs: the loops take tens of seconds, and nothing else moves. */
+    private final ProgressBar rescanProgress = new ProgressBar();
+    /** The change that ends the rescan under way: the view that asked reads its loop's next result. */
+    private Class<? extends ChangeEvent> rescanAwaits;
     private UserPreferences current;
     private String org;
     private Component shown;
@@ -155,13 +162,22 @@ public class MainView extends VerticalLayout {
 
         content.setSizeFull();
         content.getStyle().set("box-sizing", "border-box");
-        add(header, content, buildFooter());
+        rescanProgress.setIndeterminate(true);
+        rescanProgress.setVisible(false);
+        rescanProgress.setHeight("3px");
+        rescanProgress.getStyle().set("margin", "0");
+        rescanProgress.getElement().setAttribute("aria-label", messages.text("header.rescan.progress"));
+        add(header, rescanProgress, content, buildFooter());
         setFlexGrow(1, content);
 
         narrow = ui != null && Screen.narrow(windowWidth(ui));
         layout();
         refreshTabs();
         LiveBinding.bind(this, bus, e -> e instanceof ChangeEvent.OrgsChanged, this::refreshTabs);
+        for (Class<? extends ChangeEvent> done : List.of(ChangeEvent.SecurityChanged.class,
+                ChangeEvent.RoadmapChanged.class, ChangeEvent.PullsChanged.class)) {
+            LiveBinding.bind(this, bus, done::isInstance, () -> rescanDone(done));
+        }
         addAttachListener(e -> {
             // the page came with the browser's language (DashboardI18NProvider); the user's choice may differ
             e.getUI().getPage().executeJs("document.documentElement.lang = $0", messages.locale().toLanguageTag());
@@ -260,6 +276,7 @@ public class MainView extends VerticalLayout {
             case ROADMAP -> collector.rescanRoadmap();
             default -> collector.rescanPulls(org);
         };
+        startProgress(outcome);
         String said = messages.text("header.rescan." + outcome.name());
         rescanNote.setText(said);
         rescanNote.setVisible(true);
@@ -276,12 +293,38 @@ public class MainView extends VerticalLayout {
                     rescanNote.setVisible(false);
                     rescan.getElement().setAttribute("title", rescanHint());
                 });
+                Thread.sleep(RESCAN_PROGRESS_MAX.minus(RESCAN_PAUSE));
+                ui.access(() -> rescanDone(null));
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
             } catch (UIDetachedException closed) {
                 // the page is gone: nothing to enable
             }
         });
+    }
+
+    /**
+     * Shows the bar when a pass is on its way or already running (the result is still to come); not when the request
+     * was refused (too soon, collection off): nothing will change.
+     */
+    void startProgress(Rescan outcome) {
+        if (outcome != Rescan.STARTED && outcome != Rescan.RUNNING) {
+            return;
+        }
+        rescanAwaits = switch (current.view()) {
+            case SECURITY -> ChangeEvent.SecurityChanged.class;
+            case ROADMAP -> ChangeEvent.RoadmapChanged.class;
+            default -> ChangeEvent.PullsChanged.class;
+        };
+        rescanProgress.setVisible(true);
+    }
+
+    /** The loop the bar waits for answered ({@code null}: it took too long): the bar goes away. */
+    void rescanDone(Class<? extends ChangeEvent> change) {
+        if (rescanAwaits != null && (change == null || change == rescanAwaits)) {
+            rescanAwaits = null;
+            rescanProgress.setVisible(false);
+        }
     }
 
     /** What the « Rescan » button reads for the view shown. */
@@ -314,6 +357,7 @@ public class MainView extends VerticalLayout {
         for (ViewMode mode : ViewMode.values()) {
             Button button = new Button(messages.text(mode.key()), e -> {
                 save(current.withView(mode));
+                rescanDone(null);
                 markToggle();
                 showContent();
             });

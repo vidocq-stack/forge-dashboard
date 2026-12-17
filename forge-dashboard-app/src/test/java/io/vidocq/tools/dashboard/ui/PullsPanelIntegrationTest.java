@@ -86,6 +86,23 @@ class PullsPanelIntegrationTest {
         TestUi.run(Locale.FRENCH, () -> panel.merge(ready, (com.vaadin.flow.component.html.Div) readyCell));
         assertTrue(shows(readyCell,
                 "Reconnexion nécessaire : cette session n'a pas de jeton CodeFloe pour poster /merge."), "sign in again");
+        assertTrue(descendants(readyCell).anyMatch(c -> c instanceof Span s && s.hasClassName("dash-pill-err")),
+                "the reason is a red pill, not a muted line");
+        assertTrue(descendants(readyCell).anyMatch(c -> c instanceof com.vaadin.flow.component.html.Anchor a
+                && a.getHref().equals("/oauth2/logout") && a.getText().equals("Se reconnecter")), "the way back");
+    }
+
+    /** A token that is gone also raises a notice that stays until closed, with the way back in it. */
+    @Test
+    void aMissingTokenRaisesALastingNotice() {
+        PullsPanel panel = panel("PullsNotice");
+        com.vaadin.flow.component.notification.Notification notice = TestUi.get(Locale.FRENCH,
+                panel::signInNotice);
+        assertEquals(0, notice.getDuration(), "stays until closed");
+        assertEquals(com.vaadin.flow.component.notification.Notification.Position.TOP_CENTER, notice.getPosition());
+        assertTrue(notice.getThemeNames().contains("error"), notice.getThemeNames().toString());
+        assertTrue(descendants(notice).anyMatch(c -> c instanceof com.vaadin.flow.component.html.Anchor a
+                && a.getHref().equals("/oauth2/logout")), "the way back");
     }
 
     @Test

@@ -5,6 +5,9 @@ import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.ComponentUtil;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import io.vidocq.tools.dashboard.live.ChangeEvent;
+import io.vidocq.tools.dashboard.collect.Rescan;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.menubar.MenuBar;
 import com.vaadin.flow.component.contextmenu.MenuItem;
@@ -215,6 +218,39 @@ class MainViewIntegrationTest {
                     && s.getText().equals("Collecte désactivée : rien à rescanner.")), "what became of it");
             // a second rescan comes back after 30 s
             assertEquals(Duration.ofSeconds(30), MainView.RESCAN_PAUSE);
+        });
+    }
+
+    /**
+     * A thin bar shows while a rescan runs, until the loop of the view that asked answers; a refused request, or
+     * another view's answer, does not change it, and neither does leaving for another view keep it.
+     */
+    @Test
+    void aProgressBarShowsWhileARescanRuns() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+            ProgressBar bar = descendants(view).filter(ProgressBar.class::isInstance).map(ProgressBar.class::cast)
+                    .findFirst().orElseThrow();
+            assertFalse(bar.isVisible(), "nothing to wait for");
+            button(view, "Sécurité").click();
+
+            view.startProgress(Rescan.TOO_SOON);
+            assertFalse(bar.isVisible(), "refused: nothing will change");
+            view.startProgress(Rescan.STARTED);
+            assertTrue(bar.isVisible());
+            assertTrue(bar.isIndeterminate());
+            assertEquals("Rescan en cours", bar.getElement().getAttribute("aria-label"));
+
+            view.rescanDone(ChangeEvent.RoadmapChanged.class);
+            assertTrue(bar.isVisible(), "the roadmap's answer is not the security's");
+            view.rescanDone(ChangeEvent.SecurityChanged.class);
+            assertFalse(bar.isVisible(), "the security loop answered");
+
+            view.startProgress(Rescan.RUNNING);
+            assertTrue(bar.isVisible(), "a pass already running will bring the news too");
+            button(view, "Projets").click();
+            assertFalse(bar.isVisible(), "another view: not waiting any more");
+            assertEquals(Duration.ofSeconds(120), MainView.RESCAN_PROGRESS_MAX);
         });
     }
 
