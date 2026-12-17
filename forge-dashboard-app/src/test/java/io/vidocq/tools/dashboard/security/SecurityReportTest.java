@@ -125,7 +125,7 @@ class SecurityReportTest {
         assertEquals(IssueState.DISMISSED, apart.outside().get(1).state());
         assertNull(apart.outside().get(2).unit(), "no row of that name");
         assertEquals("zzz", apart.outside().get(2).component());
-        assertNull(apart.outside().get(3).severity());
+        assertEquals("LOW", apart.outside().get(3).severity(), "no severity label: low");
 
         SecurityReport counted = SecurityReport.of(scans, issues, MAP, MODULES, true);
         assertEquals(4, counted.outsideIssues());
@@ -134,7 +134,7 @@ class SecurityReportTest {
         assertEquals(3, foy.findings());
         assertEquals(2, foy.open());
         assertEquals(1, foy.dismissed());
-        assertEquals(1, foy.severity("LOW").open());
+        assertEquals(2, foy.severity("LOW").open(), "the one with a low label, and the one without a severity");
         assertEquals(1, foy.severity("MEDIUM").findings());
         assertEquals(3, foy.issues());
         assertEquals(1, counted.other().findings(), "the one whose component has no row");

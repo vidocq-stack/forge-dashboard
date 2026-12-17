@@ -216,12 +216,13 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
 
     /**
      * An issue that names no finding: the severity and the component of its labels {@code severity/*} and
-     * {@code component/*}; the component is the first label that names a row (« runtime »: the rest of the runtime),
+     * {@code component/*}; without a severity label it is {@code LOW};
+     * the component is the first label that names a row (« runtime »: the rest of the runtime),
      * else the first label.
      */
     private static OutsideIssue outside(ForgeIssue issue, List<SecurityUnit> units) {
         String severity = labels(issue, "severity/").stream().map(s -> s.toUpperCase(Locale.ROOT)).findFirst()
-                .orElse(null);
+                .orElse(OutsideIssue.DEFAULT_SEVERITY);
         List<String> components = labels(issue, "component/");
         for (String name : components) {
             SecurityUnit unit = unitNamed(name, units);
