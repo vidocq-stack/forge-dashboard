@@ -1,0 +1,155 @@
+{
+  "generated_at": "2026-12-12T17:10:50+00:00",
+  "duration_s": 3507,
+  "scan_id": "5926aa76-1d06-4e80-9ec0-b9c34cc43b36",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "high",
+  "run_shape": {
+    "requested_effort": "high",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 1344,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 134,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "tests-and-benchmarks",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-architecture-tests",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-atinject-tck-runner",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-bench",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-coverage"
+        ],
+        "reason": "Architecture tests, TCK runner tests, JMH benchmarks and coverage aggregation are test and measurement code, not shipped runtime."
+      },
+      {
+        "name": "integration-fixtures-and-examples",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-module-it",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-producer-module-it",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-examples"
+        ],
+        "reason": "Integration-test fixture beans and sample applications that exist to exercise the container, not the product."
+      },
+      {
+        "name": "per-module-tests",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-core/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-maven-plugin/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-processor/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-naming/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-webcontexts/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-classloader/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-indexer/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-sjar/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-weaver/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-api/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-junit/src/test",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/vauban-tck-runner/src/test"
+        ],
+        "reason": "Unit and integration tests and test resources, read only as background."
+      },
+      {
+        "name": "docs-and-project-notes",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/docs",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/tasks",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/licenses",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/etc"
+        ],
+        "reason": "Documentation, planning notes, license texts and header templates, not executable code."
+      },
+      {
+        "name": "build-wrapper-and-poms",
+        "paths": [
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/.mvn",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/mvnw",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/mvnw.cmd",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/run-tck.sh",
+          "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-core/vauban/pom.xml"
+        ],
+        "reason": "Standard Maven wrapper, root build descriptor and a local TCK helper script; build tooling, not shipped code."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 1344,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 386,
+      "read": 385,
+      "not_reached": 1,
+      "unaccounted": 0,
+      "outside_components": 958,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 4,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 4,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 1,
+        "medium": 3,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 153,
+    "candidates_deduped": 105,
+    "panel_votes": 214,
+    "panel_reviewed_findings": 4,
+    "panel_quorum_findings": 4,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 134,
+    "researchers_returned": 134
+  }
+}

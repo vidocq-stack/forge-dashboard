@@ -9,6 +9,7 @@ import io.vidocq.tools.dashboard.live.SecuritySnapshot;
 import io.vidocq.tools.dashboard.live.SecurityState;
 import io.vidocq.tools.dashboard.security.Profile;
 import io.vidocq.tools.dashboard.security.ProfileStatus;
+import io.vidocq.tools.dashboard.security.SecurityFixtures;
 import io.vidocq.tools.dashboard.security.SecurityReport;
 import io.vidocq.tools.dashboard.testing.TestClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +55,16 @@ class SecurityLoopTest {
 
     private ProfileStatus runtime() {
         return report().profiles().stream().filter(p -> p.profile() == Profile.RUNTIME).findFirst().orElseThrow();
+    }
+
+    /** On the data of 2026-12-18 (20 folders, refs with the folder's time), a pass reaches STATUS.md: all fixed. */
+    @Test
+    void aPassOnTheDataOfDecember18() {
+        SecurityLoop later = new SecurityLoop(SecurityFixtures.DEC_18.forge(), state, clock, SCANS, MONOREPO);
+        later.tick();
+        assertEquals(List.of(234, 0, 0, 234), List.of(report().total().findings(), report().total().noIssue(),
+                report().total().open(), report().total().fixed()));
+        assertEquals(List.of(53, 53), List.of(runtime().scanned(), runtime().total()));
     }
 
     /** Nothing read yet: waiting. */

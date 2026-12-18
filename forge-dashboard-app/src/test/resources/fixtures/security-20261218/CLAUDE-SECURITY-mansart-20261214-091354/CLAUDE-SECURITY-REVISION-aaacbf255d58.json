@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-12-14T09:38:23+00:00",
+  "duration_s": 1469,
+  "scan_id": "10013da1-24d6-4fa7-b9bc-472dcfc631bc",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/mansart"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "aaacbf255d58fd660ebd4ca33b6a7b924747e61f",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 522,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 85,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "test-sources",
+        "paths": [
+          "mansart-jakarta-data/mansart-data-tests/src",
+          "mansart-jakarta-data/mansart-data-tck/src",
+          "mansart-jakarta-data/mansart-data-cdi/src/test",
+          "mansart-jakarta-data/mansart-data-external-it/src",
+          "mansart-jakarta-data/mansart-data-maven-plugin/src/test",
+          "mansart-jakarta-data/mansart-data-vauban-it/src/test",
+          "mansart-pool/mansart-pool-tests/src",
+          "mansart-transactions/mansart-transactions-tests/src",
+          "mansart-transactions/mansart-transactions-core/src/test",
+          "mansart-transactions/mansart-transactions-cdi/src/test",
+          "mansart-transactions/mansart-transactions-cdi-module-it/src/test",
+          "mansart-transactions/mansart-transactions-jdbc/src/test",
+          "mansart-transactions/mansart-transactions-tck/src/test",
+          "mansart-architecture-tests/src",
+          "mansart-it-other-containers/mansart-it-weld/src",
+          "mansart-it-other-containers/mansart-it-openliberty/src/test"
+        ],
+        "reason": "Test code, test entities/repositories and test fixtures, not shipped in the artifacts."
+      },
+      {
+        "name": "documentation-and-notes",
+        "paths": [
+          "docs",
+          "README.md",
+          "SECURITY.md",
+          "ROADMAP.md",
+          "PLAN.md",
+          "PERISTENCE_TCK_PROPOSALS.md",
+          "BUG.md",
+          "BENCH.md",
+          "CONTRIBUTING.md",
+          "CLAUDE.md",
+          "AGENTS.md"
+        ],
+        "reason": "Documentation and planning notes, not executable product code."
+      },
+      {
+        "name": "legal-and-assets",
+        "paths": [
+          "licenses",
+          "LICENSE",
+          "NOTICE",
+          "etc",
+          "mansart-logo.png"
+        ],
+        "reason": "License texts, license header template and logo image."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 522,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 522,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 0,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 66,
+    "candidates_deduped": 50,
+    "panel_votes": 102,
+    "panel_reviewed_findings": 0,
+    "panel_quorum_findings": 0,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 85,
+    "researchers_returned": 85
+  }
+}

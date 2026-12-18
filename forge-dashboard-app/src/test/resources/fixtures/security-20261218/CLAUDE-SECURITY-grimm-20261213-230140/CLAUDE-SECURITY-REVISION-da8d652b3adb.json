@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-12-13T23:14:06+00:00",
+  "duration_s": 745,
+  "scan_id": "696265d4-0778-45f0-94aa-d799d234246a",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/grimm"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 260,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 59,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "not run",
+    "skipped_components": [
+      {
+        "name": "tests",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-core/src/test",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-cdi-vauban/src/test",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-processor/src/test",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-tck"
+        ],
+        "reason": "Unit, TCK and architecture tests and their fixtures; not shipped in the artifacts."
+      },
+      {
+        "name": "integration-test-apps",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-examples",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-coverage"
+        ],
+        "reason": "Integration-test sample applications against Open Liberty and Weld, examples, and the coverage aggregator; test and demo code, not shipped."
+      },
+      {
+        "name": "benchmarks",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-bench"
+        ],
+        "reason": "JMH benchmark module, not shipped and not reachable by attackers."
+      },
+      {
+        "name": "docs-and-metadata",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/grimm/docs",
+          "vidocq-components/vidocq-components-microprofile/grimm/etc",
+          "vidocq-components/vidocq-components-microprofile/grimm/licenses",
+          "vidocq-components/vidocq-components-microprofile/grimm/README.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/ROADMAP.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/TCK.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/BUG.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/CONTRIBUTING.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/SECURITY.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/AGENTS.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/CLAUDE.md",
+          "vidocq-components/vidocq-components-microprofile/grimm/LICENSE",
+          "vidocq-components/vidocq-components-microprofile/grimm/NOTICE",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-logo.svg",
+          "vidocq-components/vidocq-components-microprofile/grimm/.gitignore",
+          "vidocq-components/vidocq-components-microprofile/grimm/.sdkmanrc",
+          "vidocq-components/vidocq-components-microprofile/grimm/mvnw.cmd"
+        ],
+        "reason": "Documentation, licence text, logo and editor or SDK metadata; no executable product code."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 260,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 98,
+      "read": 98,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 162,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 1,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 1,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 17,
+    "candidates_deduped": 15,
+    "panel_votes": 32,
+    "panel_reviewed_findings": 1,
+    "panel_quorum_findings": 1,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 59,
+    "researchers_returned": 59
+  }
+}

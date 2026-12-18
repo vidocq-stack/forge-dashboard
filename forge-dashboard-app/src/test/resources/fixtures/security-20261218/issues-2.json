@@ -1,0 +1,1302 @@
+[
+ {
+  "id": 112399,
+  "number": 240,
+  "title": "[CHAPPE] Three handler-failure WARNINGs still carry a stack trace with no rate limit: gRPC-Web handler, upgrade handler, WebSocket handler; and one logs an unescaped exception message",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #229 (not part of a scan report). Not covered by the new `HandlerFailureLog`: `DefaultRouterBuilder.java` ~360 (gRPC-Web handler failure, triggerable per request), `HttpConnection.java` ~839 (upgrade handler), `WebSocketConnection.java` ~831 (WebSocket handler): each logs a stack trace at WARNING without the rate limit. `HttpConnection.java` ~551 logs `e.getMessage()` unescaped (the message comes from the application's response, not directly from the request).\n\nFix proposed: send them through `HandlerFailureLog` (stack trace at DEBUG, rate-limited) and escape the message.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/240",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:36:10Z",
+  "updated_at": "2026-12-17T12:06:29Z",
+  "closed_at": "2026-12-17T12:06:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112398,
+  "number": 239,
+  "title": "[CHAPPE] A malformed percent escape is decoded before the later literal segments of a route match: the request never reaches a later route or the 404",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #229 (not part of a scan report). `DefaultRouterBuilder` ~583-587 decodes a captured segment before the following literal segments are compared. With a route `/{a}/edit`, `GET /%zz/view` gets 400 although that route would not match; a later route, a mount or the 404 fallback never sees the request. Before the fix it was a 500, so this is not a regression.\n\nFix proposed: decode only after the whole pattern has matched, with a test with a later matching route.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/239",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:36:10Z",
+  "updated_at": "2026-12-17T10:14:03Z",
+  "closed_at": "2026-12-17T10:14:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112396,
+  "number": 238,
+  "title": "[FOY] The WebSocket same-origin check cannot require the scheme, and no runtime key enables it for Chappe",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #235 (not part of a scan report). Foy's `OriginPolicy` (`foy-websocket`) applies the same scheme-blind same-origin rule as Chappe's native WebSocket routes, and has no option to require the scheme; the Vidocq runtime has no configuration key to enable the new Chappe option (`WebSocketOrigins.requireSameScheme()`).\n\nFix proposed: a matching option in Foy's `OriginPolicy` (default unchanged), and a runtime configuration key that turns it on for both.\n\nThe runtime scan of 2026-12-14 reported the same flaw in Foy independently (`OriginPolicy.allows`, `foy-websocket`, ~137: the same-origin comparison reads the default port of a Host without a port from the Origin's scheme, so `Host: app.example.com` on a TLS server accepts `Origin: http://app.example.com`; Chappe's `requireSameScheme()` has no Foy counterpart; the documented choice is for TLS-terminating proxies). Extra fix hint: pass `request.isSecure()` into `OriginPolicy.allows`, require the scheme of the server origin to match the connection's, switch it on by an init parameter, and take the default port of a portless Host from the connection's scheme; document that a TLS-terminating proxy must then be trusted for its forwarded scheme.\n\nFindings:\n\n- `20261214215213-F3`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/238",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:35:43Z",
+  "updated_at": "2026-12-15T11:56:43Z",
+  "closed_at": "2026-12-15T11:56:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112394,
+  "number": 237,
+  "title": "[CHAPPE] A malformed percent escape in the query string makes `queryParams()` throw: a client error answered 500",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #229 (not part of a scan report). `HttpRequestImpl.queryParams()` (~line 498) calls `URLDecoder`, which throws on a malformed percent escape such as `?a=%zz`. A handler that reads the query parameters then gets a 500 for a client mistake, where a malformed escape in a captured path segment now gets a 400.\n\nFix proposed: treat a malformed escape in the query string as a 400 (or keep the raw value), with a test on HTTP/1.1 and HTTP/2.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/237",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:34:20Z",
+  "updated_at": "2026-12-17T10:14:03Z",
+  "closed_at": "2026-12-17T10:14:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112382,
+  "number": 236,
+  "title": "[CHAPPE] gRPC client accepts CR, LF and NUL in response header values",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #231 (not part of a scan report). Chappe's gRPC client stores response header values without rejecting CR, LF or NUL, although RFC 9113 section 8.2.1 says to refuse them. Any place that logs or forwards `GrpcResponse.statusMessage()` or a response header value must therefore escape it (Humboldt now does). Fix proposed: refuse such values in the client when decoding response headers and trailers (stream error), with a test.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/236",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:27:29Z",
+  "updated_at": "2026-12-17T09:21:41Z",
+  "closed_at": "2026-12-17T09:21:41Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112381,
+  "number": 235,
+  "title": "[CHAPPE] Same-origin check for native WebSocket routes ignores the scheme",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (a0d03c58f): `WebSocketOrigins` ~212-222 ignores the scheme; the Javadoc says this is on purpose (TLS terminated by a proxy). Needs a decision: keep and document, or compare with `isSecure()` (with an opt-out). Left open until decided.\n\nFindings:\n\n- `20261201-F69`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/235",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:38Z",
+  "updated_at": "2026-12-13T17:23:31Z",
+  "closed_at": "2026-12-13T17:23:31Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112380,
+  "number": 234,
+  "title": "[CHAPPE] Classpath static source leaks a URLConnection per request, and a header filter breaks a connection upgrade",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (a0d03c58f): `StaticFileHandler` ~713 opens an uncached `URLConnection` per request and never releases it; `Filter` ~120-128 / `withHeaders` ~493 rebuild a plain response so a wrapped WebSocket upgrade answers 101 but the connection keeps parsing HTTP.\n\nFindings:\n\n- `20261201-F126`\n- `20261202-F18`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/234",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:37Z",
+  "updated_at": "2026-12-13T17:23:30Z",
+  "closed_at": "2026-12-13T17:23:30Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112379,
+  "number": 233,
+  "title": "[CHAPPE] gRPC server deadline: the watchdog can be interrupted while writing, and a deadline-cancelled gRPC-Web call is never ended on the wire",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (a0d03c58f): `GrpcCallRunner` ~136 interrupts the watchdog unconditionally (closes the whole HTTP/2 connection if it is writing); after `stream.cancel()` the trailers are refused (`Http2Connection` ~2065, ~1688) so DEADLINE_EXCEEDED is lost and a later trailer HEADERS fails the connection.\n\nFindings:\n\n- `20261201-F127`\n- `20261202-F24`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/233",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:37Z",
+  "updated_at": "2026-12-13T17:23:29Z",
+  "closed_at": "2026-12-13T17:23:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112378,
+  "number": 232,
+  "title": "[CHAPPE] gRPC client: no write timeout, unbounded lock wait, and a gRPC-Web response buffered without a limit",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (a0d03c58f): `ClientConnection` builds its frame writer without a timeout, `setSoTimeout(0)`, `openLock.lock()` unbounded (a server that stops reading wedges the connection and hangs `close()`); `GrpcWebClient` buffers the whole body (`ofByteArray`).\n\nFindings:\n\n- `20261201-F71`\n- `20261201-F109`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/232",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:37Z",
+  "updated_at": "2026-12-13T17:23:29Z",
+  "closed_at": "2026-12-13T17:23:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112377,
+  "number": 231,
+  "title": "[HUMBOLDT] OTLP/gRPC exporter logs the collector's status message unescaped: forged log lines",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (a0d03c58f): now rate-limited through `FailureLog` but not escaped (`OtlpGrpcSender` ~134-142).\n\nFindings:\n\n- `20261201-F110`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/231",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:36Z",
+  "updated_at": "2026-12-13T17:23:28Z",
+  "closed_at": "2026-12-13T17:23:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112376,
+  "number": 230,
+  "title": "[CHAPPE] Access log: forwarding headers trusted from every private peer, leftmost X-Forwarded-For taken, client fields unquoted",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (a0d03c58f), all in `Filter.java` (~395-446): any loopback/private/link-local peer is trusted whatever the configured CIDR list; the leftmost X-Forwarded-For entry (client-controlled) is used; ip and user are unquoted and `logSafe` leaves spaces and C1 controls, so a request can forge fields of its log line.\n\nFix proposed: an explicit trusted list replaces the default, the address is the rightmost untrusted hop, client fields quoted and escaped.\n\nFindings:\n\n- `20261201-F95`\n- `20261201-F103`\n- `20261202-F13`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/230",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:36Z",
+  "updated_at": "2026-12-13T17:23:28Z",
+  "closed_at": "2026-12-13T17:23:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112375,
+  "number": 229,
+  "title": "[CHAPPE] A handler failure logs the raw request path with a stack trace, and a malformed percent escape forces it per request",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (a0d03c58f): HTTP/2 path CR/LF is now refused (F131 fix) but the WARNING still logs the raw path and stack trace (`Http2Connection` ~1501, `HttpConnection` ~465) and `DefaultRouterBuilder` ~576 throws from `URLDecoder.decode` on a bad `%` escape.\n\nFix proposed: a malformed escape is a 400; any remaining log line carries an escaped, bounded path and the stack trace goes to DEBUG.\n\nFindings:\n\n- `20261201-F94`\n- `20261201-F97`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/229",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:36Z",
+  "updated_at": "2026-12-13T17:45:23Z",
+  "closed_at": "2026-12-13T17:45:23Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112374,
+  "number": 228,
+  "title": "[CHAPPE] Known-length body is copied to end of stream, not to its declared length (ranged FileBody over TLS)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Recorded after verifying the finding against main: already fixed.\n\nFindings:\n\n- `20261202-F20`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/228",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:35Z",
+  "updated_at": "2026-12-13T10:23:36Z",
+  "closed_at": "2026-12-13T10:23:36Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112373,
+  "number": 227,
+  "title": "[CHAPPE] Classpath source serves the JDK's directory listing for a directory requested without a trailing slash",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Recorded after verifying the finding against main: already fixed.\n\nFindings:\n\n- `20261201-F104`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/227",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:34Z",
+  "updated_at": "2026-12-13T10:23:35Z",
+  "closed_at": "2026-12-13T10:23:35Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112372,
+  "number": 226,
+  "title": "[CHAPPE] HTTP/1.1 head framing: leading CR/LF never bounded, control bytes stripped around framing values",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Recorded after verifying the findings against main: already fixed (time bound).\n\nFindings:\n\n- `20261201-F123`\n- `20261201-F125`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/226",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:34Z",
+  "updated_at": "2026-12-13T10:23:34Z",
+  "closed_at": "2026-12-13T10:23:34Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112371,
+  "number": 225,
+  "title": "[CHAPPE] The 100 Continue interim response is written without the write timeout",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Recorded after verifying the finding against main: already fixed.\n\nFindings:\n\n- `20261201-F102`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/225",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:33Z",
+  "updated_at": "2026-12-13T10:23:33Z",
+  "closed_at": "2026-12-13T10:23:33Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112370,
+  "number": 224,
+  "title": "[CHAPPE] No cap on concurrent connections, and the accept loop spins on a failing accept()",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Recorded after verifying the findings against main (a0d03c58f): already fixed.\n\nFindings:\n\n- `20261201-F100`\n- `20261201-F101`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/224",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:32Z",
+  "updated_at": "2026-12-13T10:23:33Z",
+  "closed_at": "2026-12-13T10:23:33Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112369,
+  "number": 223,
+  "title": "[CHAPPE] HTTP/2: a method outside the enum, an empty field name or unvalidated request fields abort the connection or reach the application",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Recorded after verifying the findings against main (a0d03c58f): already fixed, no change needed.\n\nFindings:\n\n- `20261201-F67`\n- `20261201-F131`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/223",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:23:31Z",
+  "updated_at": "2026-12-13T10:23:32Z",
+  "closed_at": "2026-12-13T10:23:32Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112112,
+  "number": 222,
+  "title": "[CHAMPOLLION] A @JsonbStatic binding silently ignores adapter, serializer and number-format annotations on a record component",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the record components with an explicit accessor (not reported by a scan).\n\nA `@JsonbStatic` generated binding neither applies nor refuses `@JsonbTypeAdapter`, `@JsonbNumberFormat` or `@JsonbTypeSerializer` placed on a record component, whatever the accessor: `JsonbStaticProcessor` never reads those annotations on a component. The runtime applies them, so the generated binding and the runtime write different output for the same record (an adapter that masks or reshapes a value is silently skipped by the generated binding).\n\nFix proposed: apply them in the generated binding or refuse the record at compile time with a clear message, as other unsupported annotations are refused.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/222",
+  "pull_request": null,
+  "created_at": "2026-12-12T23:04:05Z",
+  "updated_at": "2026-12-15T19:29:14Z",
+  "closed_at": "2026-12-15T19:29:14Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112104,
+  "number": 221,
+  "title": "[CHAMPOLLION] JSON-B: the setters outside the @JsonbCreator parameters are bound without the visibility strategy",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (5404b0355), the visibility part only: with a `PropertyVisibilityStrategy` that hides setters, a plain bean ignores `role` but a @JsonbCreator class gets `role = \"admin\"`, because `discoverExtraWriters` never calls `applyVisibility`. The other parts of the finding (Java transient field, static field, @JsonbTransient on an override) are fixed and tested.\n\nFix proposed: apply `applyVisibility` to the extra writers of a @JsonbCreator class, as the plain bean reader does. Risk low to medium: it changes what creator classes bind under a visibility strategy.\n\nFindings:\n\n- `20261201-F106`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/221",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:06Z",
+  "updated_at": "2026-12-13T10:09:42Z",
+  "closed_at": "2026-12-13T10:09:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112103,
+  "number": 220,
+  "title": "[CHAMPOLLION] JSON-B: polymorphic reading returns any sibling subtype of the @JsonbTypeInfo root, not only one assignable to the requested type",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (5404b0355): `fromJson({\"@t\":\"cat\"}, Dog.class)` returns a `Cat`. `RuntimeReadRegistry.polymorphicReader` never checks the requested type against the class the alias names.\n\nFix proposed: after `concreteType(...)`, throw a JsonbException unless the requested type is assignable from the class the alias names; check the generated bindings for the same gap. Risk low: only payloads that were wrong already are refused.\n\nFindings:\n\n- `20261201-F118`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/220",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:06Z",
+  "updated_at": "2026-12-13T10:09:41Z",
+  "closed_at": "2026-12-13T10:09:41Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112102,
+  "number": 219,
+  "title": "[CHAMPOLLION] JSON-B: @JsonbTransient on a record component is ignored when the record declares its accessor explicitly",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified still present on main (5404b0355) by running tests: `fromJson({\"login\":\"a\",\"hash\":\"x\"}, Account.class)` gives `hash = \"x\"`, `toJson(new Account(\"a\",\"secret\"))` gives `{\"login\":\"a\",\"hash\":\"secret\"}`, the generated @JsonbStatic binding writes and reads the component, and the generated REST binding writes `apiToken` and reads it back.\n\nCause: when a record declares its accessor explicitly, the annotation on a component lands only on the private field (JLS 8.10.3), and none of the checks reads that field: `RuntimeBindingRegistry.isJsonbTransient(RecordComponent)` (used by `RuntimeReadRegistry`), `JsonbStaticProcessor.isJsonbTransient`, and `RestBindings.componentProperty` (the field is fetched after `isTransient(members)`).\n\nFix proposed: also look for the annotation on the record's field in those places (risk low, it only hides more). Check whether `@JsonbProperty` and `@JsonbNillable` have the same gap.\n\nFindings:\n\n- `20261201-F73`\n- `20261201-F130`\n- `20261201-F132`\n- `20261201-F133`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/219",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:06Z",
+  "updated_at": "2026-12-13T10:09:41Z",
+  "closed_at": "2026-12-13T10:09:41Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112101,
+  "number": 218,
+  "title": "[CHAMPOLLION] Generated REST binding writes and reads a property whose underlying field is static",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "The generated binding exposed a property the runtime mapping hides.\n\nFindings:\n\n- `20261201-F120`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/218",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:05Z",
+  "updated_at": "2026-12-12T22:30:05Z",
+  "closed_at": "2026-12-12T22:30:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112100,
+  "number": 217,
+  "title": "[CHAMPOLLION] Polymorphic subtypes rebuild their readers and writers at each call and retain one CDI handle per call",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Each read or write of a polymorphic @JsonbCreator or record subtype retained a new CDI handle for an annotated adapter, serializer or deserializer.\n\nFindings:\n\n- `20261201-F111`\n- `20261201-F119`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/217",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:04Z",
+  "updated_at": "2026-12-12T22:30:05Z",
+  "closed_at": "2026-12-12T22:30:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112099,
+  "number": 216,
+  "title": "[CHAMPOLLION] JSON Patch: every operation copies each container on its path, a patch of N operations costs O(N^2)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Minutes of CPU for one request at the default body limit.\n\nFindings:\n\n- `20261201-F108`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/216",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:04Z",
+  "updated_at": "2026-12-12T22:30:04Z",
+  "closed_at": "2026-12-12T22:30:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112098,
+  "number": 215,
+  "title": "[CHAMPOLLION] Merge Patch, JsonGenerator and JsonWriter recurse once per nesting level with no depth limit",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "JSON Merge Patch apply, JsonGenerator.write(JsonValue) and JsonWriter.emitObject/emitArray recurse per level (StackOverflowError on deeply nested values).\n\nFindings:\n\n- `20261201-F114`\n- `20261201-F115`\n- `20261201-F116`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/215",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:03Z",
+  "updated_at": "2026-12-12T22:30:03Z",
+  "closed_at": "2026-12-12T22:30:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112097,
+  "number": 214,
+  "title": "[CHAMPOLLION] Protobuf JSON: the reader has no nesting limit",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Deep arrays or objects ended in StackOverflowError and accepted depths exceeded what the binary reader allows.\n\nFindings:\n\n- `20261201-F107`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/214",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:02Z",
+  "updated_at": "2026-12-12T22:30:03Z",
+  "closed_at": "2026-12-12T22:30:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112096,
+  "number": 213,
+  "title": "[CHAMPOLLION] JSON and JSON-B: no nesting depth limit, a deep body ends in StackOverflowError",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Deeply nested JSON read as Object, Map, List, JsonValue or through the runtime JSON-B readers recursed until the stack overflowed.\n\nFindings:\n\n- `20261201-F75`\n- `20261201-F112`\n- `20261201-F129`\n- `20261202-F16`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/213",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:30:02Z",
+  "updated_at": "2026-12-12T22:30:02Z",
+  "closed_at": "2026-12-12T22:30:02Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112095,
+  "number": 212,
+  "title": "[CHAMPOLLION] JSON-B: @JsonbTransient on a setter of a superclass or interface is lost when a subclass overrides it",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "The transient marker on an inherited setter was ignored on reading.\n\nFindings:\n\n- `20261201-F74`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/212",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:29:45Z",
+  "updated_at": "2026-12-12T22:29:46Z",
+  "closed_at": "2026-12-12T22:29:46Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112094,
+  "number": 211,
+  "title": "[CHAMPOLLION] Protobuf: the generated static parser runs a ServiceLoader scan per nested message",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "CPU amplification: a full ServiceLoader scan for every nested message on the wire.\n\nFindings:\n\n- `20261201-F72`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/211",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:29:45Z",
+  "updated_at": "2026-12-12T22:29:45Z",
+  "closed_at": "2026-12-12T22:29:45Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112093,
+  "number": 210,
+  "title": "[CHAMPOLLION] Protobuf: nested unknown groups are skipped by unbounded recursion",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "A few kilobytes of START_GROUP tags ended in StackOverflowError.\n\nFindings:\n\n- `20261201-F66`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/210",
+  "pull_request": null,
+  "created_at": "2026-12-12T22:29:44Z",
+  "updated_at": "2026-12-12T22:29:44Z",
+  "closed_at": "2026-12-12T22:29:44Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111987,
+  "number": 209,
+  "title": "[VAUBAN] The module descriptor synthesised for a dependency jar keeps a package name that is not a legal Java name",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/vauban"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the log forging in `Modularizer` (not reported by a scan).\n\n`ModuleDescriptorSynthesizer` (`vauban-maven-plugin`, `module` package) puts a directory under `META-INF/versions/<N>/` of a dependency jar into the synthesised descriptor as a package even when its name is not a legal Java package name (line break, control characters). The module system reads that descriptor back without complaint, so the patched jar's `module-info` carries the odd package. The report now shows it escaped; the descriptor itself is unchanged.\n\nFix proposed: validate package names (`SourceVersion`-like check, as `ReportText.isBinaryName` does for services) when synthesising, and drop or refuse the illegal ones.\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/209",
+  "pull_request": null,
+  "created_at": "2026-12-12T17:52:52Z",
+  "updated_at": "2026-12-15T18:33:25Z",
+  "closed_at": "2026-12-15T18:33:25Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111978,
+  "number": 208,
+  "title": "[VAUBAN] Class-constant names from a dependency jar reach the build log and `report.txt` unsanitised (log and report line forging)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/vauban"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "`Modularizer.report` (`vauban-maven-plugin`, line ~517) concatenates a service name taken from a `ldc Class` constant of a dependency jar (`ServiceUsesScanner.harvest`, `UsesLegality.verdictFor`) into a message written to `report.txt` and to the Maven WARN log. Nothing strips CR, LF or ESC. A forged `kept automatic: ` line changes what `VidocqJlinkMojo.keptAutomaticReasons` reads. Confidence low: not run, so it is unconfirmed that a newline survives `ClassFile.parse` and `ClassDesc` validation.\n\nFix proposed: escape control characters of every jar-derived string before it is logged or written, and validate scanned service names against a Java binary-name pattern.\n\nFindings of the scan report `CLAUDE-SECURITY-vauban-20261212-161214/CLAUDE-SECURITY-RESULTS.md`:\n\n- `20261212-F11`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/208",
+  "pull_request": null,
+  "created_at": "2026-12-12T17:16:48Z",
+  "updated_at": "2026-12-12T22:21:28Z",
+  "closed_at": "2026-12-12T22:21:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111977,
+  "number": 207,
+  "title": "[VAUBAN] `vauban:encrypt` takes the AES-256 sjar key as a plain parameter (`-Dvauban.sjar.key`, `<sjarKey>`), visible in the process list and in Maven debug dumps",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/vauban"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "`EncryptMojo.sjarKey` (`vauban-maven-plugin`, line ~67) is an ordinary `@Parameter` bound to `vauban.sjar.key` and listed first in the docs, before `VAUBAN_SJAR_KEY`. Passed with `-D`, the 64-hex key is in the argv of the `mvn` process (`ps` on a shared build host) and probably in `-X` logs (not run). The plugin's own code never logs the key.\n\nFix proposed: take the key from the environment, a key store or a Maven `settings.xml` server entry; if the parameter stays, document that it is unsafe on shared hosts and stop recommending the `-D` form in the README and `configuration.adoc`.\n\nFindings of the scan report `CLAUDE-SECURITY-vauban-20261212-161214/CLAUDE-SECURITY-RESULTS.md`:\n\n- `20261212-F10`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/207",
+  "pull_request": null,
+  "created_at": "2026-12-12T17:16:47Z",
+  "updated_at": "2026-12-12T22:21:27Z",
+  "closed_at": "2026-12-12T22:21:27Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111976,
+  "number": 206,
+  "title": "[VAUBAN] An encrypted sjar leaves root resources and every META-INF entry in clear, against the documented opaque format",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/vauban"
+   },
+   {
+    "name": "scan/20261212"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "`SjarEncryptor.shouldEncrypt` (`vauban-sjar`, lines ~199-203) answers false for every entry with no `/` and every `META-INF/` entry, so `copyEntry` writes them in clear. The README and the javadoc say that only `module-info.class` and `META-INF/*` stay clear, and that no internal package or class name appears on disk.\n\n- Root-level resources (`application.properties`, keystores, licence files) are readable with a plain `unzip` (confidence medium; read from the code, no encrypt was run).\n- `META-INF/vauban-beans.list` (one bean class name per line, internal packages included, read from the clear jar by `ContainerScanner.addSjarBeans`), the `provides`/`uses` of `module-info.class` and `META-INF/services/*` name the internal classes. A multi-release jar also keeps `META-INF/versions/<N>/` classes in clear (confidence low: `SjarArchiveReader` opens the jar without a runtime version).\n\nFix proposed: encrypt root resources, move the internal bean list and services into the encrypted index, encrypt versioned entries by package or refuse multi-release jars; or correct the documentation if the behaviour is kept.\n\nFindings of the scan report `CLAUDE-SECURITY-vauban-20261212-161214/CLAUDE-SECURITY-RESULTS.md`:\n\n- `20261212-F8`\n- `20261212-F9`\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/206",
+  "pull_request": null,
+  "created_at": "2026-12-12T17:16:47Z",
+  "updated_at": "2026-12-12T22:21:27Z",
+  "closed_at": "2026-12-12T22:21:27Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111954,
+  "number": 205,
+  "title": "[FOY] `serves()` ignores `AccessControl` / `RequestAuthentication` policies beyond the descriptor, and `setName` of the session cookie config is not validated",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the Foy LOW findings (not part of a scan report). Two documented limits left by #197 and #195. (1) `ChappeServletBridge.serves` consults the descriptor's constraint table only; an `AccessControl` policy that denies more still leaks file existence on a shared prefix, and the fail-closed unconfigured context (`refuseAll`) is not claimed. (2) `VidocqSessionCookieConfig.setName` is not checked at the setter: an invalid name fails every response at commit.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/205",
+  "pull_request": null,
+  "created_at": "2026-12-12T16:01:57Z",
+  "updated_at": "2026-12-16T20:49:40Z",
+  "closed_at": "2026-12-16T20:49:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111953,
+  "number": 204,
+  "title": "[FOY] A thread started by the application, outliving `service()` without `startAsync()`, reads the next request of the HTTP/1.1 connection",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the Foy LOW findings (not part of a scan report). Residual of #196 (BUG-20261212-16 in `foy/BUG.md` once merged). `keepOwnCopy` only protects a request that opened an async cycle; a plain thread keeps Chappe's connection-scoped request and reads the next one. Servlet 6.1 section 3.13 leaves it undefined, and switching every HTTP/1.x request to `EndedRequest` when the pipeline ends would break a trailer supplier run after the pipeline. Suggested: make the request read as ended from a release hook that every HTTP/1.x response gets.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/204",
+  "pull_request": null,
+  "created_at": "2026-12-12T16:01:56Z",
+  "updated_at": "2026-12-16T17:09:14Z",
+  "closed_at": "2026-12-16T17:09:07Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111952,
+  "number": 203,
+  "title": "[CHAPPE] HTTP/2 accepts CR, LF and NUL in header field values (RFC 9113 §8.2.1)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the Foy LOW findings (not part of a scan report). Seen fixing #194. Chappe's HTTP/2 code should treat a request whose field value holds CR, LF or NUL as malformed (RFC 9113 section 8.2.1); it accepts it, so the value reaches the application. Foy now escapes such values in its own messages, but other consumers (applications, logs) still see them.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/203",
+  "pull_request": null,
+  "created_at": "2026-12-12T16:01:56Z",
+  "updated_at": "2026-12-17T09:21:40Z",
+  "closed_at": "2026-12-17T09:21:40Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111951,
+  "number": 202,
+  "title": "[FOY] `ListenerRegistry` does not isolate a failing session listener: a throwing application listener skips the others",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the Foy LOW findings (not part of a scan report). `ListenerRegistry.fireSessionDestroyed` / `fireSessionIdChanged` (`foy-core`, ~lines 347-360) loop with no try/catch per listener, and destroy listeners run in reverse order. Consequence now that it carries a security property (#192): an application `HttpSessionListener` registered after the WebSocket watch that throws makes the watch miss the event, and the WebSocket stays open with its principal; an id listener that throws first leaves the watch under the old id. Same cause noted for the session limit (`sessionCreated` listener). Fix: catch and log per listener.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/202",
+  "pull_request": null,
+  "created_at": "2026-12-12T16:01:56Z",
+  "updated_at": "2026-12-16T20:49:40Z",
+  "closed_at": "2026-12-16T20:49:06Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111950,
+  "number": 201,
+  "title": "[FOY] `logout()` without an invalidation leaves an authenticated WebSocket open with its principal",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the Foy LOW findings (not part of a scan report). Follow-up of #192 (BUG-20261212-11 in `foy/BUG.md` once merged). The Servlet API fires no event for a logout that keeps the session; fixing it needs a hook in `foy-api` that `WebSecurity.loggedOut` in `foy-core` calls. Workaround: invalidate the session at logout.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/201",
+  "pull_request": null,
+  "created_at": "2026-12-12T16:01:56Z",
+  "updated_at": "2026-12-16T20:49:40Z",
+  "closed_at": "2026-12-16T20:49:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111949,
+  "number": 200,
+  "title": "[FOY] A `<jsp-file>` servlet drops its `<multipart-config>`, and a disabled one gets no registration",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the Foy LOW findings (not part of a scan report). Seen reviewing the fix of #199. `DescriptorMerger.mergeXmlServlet` hard-codes a null multipart config for a jsp-file servlet (contradicts `reference.adoc`), and `WebAppDeployer.registerDisabledServlets` skips `d.type() == null`, so a disabled jsp-file servlet has no disabled registration and its run-as is not reported.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/200",
+  "pull_request": null,
+  "created_at": "2026-12-12T16:01:55Z",
+  "updated_at": "2026-12-16T20:49:40Z",
+  "closed_at": "2026-12-16T20:49:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111926,
+  "number": 199,
+  "title": "[FOY] security-role-ref and run-as of a web.xml jsp-file servlet are silently dropped",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261202-F19`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/199",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:04Z",
+  "updated_at": "2026-12-12T22:21:26Z",
+  "closed_at": "2026-12-12T22:21:26Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111925,
+  "number": 198,
+  "title": "[FOY] CLIENT-CERT strict subject comparison still folds Unicode letters",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261201-F113`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/198",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:04Z",
+  "updated_at": "2026-12-12T22:21:26Z",
+  "closed_at": "2026-12-12T22:21:26Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111924,
+  "number": 197,
+  "title": "[FOY] serves() answers for a static file before the security constraint is checked",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261201-F122`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/197",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:04Z",
+  "updated_at": "2026-12-12T22:21:25Z",
+  "closed_at": "2026-12-12T22:21:25Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111923,
+  "number": 196,
+  "title": "[FOY] A request still running after its response was released reads the next request of the connection",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261201-F70`\n- `20261201-F121`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/196",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:03Z",
+  "updated_at": "2026-12-12T22:21:25Z",
+  "closed_at": "2026-12-12T22:21:25Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111922,
+  "number": 195,
+  "title": "[FOY] Set-Cookie attribute injection through ';', and only the first Cookie header field is parsed",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261201-F98`\n- `20261201-F128`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/195",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:03Z",
+  "updated_at": "2026-12-12T22:21:25Z",
+  "closed_at": "2026-12-12T22:21:25Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111921,
+  "number": 194,
+  "title": "[FOY] The message of an UnavailableException is echoed to the client, and HTTP/2 header values reach the ERROR log raw",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261201-F99`\n- `20261202-F27`\n- `20261201-F96`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/194",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:03Z",
+  "updated_at": "2026-12-12T22:21:24Z",
+  "closed_at": "2026-12-12T22:21:24Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111920,
+  "number": 193,
+  "title": "[FOY] WebSocket: the idle timeout, the asynchronous send timeout and Session.close() cannot cut a slow reader",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261201-F124`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/193",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:03Z",
+  "updated_at": "2026-12-12T22:21:24Z",
+  "closed_at": "2026-12-12T22:21:24Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111919,
+  "number": 192,
+  "title": "[FOY] A WebSocket stays open and keeps its principal after logout, HTTP session invalidation or timeout",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261201"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Low severity.\n\nFindings of the scan reports:\n\n- `20261201-F68`\n- `20261201-F105`\n\nDetails: `scratchpad foy-low/findings.md` is not public; see the report folders of the tracker.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/192",
+  "pull_request": null,
+  "created_at": "2026-12-12T15:32:02Z",
+  "updated_at": "2026-12-12T22:21:23Z",
+  "closed_at": "2026-12-12T22:21:23Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 111830,
+  "number": 191,
+  "title": "[FOY] `SessionCookieConfig.getAttribute` is case-sensitive: a lower-case `samesite` is ignored by readers of the config",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #187 (not part of a scan report). The Servlet 6.1 Javadoc of `SessionCookieConfig.getAttribute` / `setAttribute` says attribute names are case-insensitive. `VidocqSessionCookieConfig` (`foy-core`, `attributes` is a `LinkedHashMap`, `getAttribute` around line 86) is case-sensitive.\n\nScenario: `<attribute-name>samesite</attribute-name>` with value `Strict` in `web.xml`. The session cookie is `SameSite=Strict` (`ChappeServletBridge` copies `getAttributes()` into a `Cookie`, whose map is case-insensitive), but anything that reads `getAttribute(\"SameSite\")` gets null: the remember-me cookie of Kerckhoffs then falls back to `Lax` instead of `Strict`. A weaker cookie than configured, silently.\n\nFix proposed: make the attribute map case-insensitive (`TreeMap(String.CASE_INSENSITIVE_ORDER)`), with a test on `getAttribute`/`setAttribute`/`getAttributes`.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/191",
+  "pull_request": null,
+  "created_at": "2026-12-12T13:07:36Z",
+  "updated_at": "2026-12-16T20:49:40Z",
+  "closed_at": "2026-12-16T20:49:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ }
+]

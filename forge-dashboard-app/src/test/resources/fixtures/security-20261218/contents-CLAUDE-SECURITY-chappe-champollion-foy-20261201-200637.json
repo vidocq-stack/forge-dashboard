@@ -1,0 +1,27 @@
+[
+ {
+  "name": "CANDIDATES-WITHOUT-VERDICT.sarif",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CANDIDATES-WITHOUT-VERDICT.sarif",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.jsonl",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.jsonl",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.md",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.md",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.sarif",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-RESULTS.sarif",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-REVISION-23592d53e1ec.json",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637/CLAUDE-SECURITY-REVISION-23592d53e1ec.json",
+  "type": "file"
+ }
+]

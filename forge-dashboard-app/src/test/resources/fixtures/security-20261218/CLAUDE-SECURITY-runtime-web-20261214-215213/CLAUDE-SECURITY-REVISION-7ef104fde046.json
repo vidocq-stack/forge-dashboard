@@ -1,0 +1,140 @@
+{
+  "generated_at": "2026-12-14T22:21:51+00:00",
+  "duration_s": 1773,
+  "scan_id": "3e4870c6-dfdd-457c-8525-a4307441ab7a",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "7ef104fde046662370685ab64bd497d028f204c3",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 337,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 66,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "module-tests",
+        "paths": [
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-bodoni-jstl-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-servlet-extension-codegen/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-servlet-extension-dev/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-servlet-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-websocket-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-ibarra-pages-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-kerckhoffs-security-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-data-extension-codegen/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-data-extension-dev/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-data-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-datasources-codegen/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-extension-dev/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-telemetry-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-transactions-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-naming-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-extension-dev/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-units/src/test"
+        ],
+        "reason": "Unit and integration tests only. They are read as background, and no shipped code lives there."
+      },
+      {
+        "name": "build-poms",
+        "paths": [
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/pom.xml"
+        ],
+        "reason": "The aggregator and module pom.xml files only declare the build and dependencies. They hold no runtime logic."
+      },
+      {
+        "name": "codegen-module-infos-only",
+        "paths": [
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-kerckhoffs-security-extension-codegen/pom.xml",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-data-extension-codegen/pom.xml",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-transactions-extension-codegen/pom.xml",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-extension-codegen/pom.xml",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-servlet-extension-codegen/pom.xml"
+        ],
+        "reason": "These -codegen bundles are only a pom and a module-info that names the processor path. They have no logic of their own."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 337,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 193,
+      "read": 187,
+      "not_reached": 3,
+      "unaccounted": 3,
+      "outside_components": 144,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 6,
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 4,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 2,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 4,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 41,
+    "candidates_deduped": 32,
+    "panel_votes": 69,
+    "panel_reviewed_findings": 6,
+    "panel_quorum_findings": 6,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 66,
+    "researchers_returned": 66
+  }
+}

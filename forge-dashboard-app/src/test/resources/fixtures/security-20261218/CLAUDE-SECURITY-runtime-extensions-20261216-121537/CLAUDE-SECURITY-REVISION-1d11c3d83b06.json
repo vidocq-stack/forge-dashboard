@@ -1,0 +1,144 @@
+{
+  "generated_at": "2026-12-16T13:00:27+00:00",
+  "duration_s": 2690,
+  "scan_id": "bf56956b-6fc7-4c51-87ce-c7ededfcb831",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-chappe-webserver-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-crac-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-devconsole-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-flyway-migration-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-liquibase-migration-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-migration-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-migration-extension-dev",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-peano-el-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core/vidocq-runtime-peano-el-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-javamodule-repackaged/vidocq-runtime-h2-module-repackaged",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-cyrano-rest-client-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-cyrano-rest-client-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-dirac-metrics-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-dirac-metrics-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-dirac-metrics-extension-dev",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-heisenberg-fault-tolerance-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-heisenberg-fault-tolerance-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-humboldt-telemetry-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-humboldt-telemetry-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-knock-health-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-knock-health-extension-dev",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-ravel-config-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-ravel-config-extension-codegen"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "1d11c3d83b064f0764eb6f8e895becae6e2eaa95",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 376,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 74,
+    "verification_runs": 1,
+    "past_fix_researchers": 1,
+    "past_fix_follow_up": null,
+    "skipped_components": [
+      {
+        "name": "swagger-ui-vendored",
+        "paths": [
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/src/main/resources/META-INF/resources/openapi-ui/swagger-ui-bundle.js",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/src/main/resources/META-INF/resources/openapi-ui/swagger-ui-standalone-preset....[+2 chars]",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/src/main/resources/META-INF/resources/openapi-ui/swagger-ui.css",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/src/main/resources/META-INF/resources/openapi-ui/index.css",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/src/main/resources/META-INF/resources/openapi-ui/favicon-16x16.png",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/src/main/resources/META-INF/resources/openapi-ui/favicon-32x32.png",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/licenses",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-grimm-openapi-ui-extension/src/test"
+        ],
+        "reason": "Minified third-party Swagger UI bundle, stylesheets, images and licence texts that are not project code, plus tests."
+      },
+      {
+        "name": "split-module-tests",
+        "paths": [
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-chappe-webserver-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials/vidocq-runtime-devconsole-extension/src/test"
+        ],
+        "reason": "Unit tests of the Chappe and dev console modules. The tests are background to read and not code to audit."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 376,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 277,
+      "read": 201,
+      "not_reached": 74,
+      "unaccounted": 2,
+      "outside_components": 99,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 7,
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 6,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 1
+      },
+      "low": {
+        "low": 0,
+        "medium": 6,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 62,
+    "candidates_deduped": 51,
+    "panel_votes": 105,
+    "panel_reviewed_findings": 7,
+    "panel_quorum_findings": 7,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 74,
+    "researchers_returned": 74
+  }
+}

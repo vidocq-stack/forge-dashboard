@@ -1,0 +1,1338 @@
+[
+ {
+  "id": 116704,
+  "number": 299,
+  "title": "[RUNTIME] A config override key can carry NEL, LS, PS and C1 control characters into the reload request file and the dev loop log",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F10` Override key with control characters reaches the reload request file and the log (`CLAUDE-SECURITY-runtime-extensions-20261216-121537/`)\n\n## Detail\n\nFix: refuse or escape the whole set of control and format characters (the check covers CR and LF only).\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/299",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:23Z",
+  "updated_at": "2026-12-16T21:17:15Z",
+  "closed_at": "2026-12-16T21:17:15Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116703,
+  "number": 298,
+  "title": "[RUNTIME] Swagger UI is left on its default validatorUrl, so the viewer's browser sends the spec URL to validator.swagger.io",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F9` Swagger UI default validatorUrl in the Grimm UI extension (`CLAUDE-SECURITY-runtime-extensions-20261216-121537/`)\n\n## Detail\n\nFix: set `validatorUrl: null` in the UI configuration and say so in the documentation.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/298",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:23Z",
+  "updated_at": "2026-12-16T21:01:10Z",
+  "closed_at": "2026-12-16T21:01:10Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116702,
+  "number": 297,
+  "title": "[RUNTIME] The dev-side credential masking misses Oracle thin URLs and passwords with a slash, and the dev console shows the OTLP headers unmasked",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F8` URL credential masking misses jdbc:oracle:thin:user/password@host and passwords containing / (`CLAUDE-SECURITY-runtime-extensions-20261216-121537/`)\n- `20261216-F11` Dev console and dev MCP show otel.exporter.otlp.headers, the OTLP bearer credential, unmasked (`CLAUDE-SECURITY-runtime-extensions-20261216-121537/`)\n\n## Detail\n\nCheck against the shared masker of the dev tools (branch fix/dev-secret-maskers) before fixing: it lists `scott/tiger@` and slash passwords in its not-done notes, and its default word list does not name the OTLP headers key.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/297",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:22Z",
+  "updated_at": "2026-12-16T22:35:39Z",
+  "closed_at": "2026-12-16T22:35:39Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116701,
+  "number": 296,
+  "title": "[RUNTIME] A secret with an unterminated ${ is copied into the exception message that fails the start",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F7` PropertyExpressions copies the value into its message; every secret key read through VidocqConfig is concerned (`CLAUDE-SECURITY-runtime-extensions-20261216-121537/`)\n\n## Detail\n\nCode in `vidocq-runtime-core`, reached from the Chappe TLS code. Fix: never put the raw value in the message; name the key and the position.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/296",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:22Z",
+  "updated_at": "2026-12-16T21:17:15Z",
+  "closed_at": "2026-12-16T21:17:15Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116700,
+  "number": 295,
+  "title": "[RUNTIME] TLS of a named Chappe listener given by environment variables alone is ignored: the listener serves plain HTTP",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F6` TlsConfiguration.ofListener detects TLS by scanning property names with startsWith; environment names never match the dotted prefix; HSTS keys set only by environment are lost the same way (`CLAUDE-SECURITY-runtime-extensions-20261216-121537/`)\n\n## Detail\n\n`TlsMaterial.keysSet` scans `getPropertyNames()`, and `EnvConfigSource` lists raw upper-case variable names, so VIDOCQ_CHAPPE_LISTENER_ADMIN_TLS_CERT/KEY are never seen, the listener starts without TLS and nothing fails (the main https listener reads its keys directly and is not affected). The documentation promises no fallback to plain HTTP. Fix: probe the known keys with getValue instead of scanning names (or match the environment spelling), fail the start when a listener declared with TLS ends up without a TLS context, add a test with the keys only as VIDOCQ_* variables, and do the same for HSTS.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity medium).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/295",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:21Z",
+  "updated_at": "2026-12-16T20:49:40Z",
+  "closed_at": "2026-12-16T20:49:06Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116699,
+  "number": 294,
+  "title": "[GRIMM] A method-level @Parameter(hidden = true) is ignored: the hidden parameter is published in /openapi",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/grimm"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F5` Method-level @Parameter(hidden = true) is ignored (`CLAUDE-SECURITY-microprofile-components-20261216-102506/`)\n\n## Detail\n\nConfidence low in the scan. Fix: honour `hidden` on method-level parameters, with a test over the generated document.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/294",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:21Z",
+  "updated_at": "2026-12-16T21:01:10Z",
+  "closed_at": "2026-12-16T21:01:10Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116698,
+  "number": 293,
+  "title": "[HUMBOLDT] Exception text coming from the collector is logged without escaping",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F4` Collector-influenced exception text is logged without escaping, unlike the response body (`CLAUDE-SECURITY-microprofile-components-20261216-102506/`)\n\n## Detail\n\nConfidence low in the scan. Fix: escape control characters and cut the length, as the response body already is.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/293",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:21Z",
+  "updated_at": "2026-12-16T21:27:34Z",
+  "closed_at": "2026-12-16T21:27:34Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116697,
+  "number": 292,
+  "title": "[HUMBOLDT] The OTLP/HTTP sender starts a virtual thread and a connection for each batch with no bound on exports in flight",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F3` OtlpHttpSender: nothing caps the number of exports in flight during a collector outage (`CLAUDE-SECURITY-microprofile-components-20261216-102506/`)\n\n## Detail\n\nConfidence low in the scan. Fix: bound the exports in flight (semaphore) and drop or count the batches above it.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/292",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:20Z",
+  "updated_at": "2026-12-17T09:21:39Z",
+  "closed_at": "2026-12-17T09:21:39Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116696,
+  "number": 291,
+  "title": "[HUMBOLDT] The catch-all ExceptionMapper<Throwable> of humboldt-rest turns client-caused body failures into a 500 with an ERROR stack trace",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F1` HumboldtSpanFinalizer is registered as ExceptionMapper<Throwable>: malformed request bodies give 500 and an ERROR log with a stack trace per request (`CLAUDE-SECURITY-microprofile-components-20261216-102506/`)\n\n## Detail\n\nWithout the mapper the failure is a 400 with one DEBUG line. Fix: record the exception on the span from a filter or interceptor without registering a catch-all mapper.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/291",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:20Z",
+  "updated_at": "2026-12-17T09:21:37Z",
+  "closed_at": "2026-12-17T09:21:37Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116695,
+  "number": 290,
+  "title": "[HUMBOLDT] An OTLP/gRPC endpoint with user info is refused with a message that quotes the whole URL, password included",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261216"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "## Findings\n\n- `20261216-F2` OTLP/gRPC endpoint with user:password@ is rejected and the refusal message quotes the full URL (`CLAUDE-SECURITY-microprofile-components-20261216-102506/`)\n- `20261216-F12` same flaw seen from the runtime extension: the start-failure message carries the URL (`CLAUDE-SECURITY-runtime-extensions-20261216-121537/`)\n\n## Detail\n\n`OtlpGrpcExporterBuilder.setEndpoint` passes the endpoint to `GrpcClient.builder`, which refuses user info with a message holding the full target; `OtlpGrpcExporters.configure` keeps `e.getMessage()` and the URI.create failure message quotes the raw URL. Fix: check user info, path and query before the call and report scheme, host and port only.\n\n## Origin\n\nScans of 2026-12-16 (verified, severity low).\n",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/290",
+  "pull_request": null,
+  "created_at": "2026-12-16T13:22:20Z",
+  "updated_at": "2026-12-16T21:27:34Z",
+  "closed_at": "2026-12-16T21:27:34Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116588,
+  "number": 280,
+  "title": "[CHAPPE] The Body.release() contract does not say the release runs before the request object is reused",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the Foy fix of a stray thread reading the next request (not part of a scan report). The Javadoc of `Body.release()` (`chappe-api`, `Body.java` ~51-61) says the release runs \"on every exit\", but not that it runs before Chappe reuses its request object for the next request of an HTTP/1.1 connection. Foy now depends on that order (it ends the servlet request from the release). Chappe's `HttpConnection.exchange()` does keep the order (the reset of the request at ~245 comes after `releaseBody(handled)` in the `finally` at ~293), and `DisconnectProbeTest` (~253) tests it, but it is an implementation fact, not a documented contract.\n\nFix proposed: add the sentence to the Javadoc and a contract test in `chappe-http` that fails if a path reuses the request before the release (normal, HEAD/204/304, write failure, upgrade, early 400/413).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/280",
+  "pull_request": null,
+  "created_at": "2026-12-16T10:16:43Z",
+  "updated_at": "2026-12-17T12:06:29Z",
+  "closed_at": "2026-12-17T12:06:29Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116134,
+  "number": 279,
+  "title": "[CHAMPOLLION] @JsonbPropertyOrder on a record matches the JSON names only, the API says the Java names",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the @JsonbStatic record parity fix (not part of a scan report). `@JsonbPropertyOrder({\"b\",\"a\"})` on `record R(String a, @JsonbProperty(\"bb\") String b)`: the runtime (records) and the binding match the order names against the JSON names, so `a` is written first; the API Javadoc says the names correspond to the Java names before any customization, so `bb` should come first. The runtime's class path accepts both.\n\nFix proposed: accept both for records in the runtime and the binding, with a parity test.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/279",
+  "pull_request": null,
+  "created_at": "2026-12-15T19:11:44Z",
+  "updated_at": "2026-12-16T14:10:14Z",
+  "closed_at": "2026-12-16T14:10:06Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116133,
+  "number": 278,
+  "title": "[CHAMPOLLION] A @JsonbStatic binding reading null into a primitive int sets 0 where the runtime throws",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the @JsonbStatic record parity fix (not part of a scan report). Reading `{\"i\":null}` into an `int` component: the runtime throws a `NullPointerException` (not a `JsonbException`), the binding quietly sets `0`. One of the two is wrong: the JSON-B API expects a `JsonbException` for an unmappable value, so the runtime's exception type is probably the bug, and the binding should not hide it either.\n\nFix proposed: decide the rule (JsonbException on null for a primitive), apply it in both, test both.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/278",
+  "pull_request": null,
+  "created_at": "2026-12-15T19:11:44Z",
+  "updated_at": "2026-12-16T14:10:14Z",
+  "closed_at": "2026-12-16T14:10:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116132,
+  "number": 277,
+  "title": "[CHAMPOLLION] A @JsonbStatic binding writes a float widened to double (0.1f becomes 0.10000000149011612)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/champollion"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the @JsonbStatic record parity fix (not part of a scan report). For `record R(float f, List<Float> l, Optional<Float> o, Map<String,Float> m)` with `0.1f` the reflection runtime writes `0.1`, the generated binding writes `0.10000000149011612`, everywhere a float appears. The two outputs differ for the same value (a client that compares text, or a signature over the body, breaks).\n\nFix proposed: write a float through `Float.toString` in the binding, with a parity test for the four shapes.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/277",
+  "pull_request": null,
+  "created_at": "2026-12-15T19:11:44Z",
+  "updated_at": "2026-12-16T14:10:14Z",
+  "closed_at": "2026-12-16T14:10:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 116089,
+  "number": 276,
+  "title": "[RUNTIME] The runtime Maven plugin filters the package names of a jar with SourceVersion.isName, which lets control characters, bidi marks and dotted directories through",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the Vauban module descriptor fix (not part of a scan report). `SharedResources` (vidocq-runtime-maven-plugin, ~241) keeps a jar directory as a package when `SourceVersion.isName` accepts it. That check passes ESC, C1 controls and U+202E, and it passes a dotted directory (`com/acme.v2/`). The name then reaches the `ModulePackages` rewrite (~142, ~157) and the jlink exception and log text (~102, ~146) unescaped.\n\nSame family as the Vauban descriptor fix, whose predicate (`JavaNames.isQualifiedName`) is in the Vauban plugin, which the runtime plugin cannot depend on without a new edge: share the rule or repeat it with the same tests, and escape the name in the messages.\n\nSecond, lower: `Modularizer` (~102, ~614) takes the module version from the file name with `-(\\d[^/]*?)\\.jar$` and passes it to `moduleVersion` unchecked.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/276",
+  "pull_request": null,
+  "created_at": "2026-12-15T17:58:19Z",
+  "updated_at": "2026-12-16T14:10:14Z",
+  "closed_at": "2026-12-16T14:10:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 115843,
+  "number": 275,
+  "title": "[RUNTIME] Two dev-side secret maskers end a secret at '&' or ';' like the JDBC redactor did",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the JDBC URL redaction fix (not part of a scan report). `SecretMasking.QUERY_PARAM` (devservices-host, ~39) and `Failures.PASSWORD_PARAMETER` (mansart-data-extension-dev, ~41) mask a `password=` value up to the next `&` or `;`, so a password that holds one of them leaks its tail in the message or log line they build, the same defect that the URL redactor had (`;password=Qx7&Wv9` shows `&Wv9`). The Noether dev `Failures` is probably the same (not checked). `SqlRunner.masked` hides the whole URL and its host but not a `;password=` value that a driver echoes back in its own message.\n\nFix proposed: one rule for 'where a secret value ends' in each masker, failing closed on a fragment after a masked value (as `JdbcUrls` now does for URLs); tests with `&`, `;` and `?` inside the value.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/275",
+  "pull_request": null,
+  "created_at": "2026-12-15T12:12:17Z",
+  "updated_at": "2026-12-16T17:09:14Z",
+  "closed_at": "2026-12-16T17:09:07Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 115842,
+  "number": 274,
+  "title": "[RUNTIME][MANSART] The connection pool puts the raw JDBC URL in two exception messages that reach the boot failure",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Found while reviewing the JDBC URL redaction fix (not part of a scan report). `ConnectionPool` (mansart-pool-core, ~276-277) and `DriverLocator` (~83, \"No JDBC driver accepts …\") put the raw `jdbcUrl` in the message of an `SQLException`. These reach the boot failure as the cause of the data extension's \"cannot reach … on boot\" exception (`MansartDataIntegrationExtension`, ~328), so a URL that carries a password (`?password=`, `;password=`, `user:password@host`) is printed to the console and any log store. A missing driver is more common than a missing dialect, so this is a bigger path than the one that the redaction fix closed (the dialect message, now product and sub-protocol only).\n\nFix proposed: show the sub-protocol only, or the URL through a redactor that both the pool and the runtime extensions can reach without a new dependency between bricks (the pool core ships no runtime code: the sub-protocol is the smaller change); test each message with a credential-bearing URL.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/274",
+  "pull_request": null,
+  "created_at": "2026-12-15T12:12:17Z",
+  "updated_at": "2026-12-15T18:56:07Z",
+  "closed_at": "2026-12-15T18:56:07Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 115839,
+  "number": 273,
+  "title": "[RUNTIME] The dev console's \"Copy as CSV\" button copies table rows without neutralising spreadsheet formulas",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the CSV export of the dev console panels (not part of a scan report). `rowsCsv` in `devconsole/editor-core.js` copies the rows of a result table to the clipboard as CSV without the single-quote prefix that the export actions now put before a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return (and their lookalikes): a value that an end user of the application stored and that the developer pastes into a spreadsheet can still be evaluated as a formula. Dev-only, needs a developer to paste.\n\nFix proposed: apply the same rule in `rowsCsv` for text cells (numbers and null untouched), with a page test next to the existing ones; keep one definition of the rule across the server-side writers and the page.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/273",
+  "pull_request": null,
+  "created_at": "2026-12-15T12:08:36Z",
+  "updated_at": "2026-12-15T18:20:14Z",
+  "closed_at": "2026-12-15T18:20:14Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 115838,
+  "number": 272,
+  "title": "[RUNTIME] The telemetry module takes the user info of a JDBC URL for the server address and port of its spans",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while fixing the JDBC URL redaction (not part of a scan report). `DbTarget.of(getURL())` in the Mansart pool telemetry extension reads the authority of the URL without dropping the user info: for `jdbc:postgresql://u:1234@h/db` it reports `server.address` `u` and `server.port` `1234`, so a numeric password ends up in span attributes; for `jdbc:oracle:thin:scott/ti//ger@host` it reports `server.address` `ger@host`. Same family as the redaction fix: credentials of a URL that reach an output other than the startup report.\n\nFix proposed: parse the authority after the last `@` (and the Oracle `user/password@` form) before taking host and port, with tests for each URL style the redactor knows; `MigrationTarget.toString()` of the migration extension prints the raw `jdbcUrl` too (no caller logs it today): redact it in the same change.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/272",
+  "pull_request": null,
+  "created_at": "2026-12-15T12:08:35Z",
+  "updated_at": "2026-12-15T19:08:05Z",
+  "closed_at": "2026-12-15T19:08:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114610,
+  "number": 271,
+  "title": "[RUNTIME] The JPA dev console CSV export writes cells that start with =, +, - or @ unchanged (CSV formula injection)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence medium; read in the code, not run). `Csv.field` (noether persistence dev extension, ~75) quotes only for `,` `\"` CR and LF, so an attribute value such as `=HYPERLINK(...)` that an end user of the application stored is written as is into the `text/csv` download of the JPA Explore or JPQL Export action, and a developer who opens the file in a spreadsheet gets the cell evaluated. The module is dev-only (added by `vidocq:dev`, never packaged) and the developer must download and open the file; modern spreadsheets warn on external links. No neutralisation exists anywhere in the Java writers, the console download path or the rest of the extensions tree.\n\nFix proposed: in `Csv.field`, for string values only, prefix a cell that starts with `=`, `+`, `-`, `@`, tab or CR with a single quote (numbers such as `-5` stay numeric), or offer it as an option of the export.\n\nFindings:\n\n- `20261214215213-F6`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/271",
+  "pull_request": null,
+  "created_at": "2026-12-14T22:23:15Z",
+  "updated_at": "2026-12-15T18:20:14Z",
+  "closed_at": "2026-12-15T18:20:14Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114609,
+  "number": 270,
+  "title": "[RUNTIME] An unredacted JDBC URL, which can carry the database password, goes into the boot failure message when no SQL dialect matches",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2, confidence medium; read in the code, not run). `MansartDataIntegrationExtension.checkReachable` (~343) puts `DatabaseMetaData.getURL()` into the message of the `IllegalStateException` that fails the boot when no Mansart dialect supports the database (MySQL, MariaDB, Oracle, SQL Server, where credentials in the URL are common): `jdbc:mysql://app:<password>@host/db` or `?password=` reaches the console and any centralised log store. The pool extension's `JdbcUrls` states that a URL must be redacted before a report, the console or an error message shows it, and the data extension does not use it. Not confirmed: how every driver implements `getURL()`, and who can read boot logs.\n\nFix proposed: do not print `getURL()`: redact it the way the pool extension does (moving `JdbcUrls` to the SPI or a shared module), or show only the product name and the URL's sub-protocol.\n\nFindings:\n\n- `20261214215213-F5`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/270",
+  "pull_request": null,
+  "created_at": "2026-12-14T22:23:14Z",
+  "updated_at": "2026-12-15T18:09:14Z",
+  "closed_at": "2026-12-15T18:09:14Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114608,
+  "number": 269,
+  "title": "[RUNTIME] The JDBC URL redactor shows the tail of a secret value that holds '&' or '?'",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2, confidence medium; read in the code, not run). `JdbcUrls.entryEnd()` (pool extension, ~248) ends every entry at `?`, `&` or `;` outside braces, whatever the URL style. A password that holds `&` or `?` in a `;` setting (SQL Server, jTDS, H2, DB2) is cut there: the first piece is dropped as a secret and the rest becomes an entry with no secret key and no `@`, which `withEntries` keeps and appends to the URL that the startup report and the dev console show (`MansartPoolExtension.rows()`, ~575, in a dev launch; `JdbcUrls.authority` and error messages use it too). For a URL ending `;user=sa;password=<part1>&<part2>` the shown URL ends `;user=sa&<part2>`. The class Javadoc promises that credentials are removed and that unreadable URLs fail closed, and this case is neither. Whether a driver accepts `&` in such a password is from knowledge of the SQL Server and jTDS drivers, not from this repository.\n\nFix proposed: fail closed whenever an entry follows a secret entry and has no `=` or key of its own; better, split `;`-style URLs only on `;` and `?`-style URLs only on `?` and `&`, and treat everything up to the next real separator as the secret's value.\n\nFindings:\n\n- `20261214215213-F4`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/269",
+  "pull_request": null,
+  "created_at": "2026-12-14T22:23:14Z",
+  "updated_at": "2026-12-15T18:09:14Z",
+  "closed_at": "2026-12-15T18:09:14Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114607,
+  "number": 268,
+  "title": "[FOY] An unauthenticated client can pin every live session in use with a trickled j_security_check body, so no new session or FORM login can be created (503)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/foy"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (3 of 3, confidence medium; read in the code, not run). The container opens a session access before it reads the request body and keeps it until the pipeline ends (`SessionManager`, ~377), and `reservePlace` refuses every creation once all `maxActiveSessions` (10,000 by default) are in use. A client that makes 10,000 anonymous sessions and then trickles the body of `POST /j_security_check` (a long `Content-Length`, one byte every few seconds, many HTTP/2 streams on a few connections) keeps them all in use: a new visitor of a FORM-protected URL gets 503 and cannot log in until the client stops. The container's own FORM login action is the slow-read hook, so it needs no application code. Open: whether a deployment fronts Foy with a proxy that has a per-address connection limit or a total request deadline. The per-caller bound of the fix of #188 does not cover this: the sessions are anonymous and in use, which that bound spares on purpose.\n\nFix proposed: do not let an anonymous request pin a session it can hold at will: read `j_username` and `j_password` (or refuse a body that does not arrive within a total deadline) before the session access begins; bound the whole time of a request body read, not only each read; cap the number of in-use anonymous sessions per remote address, or release an in-use anonymous session past a hold time from the count.\n\nFindings:\n\n- `20261214215213-F2`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/268",
+  "pull_request": null,
+  "created_at": "2026-12-14T22:23:14Z",
+  "updated_at": "2026-12-15T11:56:43Z",
+  "closed_at": "2026-12-15T11:56:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114606,
+  "number": 267,
+  "title": "[RUNTIME] Dev console: any client that passes the Host check gets the action token, so a non-loopback console runs SQL, JDQL, CSV import and repository calls with no authentication",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/runtime"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence medium; read in the code, not run). The only credential of `POST /api/action/<panel>/<action>` is the per-boot token, and `GET /api/snapshot` returns it (`Snapshot.writeConsole`, ~402: `console.actionToken`) to any caller whose Host header passes `HostGuard`, with no login. The Origin, Content-Type and token checks and the Host guard defeat a hostile browser page and DNS rebinding, but they do not authenticate a client that is not a browser: such a client sets its own Origin. With the default loopback bind that client is a local process or user. When `vidocq.devconsole.host` is not a loopback address, `HostGuard.allowedName` (~92) lets in any IP-literal Host, so a network peer reads the token and posts the pool's Execute (SQL, commit allowed), JPQL Update/Delete, JDQL write, CSV import or repository actions. Only a dev launch has actions and the token, and the host must be set to a non-default value; the `VIDOCQ-DEVC-002` warning and the dev console documentation describe read exposure only and say actions run only for the console's own page, which the code does not enforce for a peer.\n\nFix proposed: when the console is not loopback-bound, refuse the action endpoint (and `/mcp`) or require a secret that the unauthenticated snapshot does not serve (printed once in the boot log, sent as a cookie or header); have the server enforce an action's confirmation; say in `VIDOCQ-DEVC-002` and the documentation that actions, including committed SQL, are reachable.\n\nFindings:\n\n- `20261214215213-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/267",
+  "pull_request": null,
+  "created_at": "2026-12-14T22:23:13Z",
+  "updated_at": "2026-12-15T10:58:25Z",
+  "closed_at": "2026-12-15T09:41:49Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114535,
+  "number": 266,
+  "title": "[RUNTIME][KERCKHOFFS] The servlet authentication creates the application's HTTP authentication mechanism at each request and never destroys it",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/kerckhoffs"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Noticed by the author of the fix of #190 and checked by its reviewer (not a scan finding). In the Vidocq runtime's kerckhoffs extension, `KerckhoffsServletAuthentication.mechanism()` gets the application's mechanism (or the `HttpAuthenticationMechanismHandler`) on every request through `BeanManager.getReference` with a new creational context that nothing keeps. It is **not a memory leak** (the instance becomes garbage: Vauban's `DependentContext` holds no state), but a lifecycle defect: an application's `@Dependent` `HttpAuthenticationMechanism` or handler is created once per request, and neither its `@PreDestroy` nor the destruction of its own dependents ever runs, and each request pays the creation cost. Kerckhoffs's own mechanisms are `@Singleton` and are not affected.\n\nFix proposed: keep the creational context of that call and release it after the request (or resolve the mechanism once when its scope is not `@Dependent`); a test with a `@Dependent` mechanism that counts `@PostConstruct` and `@PreDestroy` over N requests.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/266",
+  "pull_request": null,
+  "created_at": "2026-12-14T19:55:37Z",
+  "updated_at": "2026-12-17T12:06:28Z",
+  "closed_at": "2026-12-17T12:06:28Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114474,
+  "number": 265,
+  "title": "[NOETHER] The shared second-level cache has no size bound and copies the whole eager closure per root",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/noether"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence low). `SecondLevelCache` (~275) has no maximum size or eviction, stores a copy of the whole eager closure for each root entity, and each write commit scans every cached graph with `removeIf`. With eager bidirectional associations the memory is quadratic in the size of the graph, and the scan grows with the cache: a client that makes the application load many large graphs grows the heap and slows every write commit.\n\nFix proposed: bound the cache (entry or node count, eviction policy, optional TTL); share nodes between graphs; replace the full `removeIf` scan with a reverse index from node key to the roots that contain it; document the quadratic cost of bidirectional eager components.\n\nFindings:\n\n- `20261214-F6`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/265",
+  "pull_request": null,
+  "created_at": "2026-12-14T17:45:33Z",
+  "updated_at": "2026-12-14T21:28:35Z",
+  "closed_at": "2026-12-14T21:28:06Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114473,
+  "number": 264,
+  "title": "[NOETHER] @Email runs IDN.toASCII on the whole domain before any length check",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/noether"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence low). `EmailValidatorForCharSequence` (~125) passes the whole attacker-supplied domain to `IDN.toASCII` before it checks any length. A very long value (an unbounded form field) makes the conversion cost grow with its length, on the request thread, for every validated `@Email` attribute.\n\nFix proposed: reject the value before the conversion when the domain is longer than 255 characters, and the whole address above a total length limit (such as 320 characters).\n\nFindings:\n\n- `20261214-F5`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/264",
+  "pull_request": null,
+  "created_at": "2026-12-14T17:45:33Z",
+  "updated_at": "2026-12-14T18:49:15Z",
+  "closed_at": "2026-12-14T18:49:15Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114472,
+  "number": 263,
+  "title": "[NOETHER] Table-generator block refill takes a second connection while the caller holds one, with no single flight",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/noether"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence low). `IdGenerators` (~374): when a table generator's block is empty, the refill acquires a second connection while the caller's transaction holds the first, and nothing serialises the refills of one generator. Under concurrent inserts every thread can hold one connection and wait for a second: the pool stalls until the acquisition timeout, for all users of the unit.\n\nFix proposed: serialise the refills (one fetch per generator, the others wait), or acquire the allocation connection before the transaction connection, or give the allocation its own small source; raise the minimum pool size `checkConnections` enforces.\n\nFindings:\n\n- `20261214-F4`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/263",
+  "pull_request": null,
+  "created_at": "2026-12-14T17:45:33Z",
+  "updated_at": "2026-12-14T21:28:35Z",
+  "closed_at": "2026-12-14T21:28:06Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114471,
+  "number": 262,
+  "title": "[NOETHER] @Digits is bypassed by a number with an extreme exponent: precision() - scale() overflows int",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/noether"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence medium; severity lowered from MEDIUM by the panel). In `Numbers` (validation core, ~54) the integer digit count is computed as `number.precision() - number.scale()` in `int`. A `BigDecimal` with an extreme exponent (e.g. `1E-2147483647` or a value whose scale is near `Integer.MIN_VALUE`) overflows the subtraction, so the count goes negative and `@Digits(integer = n)` accepts a value that has far more integer digits than allowed (and a value that cannot be stored or processed downstream).\n\nFix proposed: compute the digit counts in `long` (`(long) number.precision() - number.scale()`) and compare as `long`, or reject a value whose scale or precision is out of range.\n\nFindings:\n\n- `20261214-F3`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/262",
+  "pull_request": null,
+  "created_at": "2026-12-14T17:45:32Z",
+  "updated_at": "2026-12-14T18:49:14Z",
+  "closed_at": "2026-12-14T18:49:14Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114470,
+  "number": 261,
+  "title": "[NOETHER] Column bytes are deserialized under a filter that allows every java.* class, and everything when the declared type is Serializable",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/noether"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (3 of 3, confidence medium; read in the code, not run). The bytes of a `VARBINARY` or `@Lob` column of an attribute of a `Serializable` type with no JDBC mapping reach `in.readObject()` (`ValueBinders.deserialize`, ~590). The JEP 290 filter added as a defense is too wide: `allowed()` accepts any class whose name starts with `java.` (~643), and any class for which `declaredType.isAssignableFrom(c)` holds (~636). JDK-only gadgets pass: nested `HashSet`/`HashMap` (a hash bomb needs about 40 levels, under `MAX_DEPTH` 64) hang every reader of the row, and a `java.net.URL` in a `HashMap` (URLDNS) makes an outbound DNS lookup. An attribute declared as `java.io.Serializable` itself is accepted by `EntityModelBuilder` (`Serializable.class.isAssignableFrom(Serializable.class)`), and the filter then admits every serializable class on the class path, so a gadget library turns it into code execution; a broad `Serializable` supertype does the same. The attacker needs to write bytes into the column (another service sharing the database, an SQL injection elsewhere).\n\nFix proposed: drop the blanket `java.` allowance and allow an explicit list of JDK value classes (collections, boxed numbers, `String`, temporal types) that the declared type needs; do not treat `declaredType.isAssignableFrom(c)` as sufficient when the declared type is `Serializable` or an interface; lower `MAX_DEPTH` and add a work budget; document a safer storage format.\n\nFindings:\n\n- `20261214-F2`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/261",
+  "pull_request": null,
+  "created_at": "2026-12-14T17:45:32Z",
+  "updated_at": "2026-12-14T20:32:43Z",
+  "closed_at": "2026-12-14T20:32:43Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 114469,
+  "number": 260,
+  "title": "[NOETHER] A commit that fails with an IllegalStateException leaves the transaction active and its pooled connection held",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/noether"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence medium; read in the code, not run). `ResourceLocalTransaction.flushBeforeCommit()` (~124) catches `IllegalStateException` only to re-throw it, on the assumption that it means \"no active transaction\". An `IllegalStateException` thrown by the flush itself (`listener.beforeCommit` -> `EntityManagerImpl.flush` -> `operations.beforeFlush` -> `EntityOperations.requireNotNew`, for a new entity reachable through a relationship that does not cascade PERSIST) matches the same catch and skips the rollback and `end(current, ...)` branch that every other `RuntimeException` takes. The connection stays in the `AtomicReference`, the transaction stays in `factory.activeTransactions` (a strong set), and `EntityManagerImpl.close()` leaves an active transaction running. `EntityManagerFactoryImpl.callInTransaction` guards only `work.apply(em)`, not `transaction.commit()`, although its Javadoc promises a rollback on any failure. An endpoint that binds request JSON to an entity graph and persists it with `runInTransaction` can be driven by a payload (a nested new `customer` without an id) to leak one pooled connection per request until the pool is exhausted; memory also grows with the stuck transactions.\n\nFix proposed: tell \"no active transaction\" apart from a flush failure (test `connection.get() == null` before the flush instead of catching `IllegalStateException`); treat every exception of the flush as a failed flush (roll back, end the transaction, throw `RollbackException`), `Error` included; have `callInTransaction` roll back when `commit()` throws and the transaction is still active.\n\nFindings:\n\n- `20261214165546-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/260",
+  "pull_request": null,
+  "created_at": "2026-12-14T17:45:32Z",
+  "updated_at": "2026-12-14T19:19:31Z",
+  "closed_at": "2026-12-14T19:19:31Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 113334,
+  "number": 259,
+  "title": "[BODONI] Accept-Language locales drive unbounded ResourceBundle lookups and cache entries, and a quadratic formatting-locale match",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/bodoni"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2). The `Accept-Language` header becomes `request.getLocales()`, and `I18n.preferredLocales()` (~93) copies the whole list with no cap. For each candidate, `I18n.determine()` -> `lookup()` -> `load()` (~212) calls `ResourceBundle.getBundle(basename, locale, loader)`. The JDK caches the negative result per (base name, locale, class loader) until the class loader is collected, and the lookup probes the class path for each candidate. A client that sends hundreds of distinct bogus locales (`qq-AA, qq-AB, ...`, or distinct BCP 47 variants) in one header makes every request add permanent cache entries and class-path probes, on any page that uses `fmt:bundle`, `fmt:setBundle` or `fmt:message` with browser-based locales (no `fmt.locale` configured): memory growth until an `OutOfMemoryError`, and I/O per request.\n\nAlso reached (same cause, reported as a lead of LOW severity, not verified separately): `I18n.formattingLocale()` calls `match()` for each candidate, and `match()` makes up to three linear passes over the JDK's available formatting locales (~1000 entries, ~178), repeated for every `fmt:formatDate`, `fmt:formatNumber`, `fmt:parseDate`, `fmt:parseNumber` and `fmt:message` with parameters on a page without an explicit locale: one request with ~1000 unmatched tags costs seconds of CPU.\n\nFix proposed: de-duplicate and cap the number of preferred locales examined per request (8 to 16); skip candidates whose language or country is not a registered ISO code or whose variant is non-empty or over-long; keep a bounded per-base-name record of the locales already tried; precompute a map of the available formatting locales keyed by language, country and variant so each candidate is O(1), and resolve the formatting locale once per request instead of once per tag.\n\nFindings:\n\n- `20261214133142-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/259",
+  "pull_request": null,
+  "created_at": "2026-12-14T13:55:50Z",
+  "updated_at": "2026-12-14T18:32:59Z",
+  "closed_at": "2026-12-14T18:32:59Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 113311,
+  "number": 258,
+  "title": "[IBARRA] Tag-file jsp:element: duplicate jsp:attribute names accepted, and a text replacement rewrites literal content when self-closing",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/ibarra"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Noticed while fixing the tag-file `jsp:element` name check (not scan findings, not verified by the panel). In `TagFileCompiler`:\n\n- a tag-file `jsp:element` does not reject two `jsp:attribute` children with the same name, which a page does: the output is malformed markup, not script injection;\n- the self-closing branch of a tag-file `jsp:element` replaces `\"/ >\"` with `\"/>\"` across the whole generated snippet (`replace(\"/ >\", \"/>\")`), which also rewrites that text inside literal content of the element.\n\nFix proposed: apply the page-level duplicate-attribute check to tag files, and close the element tag by construction instead of by a text replacement.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/258",
+  "pull_request": null,
+  "created_at": "2026-12-14T13:33:54Z",
+  "updated_at": "2026-12-17T12:06:27Z",
+  "closed_at": "2026-12-17T12:06:27Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 113301,
+  "number": 257,
+  "title": "[IBARRA] Tag-file jsp:element writes an EL-computed element name without the name check that page-level jsp:element applies",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/ibarra"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3, confidence low). In a tag file, `jsp:element` takes its name from an EL or scriptlet value and writes it straight into the response as markup (`TagFileCompiler.dynamicElement`, ~920). The page-level `jsp:element` runs the same value through `_jspxXmlName`, which rejects anything that is not an XML name; the tag-file path has no such check. A client string wired into the name (an application tag file such as `<jsp:element name=\"${tag}\">` fed from `${param.level}`) can add attributes or event handlers to the tag: reflected cross-site scripting. No shipped tag file does this, so it needs an application tag file that does.\n\nFix proposed: apply the same XML-name check as `PageGenerator._jspxXmlName` to the value computed for a tag file's `jsp:element`, before writing it, with a test next to the page-level one.\n\nFindings:\n\n- `20261214124236-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/257",
+  "pull_request": null,
+  "created_at": "2026-12-14T13:07:51Z",
+  "updated_at": "2026-12-14T18:32:59Z",
+  "closed_at": "2026-12-14T18:32:59Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 113275,
+  "number": 256,
+  "title": "[GRIMM] @BeanParam arguments are documented as the request body and their parameters are not published (found while fixing hidden form parameters)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/grimm"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Noticed while fixing the hidden form parameters (not a scan finding, not verified by the panel). In the OpenAPI scanner (`JaxRsResourceScanner`), a `@BeanParam` argument is missing from the list of non-body JAX-RS arguments (`isNonBodyJaxRsParameter`). A method with no other entity argument therefore probably documents the bean as the JSON request body, and the bean's query, header, path and cookie fields are never published as parameters. A correctness gap in the generated document; it also means `@Parameter(hidden = true)` on a bean's field is not looked at.\n\nFix proposed: treat `@BeanParam` as a non-body argument and publish the parameters of the bean's annotated fields and setters, honouring `hidden`.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/256",
+  "pull_request": null,
+  "created_at": "2026-12-14T11:43:37Z",
+  "updated_at": "2026-12-17T10:14:02Z",
+  "closed_at": "2026-12-17T10:14:02Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 113204,
+  "number": 255,
+  "title": "[PEANO] Credential-shaped Gemini API key and Sonar token in raw JFR recordings, still reachable in git history",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/peano"
+   },
+   {
+    "name": "scan/20261214"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2). Commit `86b965016` (an ancestor of `main`, in a public repository) added four raw JMH JFR recordings under `peano-bench/results/2026-10-11-optim-jfr/`. Each carries the benchmark process's initial environment records: the variable names `GEMINI_API_KEY` and `SONAR_TOKEN` appear next to values shaped like a Google API key and a Sonar token (confirmed by name only, the values were not printed). The files at `HEAD` were filtered later (commit `ba3edfd01`) and no longer carry them, but the blobs of `86b965016` stay readable in the history.\n\nNot a code fix. Needed from a maintainer: (1) revoke and rotate the Gemini API key and the Sonar token that were in the environment on 2026-10-11, (2) decide whether to purge the four blobs of `86b965016` from the history (`git filter-repo` plus a force-push of a protected branch, which rewrites every sha), (3) keep the scrub script as the publication gate and run benchmarks with a minimal environment (`env -i`).\n\nFindings:\n\n- `20261214-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/255",
+  "pull_request": null,
+  "created_at": "2026-12-14T10:12:01Z",
+  "updated_at": "2026-12-14T11:04:03Z",
+  "closed_at": "2026-12-14T11:04:03Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112798,
+  "number": 254,
+  "title": "[GRIMM] @Parameter(hidden=true) is ignored on @FormParam arguments, so hidden form fields are published in /openapi",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/grimm"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3). `@Parameter(hidden = true)` is ignored on `@FormParam` arguments: `JaxRsResourceScanner.bodyArguments` collects every `@FormParam` argument and `buildFormUrlEncodedBody` (~820) adds each one as a property of the `application/x-www-form-urlencoded` request-body schema without looking at `@Parameter.hidden()`. A field the developer chose to hide (an internal, admin or debug input) is published, with its name and type, in `/openapi`. No value or secret leaks.\n\nFix proposed: skip form arguments whose `@Parameter.hidden()` is true (and honour `@Schema(hidden = true)` on them), with a test next to the existing `@QueryParam` hidden-parameter tests.\n\nFindings:\n\n- `20261213230140-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/254",
+  "pull_request": null,
+  "created_at": "2026-12-13T23:14:24Z",
+  "updated_at": "2026-12-14T12:41:52Z",
+  "closed_at": "2026-12-14T12:41:52Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112773,
+  "number": 253,
+  "title": "[HUMBOLDT] LoggingLogRecordExporter writes log content raw, so CR/LF forges log lines",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3). `LoggingLogRecordExporter.formatLine` (~173) concatenates the body, event name, severity text and scope name into one line without escaping CR/LF: a value an application logs from request data starts a forged record. Only with `OTEL_LOGS_EXPORTER=logging`.\n\nFix proposed: escape CR, LF and control characters in those fields, or emit each record as JSON.\n\nFindings:\n\n- `20261213220652-F4`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/253",
+  "pull_request": null,
+  "created_at": "2026-12-13T22:34:55Z",
+  "updated_at": "2026-12-14T09:38:42Z",
+  "closed_at": "2026-12-14T09:38:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112772,
+  "number": 252,
+  "title": "[HUMBOLDT] A collector's response body (and gRPC message) is logged unsanitised and untruncated",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 3). `OtlpHttpSender.sendWithRetry` (~190) appends the whole body of a non-2xx answer to the WARNING it logs; the gRPC sender logs the `grpc-message` the same way (`OtlpGrpcSender` ~135). A rogue collector can forge log lines or force a very large record (one message a minute at most).\n\nFix proposed: log the status, or a short prefix of the body with CR, LF and control characters escaped; same for the gRPC status message.\n\nFindings:\n\n- `20261213220652-F3`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/252",
+  "pull_request": null,
+  "created_at": "2026-12-13T22:34:54Z",
+  "updated_at": "2026-12-14T09:38:42Z",
+  "closed_at": "2026-12-14T09:38:42Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112771,
+  "number": 251,
+  "title": "[HUMBOLDT] LoggingSpanExporter logs the request path and span name without neutralizing line breaks",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2). `LoggingSpanExporter.export` (~50) logs the span name and attributes, among them the percent-decoded `url.path`, with no escaping of CR/LF: `%0A` in a path segment starts a forged log line. Only with the logging debug exporter (`OTEL_TRACES_EXPORTER=logging`).\n\nFix proposed: escape CR, LF and other control characters in the span name and attribute values before logging.\n\nFindings:\n\n- `20261213220652-F2`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/251",
+  "pull_request": null,
+  "created_at": "2026-12-13T22:34:54Z",
+  "updated_at": "2026-12-14T09:38:41Z",
+  "closed_at": "2026-12-14T09:38:41Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112770,
+  "number": 250,
+  "title": "[HUMBOLDT] OTLP/HTTP sender reads the collector's response body whole, with no size cap",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/humboldt"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2; severity lowered to LOW). `OtlpHttpSender.sendWithRetry` (~173) reads every response with `BodyHandlers.ofString()`: the body is buffered with no maximum, 2xx included, and the request timeout may not cover the body phase. A rogue collector, or a peer on a plaintext `http://` endpoint, can exhaust the heap of the host JVM and pin the export (flush and shutdown never complete).\n\nFix proposed: discard the body of 2xx answers, read at most a few KiB of error bodies, and bound the whole exchange with a deadline.\n\nFindings:\n\n- `20261213220652-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/250",
+  "pull_request": null,
+  "created_at": "2026-12-13T22:34:54Z",
+  "updated_at": "2026-12-14T09:38:40Z",
+  "closed_at": "2026-12-14T09:38:40Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112711,
+  "number": 249,
+  "title": "[CYRANO] @CookieParam values are written into the Cookie header without encoding, so ';' injects extra cookies",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cyrano"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2; severity lowered to LOW). `addCookieHeader` (~813) joins cookies with '; ' without encoding or rejecting ';', ',' or '=': a value such as `x; role=admin` is read by the server as two cookies. The JDK client refuses CR/LF, so there is no request splitting.\n\nFix proposed: percent-encode the value or reject characters outside the RFC 6265 cookie-octet set, and validate cookie names as tokens.\n\nFindings:\n\n- `20261213-F4`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/249",
+  "pull_request": null,
+  "created_at": "2026-12-13T20:28:59Z",
+  "updated_at": "2026-12-13T21:57:09Z",
+  "closed_at": "2026-12-13T21:57:09Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112710,
+  "number": 248,
+  "title": "[CYRANO] @PathParam values keep '/' and '.', so '../' reaches other endpoints of the target service",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cyrano"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (2 of 2). `isPathParamByteAllowed` (~673) and `buildUri` (~588) leave '/', '.', ';', '=' and '&' unencoded in a path parameter, and nothing rejects `..` segments; the JDK client sends the raw path and the server normalizes it. A value like `../admin/secrets` makes the client call another resource of the same service with the application's credentials (the host, scheme and query cannot change). The code keeps '/' on purpose, to allow sub-paths.\n\nFix proposed: percent-encode '/' as the JAX-RS `UriBuilder` does, or reject `.`/`..` segments, with an explicit opt-in for the sub-path case; also fix the double encoding of '%' in the `buildFinalUri` fallback.\n\nFindings:\n\n- `20261213-F3`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/248",
+  "pull_request": null,
+  "created_at": "2026-12-13T20:28:58Z",
+  "updated_at": "2026-12-13T21:57:08Z",
+  "closed_at": "2026-12-13T21:57:08Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112709,
+  "number": 247,
+  "title": "[CYRANO] SSE parser buffers an unterminated line, and the lines of one event, without limit",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cyrano"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (3 of 3). `SseEventParser.feed` (~86) appends every character to `lineBuffer` until a CR/LF, and `processLine` (~124, ~133) accumulates `dataLines` and `commentLines` until a blank line; nothing caps either, and the transport applies the read timeout only up to the response headers. An event-stream server that never ends a line (or an event) exhausts the heap of the host JVM; as an `Error`, it is not caught by the `RuntimeException` handler in `onNext`, so the stream is not closed.\n\nFix proposed: cap the length of a line and the total size and line count of a pending event (configurable, default a few MiB); past the limit, fail the stream with a `ProcessingException` and cancel the HTTP subscription.\n\nFindings:\n\n- `20261213-F2`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/247",
+  "pull_request": null,
+  "created_at": "2026-12-13T20:28:58Z",
+  "updated_at": "2026-12-13T21:57:08Z",
+  "closed_at": "2026-12-13T21:57:08Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112708,
+  "number": 246,
+  "title": "[CYRANO] A response body is read with no size limit, so a server or a MITM can exhaust the heap",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/cyrano"
+   },
+   {
+    "name": "scan/20261213"
+   },
+   {
+    "name": "severity/medium"
+   }
+  ],
+  "body": "Verified by the scan panel (3 of 3). `CyranoHttpTransport.send` / `sendAsync` use `BodyHandlers.ofString()` (~106, ~119): the whole body is buffered, nothing caps it, and the read timeout only measures silence, so a fast endless stream is never cut. A malicious upstream, or a MITM on an `http://` URL, takes the host JVM down with an OutOfMemoryError.\n\nFix proposed: a size-bounded body subscriber with a configurable maximum (checked against Content-Length and while streaming) on both the sync and async paths; past the limit the call fails.\n\nFindings:\n\n- `20261213-F1`",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/246",
+  "pull_request": null,
+  "created_at": "2026-12-13T20:28:58Z",
+  "updated_at": "2026-12-13T21:57:08Z",
+  "closed_at": "2026-12-13T21:57:08Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112418,
+  "number": 245,
+  "title": "[CHAPPE] A gRPC call whose request HEADERS carry END_STREAM (empty body) may never be answered",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #233 (not part of a scan report). Not yet reproduced outside a test: in a connection-level test, a gRPC call whose request HEADERS frame carries END_STREAM with no DATA frame was never answered: the handler stayed blocked in `receive()` and no response came within 10 s. HEADERS followed by an empty DATA frame with END_STREAM worked. A client that sends an empty request this way (legal HTTP/2) would hang its call and hold a virtual thread until it times out.\n\nNext step: reproduce with a real client and check whether `receive()` misses an empty body that ends with the HEADERS frame.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/245",
+  "pull_request": null,
+  "created_at": "2026-12-13T11:08:29Z",
+  "updated_at": "2026-12-17T10:14:05Z",
+  "closed_at": "2026-12-17T10:14:05Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112408,
+  "number": 244,
+  "title": "[CHAPPE] gRPC client: a cancellation's RST_STREAM that times out is dropped silently and the stream stays open on the server",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #232 (not part of a scan report). In `ClientConnection` (~513) the thread that sends a cancellation's `RST_STREAM` gives up after the write timeout on a connection that is slow but still moving, and the reset is dropped silently: the stream stays open on the server until the connection ends. Also, `terminate` closes the TLS socket under `lock` (~936): when a DATA write is stalled, that close can block up to the write timeout while holding `lock` (bounded, not a hang).\n\nFix proposed: close the connection when the reset cannot be written (a stuck peer), and close the transport outside `lock`.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/244",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:47:52Z",
+  "updated_at": "2026-12-17T10:14:04Z",
+  "closed_at": "2026-12-17T10:14:04Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112407,
+  "number": 243,
+  "title": "[CHAPPE] GrpcWebClient: a server that sends its body very slowly is never cut (the request timeout only covers the response headers)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #232 (not part of a scan report). The `GrpcWebClient` request timeout only covers the wait for the response headers; a server that then trickles its body is not cut, and the size cap added for #232 does not bound the time. One parked thread and one request per call, for as long as the server wants.\n\nFix proposed: a total deadline for the body read (from the call deadline or a configurable total timeout), cancelling the exchange on expiry.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/243",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:45:49Z",
+  "updated_at": "2026-12-17T12:28:40Z",
+  "closed_at": "2026-12-17T12:28:40Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112406,
+  "number": 242,
+  "title": "[CHAPPE] GrpcWebClient TEXT mode cannot decode a body sent as several padded Base64 chunks (a server message of 512 KiB fails)",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #232 (not part of a scan report). `GrpcWebClient` in TEXT mode decodes with `Base64.getDecoder().decode` and fails with `IllegalArgumentException: incorrect ending byte` on a body made of several Base64 chunks that each carry padding, which is what Chappe's own `grpcWeb` server sends for a large message (e.g. 512 KiB). The client cannot read the server's own large responses in TEXT mode.\n\nFix proposed: decode chunk by chunk (or strip padding between chunks per the gRPC-Web text format), with a round-trip test against the Chappe server.",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/242",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:45:48Z",
+  "updated_at": "2026-12-17T12:28:40Z",
+  "closed_at": "2026-12-17T12:28:40Z",
+  "user": {
+   "login": "yblazart"
+  }
+ },
+ {
+  "id": 112405,
+  "number": 241,
+  "title": "[CHAPPE] A header filter in front of a gRPC route turns the call into an empty 200",
+  "state": "closed",
+  "labels": [
+   {
+    "name": "component/chappe"
+   },
+   {
+    "name": "origin/fix-review"
+   },
+   {
+    "name": "severity/low"
+   }
+  ],
+  "body": "Found while reviewing the fix of #234 (not part of a scan report). `Filter.withHeaders` rebuilt a `GrpcDispatch` or `GrpcWebDispatch` as a plain response, so a header filter placed before a gRPC route under HTTP/2 answered an empty 200 instead of dispatching the call (the client saw `UNKNOWN: The response is not gRPC: content-type missing`). Same cause as the upgrade case of #234.\n\nFix: return the dispatch unchanged (done in the branch of #234; closed when it merges).",
+  "html_url": "https://codefloe.com/Vidocq/vidocq-security-scans/issues/241",
+  "pull_request": null,
+  "created_at": "2026-12-13T10:45:23Z",
+  "updated_at": "2026-12-13T17:23:31Z",
+  "closed_at": "2026-12-13T17:23:31Z",
+  "user": {
+   "login": "yblazart"
+  }
+ }
+]

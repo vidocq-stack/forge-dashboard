@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-12-13T22:34:28+00:00",
+  "duration_s": 1656,
+  "scan_id": "40c685e0-f843-4d54-9fcb-cfb56841c538",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/humboldt"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 399,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 80,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "documentation",
+        "paths": [
+          "docs",
+          "BUG.md",
+          "PLAN.md",
+          "ROADMAP.md",
+          "BENCH.md",
+          "TCK.md",
+          "README.md",
+          "README_EN.md",
+          "CONTRIBUTING.md",
+          "SECURITY.md",
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "reason": "Prose documentation and project notes, not shipped code (SECURITY.md is the disclosure policy)."
+      },
+      {
+        "name": "tck-run-logs-and-task-notes",
+        "paths": [
+          "tck-runs",
+          "tasks"
+        ],
+        "reason": "Historical test-run logs and planning notes, with no executable code."
+      },
+      {
+        "name": "license-texts",
+        "paths": [
+          "licenses",
+          "LICENSE",
+          "NOTICE"
+        ],
+        "reason": "Legal text only."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 399,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 399,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 4,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 4,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 4,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 61,
+    "candidates_deduped": 47,
+    "panel_votes": 97,
+    "panel_reviewed_findings": 4,
+    "panel_quorum_findings": 4,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 80,
+    "researchers_returned": 80
+  }
+}

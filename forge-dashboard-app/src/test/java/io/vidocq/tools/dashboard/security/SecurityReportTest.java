@@ -151,6 +151,11 @@ class SecurityReportTest {
                 See `20261201-F8` and  - `20261201-F10` inline: not counted.
                 """));
         assertEquals(List.of(), SecurityReport.refs(""));
+        assertEquals(List.of("20261213220652-F1", "20261213-F2"), SecurityReport.refs("""
+                - `20261213220652-F1` a second folder of the day, with its time
+                - `20261213-F2`
+                - `2026121322-F3` neither a date nor a date and a time
+                """), "status.py: \\d{8}(?:\\d{6})?-F\\d+");
     }
 
     /** Open; closed with wontfix, invalid or duplicate: dismissed; any other closed one: fixed. */

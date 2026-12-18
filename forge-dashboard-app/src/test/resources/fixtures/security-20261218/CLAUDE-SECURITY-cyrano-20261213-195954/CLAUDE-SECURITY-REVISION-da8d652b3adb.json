@@ -1,0 +1,143 @@
+{
+  "generated_at": "2026-12-13T20:28:20+00:00",
+  "duration_s": 1705,
+  "scan_id": "d1d6b02e-89ba-4e18-b9a3-63caee1ac650",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/cyrano"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 251,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 62,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "unit-and-integration-tests",
+        "paths": [
+          "cyrano-core/src/test",
+          "cyrano-cdi-vauban/src/test",
+          "cyrano-api/src/test",
+          "cyrano-processor/src/test",
+          "cyrano-mp-rest-client-api/src/test",
+          "cyrano-tck/src",
+          "cyrano-architecture-tests/src"
+        ],
+        "reason": "Test code, TCK harness and architecture tests, not shipped in the published artifacts."
+      },
+      {
+        "name": "container-portability-test-apps",
+        "paths": [
+          "cyrano-it-other-containers/cyrano-it-openliberty",
+          "cyrano-it-other-containers/cyrano-it-weld"
+        ],
+        "reason": "Sample applications and integration tests used only to check portability on Open Liberty and Weld, not published."
+      },
+      {
+        "name": "documentation-and-project-notes",
+        "paths": [
+          "docs",
+          "README.md",
+          "TCK.md",
+          "ROADMAP.md",
+          "BUG.md",
+          "CONTRIBUTING.md",
+          "SECURITY.md",
+          "CLAUDE.md",
+          "AGENTS.md",
+          "NOTICE",
+          "etc"
+        ],
+        "reason": "Documentation, project notes and license header template; no executable code."
+      },
+      {
+        "name": "license-texts",
+        "paths": [
+          "LICENSE",
+          "licenses"
+        ],
+        "reason": "License texts, not code."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 251,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 251,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 4,
+    "critical": 0,
+    "high": 0,
+    "medium": 3,
+    "low": 1,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 1,
+        "high": 2
+      },
+      "low": {
+        "low": 0,
+        "medium": 1,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 60,
+    "candidates_deduped": 33,
+    "panel_votes": 70,
+    "panel_reviewed_findings": 4,
+    "panel_quorum_findings": 4,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 62,
+    "researchers_returned": 62
+  }
+}

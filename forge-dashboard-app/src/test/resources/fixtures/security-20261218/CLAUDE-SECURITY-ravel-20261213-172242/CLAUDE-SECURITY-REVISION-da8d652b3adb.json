@@ -1,0 +1,148 @@
+{
+  "generated_at": "2026-12-13T17:54:13+00:00",
+  "duration_s": 1881,
+  "scan_id": "e67e0c6c-7907-44fa-834f-1b4a59aa12e2",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/ravel"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 182,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 45,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "documentation",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/ravel/docs",
+          "vidocq-components/vidocq-components-microprofile/ravel/README.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/AGENTS.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/CLAUDE.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/CONTRIBUTING.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/BENCH.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/BUG.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/ROADMAP.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/TCK.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/SECURITY.md",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-tck/README.md"
+        ],
+        "reason": "Documentation and contributor notes, not shipped code; may be read for context only."
+      },
+      {
+        "name": "licenses-and-assets",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/ravel/licenses",
+          "vidocq-components/vidocq-components-microprofile/ravel/LICENSE",
+          "vidocq-components/vidocq-components-microprofile/ravel/NOTICE",
+          "vidocq-components/vidocq-components-microprofile/ravel/etc",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-logo.svg",
+          "vidocq-components/vidocq-components-microprofile/ravel/.gitignore",
+          "vidocq-components/vidocq-components-microprofile/ravel/.sdkmanrc"
+        ],
+        "reason": "License texts, header template, logo and ignore/tool-version files: no executable logic."
+      },
+      {
+        "name": "unit-and-integration-tests",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-core/src/test",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-cdi-vauban/src/test",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-api/src/test",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-processor/src/test",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-tck/src",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-it-other-containers/ravel-it-weld/src",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-it-other-containers/ravel-it-openliberty/src/test"
+        ],
+        "reason": "Test code and test fixtures that are not shipped; researchers may read them to learn intended behaviour."
+      },
+      {
+        "name": "benchmarks",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-bench"
+        ],
+        "reason": "JMH benchmark harness, not part of the published runtime artifacts."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 182,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 75,
+      "read": 75,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 107,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 0,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 30,
+    "candidates_deduped": 20,
+    "panel_votes": 41,
+    "panel_reviewed_findings": 0,
+    "panel_quorum_findings": 0,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 45,
+    "researchers_returned": 45
+  }
+}

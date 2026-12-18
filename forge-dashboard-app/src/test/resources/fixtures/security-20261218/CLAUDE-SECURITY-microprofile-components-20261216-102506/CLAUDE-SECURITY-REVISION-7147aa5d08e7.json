@@ -1,0 +1,220 @@
+{
+  "generated_at": "2026-12-16T11:01:06+00:00",
+  "duration_s": 2149,
+  "scan_id": "503f0a4f-beea-45d6-a221-b6b0038a687a",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "7147aa5d08e7271b73289b9d4c87cee7ddad11ca",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 1871,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 91,
+    "verification_runs": 1,
+    "past_fix_researchers": 2,
+    "past_fix_follow_up": null,
+    "skipped_components": [
+      {
+        "name": "docs-and-project-notes",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/docs",
+          "vidocq-components/vidocq-components-microprofile/cyrano/docs",
+          "vidocq-components/vidocq-components-microprofile/dirac/docs",
+          "vidocq-components/vidocq-components-microprofile/grimm/docs",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/docs",
+          "vidocq-components/vidocq-components-microprofile/humboldt/docs",
+          "vidocq-components/vidocq-components-microprofile/knock/docs",
+          "vidocq-components/vidocq-components-microprofile/ravel/docs",
+          "vidocq-components/vidocq-components-microprofile/humboldt/tck-runs",
+          "vidocq-components/vidocq-components-microprofile/humboldt/tasks"
+        ],
+        "reason": "Documentation, TCK run reports and task notes; no executable code."
+      },
+      {
+        "name": "ci-build-and-legal",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/cyrano/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/dirac/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/grimm/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/humboldt/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/knock/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/ravel/.forgejo",
+          "vidocq-components/vidocq-components-microprofile/cervantes/.mvn",
+          "vidocq-components/vidocq-components-microprofile/cyrano/.mvn",
+          "vidocq-components/vidocq-components-microprofile/dirac/.mvn",
+          "vidocq-components/vidocq-components-microprofile/grimm/.mvn",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/.mvn",
+          "vidocq-components/vidocq-components-microprofile/humboldt/.mvn",
+          "vidocq-components/vidocq-components-microprofile/knock/.mvn",
+          "vidocq-components/vidocq-components-microprofile/ravel/.mvn",
+          "vidocq-components/vidocq-components-microprofile/cervantes/etc",
+          "vidocq-components/vidocq-components-microprofile/cyrano/etc",
+          "vidocq-components/vidocq-components-microprofile/dirac/etc",
+          "vidocq-components/vidocq-components-microprofile/grimm/etc",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/etc",
+          "vidocq-components/vidocq-components-microprofile/humboldt/etc",
+          "vidocq-components/vidocq-components-microprofile/knock/etc",
+          "vidocq-components/vidocq-components-microprofile/ravel/etc",
+          "vidocq-components/vidocq-components-microprofile/cervantes/licenses",
+          "vidocq-components/vidocq-components-microprofile/cyrano/licenses",
+          "vidocq-components/vidocq-components-microprofile/dirac/licenses",
+          "vidocq-components/vidocq-components-microprofile/grimm/licenses",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/licenses",
+          "vidocq-components/vidocq-components-microprofile/humboldt/licenses",
+          "vidocq-components/vidocq-components-microprofile/knock/licenses",
+          "vidocq-components/vidocq-components-microprofile/ravel/licenses"
+        ],
+        "reason": "CI workflows, Maven wrapper config, code-style/etc resources and license texts; build and legal files, not shipped runtime code."
+      },
+      {
+        "name": "tck-and-architecture-tests",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-tck",
+          "vidocq-components/vidocq-components-microprofile/cyrano/cyrano-tck",
+          "vidocq-components/vidocq-components-microprofile/dirac/dirac-tck",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-tck",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/heisenberg-tck",
+          "vidocq-components/vidocq-components-microprofile/humboldt/humboldt-tck",
+          "vidocq-components/vidocq-components-microprofile/knock/knock-tck",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-tck",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/cyrano/cyrano-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/dirac/dirac-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/heisenberg-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/humboldt/humboldt-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/knock/knock-architecture-tests",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-architecture-tests"
+        ],
+        "reason": "Test-only modules (spec compatibility kits and ArchUnit rules) that are never shipped."
+      },
+      {
+        "name": "coverage-bench-examples",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-coverage",
+          "vidocq-components/vidocq-components-microprofile/cyrano/cyrano-coverage",
+          "vidocq-components/vidocq-components-microprofile/dirac/dirac-coverage",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-coverage",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/heisenberg-coverage",
+          "vidocq-components/vidocq-components-microprofile/humboldt/humboldt-coverage",
+          "vidocq-components/vidocq-components-microprofile/knock/knock-coverage",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-coverage",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-bench",
+          "vidocq-components/vidocq-components-microprofile/dirac/dirac-bench",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-bench",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/heisenberg-bench",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-bench",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-examples",
+          "vidocq-components/vidocq-components-microprofile/dirac/dirac-examples",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-examples",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/heisenberg-examples"
+        ],
+        "reason": "Coverage aggregation POMs, JMH benchmarks and sample code; not part of the shipped libraries."
+      },
+      {
+        "name": "container-integration-fixtures",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/cyrano/cyrano-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/dirac/dirac-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/heisenberg-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/humboldt/humboldt-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/knock/knock-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/ravel/ravel-it-other-containers",
+          "vidocq-components/vidocq-components-microprofile/dirac/dirac-cdi-vauban-module-it",
+          "vidocq-components/vidocq-components-microprofile/heisenberg/heisenberg-cdi-vauban-module-it"
+        ],
+        "reason": "Integration-test fixture apps (OpenLiberty, Weld, Quarkus configs and sample resources) used only to exercise the libraries."
+      },
+      {
+        "name": "split-module-tests",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cyrano/cyrano-core/src/test",
+          "vidocq-components/vidocq-components-microprofile/grimm/grimm-core/src/test"
+        ],
+        "reason": "Unit tests of cyrano-core and grimm-core, whose main sources are split across components; background only."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 1871,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 952,
+      "read": 521,
+      "not_reached": 415,
+      "unaccounted": 16,
+      "outside_components": 919,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 5,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 5,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 3,
+        "medium": 2,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 54,
+    "candidates_deduped": 50,
+    "panel_votes": 105,
+    "panel_reviewed_findings": 5,
+    "panel_quorum_findings": 5,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 91,
+    "researchers_returned": 91
+  }
+}

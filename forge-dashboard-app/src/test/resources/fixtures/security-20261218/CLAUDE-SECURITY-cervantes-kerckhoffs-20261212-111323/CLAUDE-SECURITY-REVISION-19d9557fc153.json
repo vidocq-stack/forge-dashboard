@@ -1,0 +1,168 @@
+{
+  "generated_at": "2026-12-12T11:59:55+00:00",
+  "duration_s": 2773,
+  "scan_id": "41e6d675-a2d9-409b-ae9e-ad9b7b94575d",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/cervantes",
+    "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-kerckhoffs-security-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-kerckhoffs-security-extension-codegen",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-cervantes-jwt-extension",
+    "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-cervantes-jwt-extension-codegen"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "19d9557fc153d4586ab66788e9829bd5221735d4",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "high",
+  "run_shape": {
+    "requested_effort": "high",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 374,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 113,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "not run",
+    "skipped_components": [
+      {
+        "name": "cervantes-tests",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-core/src/test",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-jaxrs/src/test",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-cdi-vauban/src/test",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-tck/src/test",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-architecture-tests/src/test",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-examples/src/test",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-it-other-containers/cervantes-it-openliberty/src/test",
+          "vidocq-components/vidocq-components-microprofile/cervantes/cervantes-it-other-containers/cervantes-it-weld/src/test"
+        ],
+        "reason": "Unit, TCK and integration test sources: background only, they are not shipped."
+      },
+      {
+        "name": "kerckhoffs-and-runtime-tests",
+        "paths": [
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/kerckhoffs-authentication/src/test",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/kerckhoffs-authorization/src/test",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/kerckhoffs-cdi/src/test",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/kerckhoffs-core/src/test",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/kerckhoffs-foy/src/test",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/kerckhoffs-tck/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-kerckhoffs-security-extension/src/test",
+          "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile/vidocq-runtime-cervantes-jwt-extension/src/test"
+        ],
+        "reason": "Test sources for Kerckhoffs and the runtime extensions: background only, they are not shipped."
+      },
+      {
+        "name": "project-docs-and-licenses",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/docs",
+          "vidocq-components/vidocq-components-microprofile/cervantes/licenses",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/docs",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/licenses"
+        ],
+        "reason": "Antora documentation, logos and license texts: documentation, not code that runs."
+      },
+      {
+        "name": "top-level-markdown-and-wrappers",
+        "paths": [
+          "vidocq-components/vidocq-components-microprofile/cervantes/README.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/BENCH.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/BUG.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/ROADMAP.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/TCK.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/CONTRIBUTING.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/SECURITY.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/AGENTS.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/CLAUDE.md",
+          "vidocq-components/vidocq-components-microprofile/cervantes/mvnw",
+          "vidocq-components/vidocq-components-microprofile/cervantes/mvnw.cmd",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/README.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/BENCH.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/BUG.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/PLAN.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/SECURITY.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/CONTRIBUTING.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/AGENTS.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/CLAUDE.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/kerckhoffs-tck/BASELINE.md",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/mvnw",
+          "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/kerckhoffs/mvnw.cmd"
+        ],
+        "reason": "Project prose files and the stock Maven wrapper scripts (the wrapper properties are covered in the build components)."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 374,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 156,
+      "read": 156,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 218,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 7,
+    "critical": 0,
+    "high": 0,
+    "medium": 3,
+    "low": 4,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 2,
+        "medium": 1,
+        "high": 0
+      },
+      "low": {
+        "low": 1,
+        "medium": 3,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 78,
+    "candidates_deduped": 45,
+    "panel_votes": 94,
+    "panel_reviewed_findings": 7,
+    "panel_quorum_findings": 7,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 113,
+    "researchers_returned": 113
+  }
+}

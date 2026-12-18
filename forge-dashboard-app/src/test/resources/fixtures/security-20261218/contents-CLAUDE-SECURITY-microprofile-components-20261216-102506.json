@@ -1,0 +1,22 @@
+[
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.jsonl",
+  "path": "CLAUDE-SECURITY-microprofile-components-20261216-102506/CLAUDE-SECURITY-RESULTS.jsonl",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.md",
+  "path": "CLAUDE-SECURITY-microprofile-components-20261216-102506/CLAUDE-SECURITY-RESULTS.md",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.sarif",
+  "path": "CLAUDE-SECURITY-microprofile-components-20261216-102506/CLAUDE-SECURITY-RESULTS.sarif",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-REVISION-7147aa5d08e7.json",
+  "path": "CLAUDE-SECURITY-microprofile-components-20261216-102506/CLAUDE-SECURITY-REVISION-7147aa5d08e7.json",
+  "type": "file"
+ }
+]

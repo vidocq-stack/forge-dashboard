@@ -1,0 +1,129 @@
+{
+  "generated_at": "2026-12-13T18:39:11+00:00",
+  "duration_s": 947,
+  "scan_id": "1cc1af59-2e55-4fca-924f-208458f3c1fd",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/knock"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 136,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 40,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "documentation",
+        "paths": [
+          "docs",
+          "README.md",
+          "ROADMAP.md",
+          "BUG.md",
+          "CONTRIBUTING.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "SECURITY.md",
+          "knock-mp-health-api/README.md"
+        ],
+        "reason": "Antora docs, ADRs and markdown guidelines. Documentation is not shipped code and has no runtime behaviour. It was read only to understand the design."
+      },
+      {
+        "name": "licenses-and-legal",
+        "paths": [
+          "licenses",
+          "LICENSE",
+          "NOTICE",
+          "etc/license-header.txt"
+        ],
+        "reason": "License texts and headers; not executable."
+      },
+      {
+        "name": "repo-metadata",
+        "paths": [
+          ".gitignore"
+        ],
+        "reason": "Git ignore rules, with no runtime behaviour."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 136,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 136,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 0,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 22,
+    "candidates_deduped": 18,
+    "panel_votes": 38,
+    "panel_reviewed_findings": 0,
+    "panel_quorum_findings": 0,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 40,
+    "researchers_returned": 40
+  }
+}

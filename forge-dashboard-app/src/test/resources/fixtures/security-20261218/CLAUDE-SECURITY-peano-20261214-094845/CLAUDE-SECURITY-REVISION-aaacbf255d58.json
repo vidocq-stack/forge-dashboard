@@ -1,0 +1,142 @@
+{
+  "generated_at": "2026-12-14T10:11:33+00:00",
+  "duration_s": 1367,
+  "scan_id": "1a084ac7-e931-4b4c-83c8-6aced4a1ae69",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/peano"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "aaacbf255d58fd660ebd4ca33b6a7b924747e61f",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 291,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 65,
+    "verification_runs": 1,
+    "past_fix_researchers": 1,
+    "past_fix_follow_up": null,
+    "skipped_components": [
+      {
+        "name": "unit-tests-and-fixtures",
+        "paths": [
+          "peano-core/src/test",
+          "peano-compiler/src/test",
+          "peano-processor/src/test",
+          "peano-beans-compat/src/test",
+          "peano-bench/src/test"
+        ],
+        "reason": "Test code and test fixtures that are not shipped in any artifact"
+      },
+      {
+        "name": "bench-results",
+        "paths": [
+          "peano-bench/results"
+        ],
+        "reason": "Recorded benchmark and JFR output, data only"
+      },
+      {
+        "name": "docs-and-design-notes",
+        "paths": [
+          "docs",
+          "README.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "BENCH.md",
+          "BUG.md",
+          "OPTIMS.md",
+          "PLAN.md",
+          "CONTRIBUTING.md",
+          "SECURITY.md"
+        ],
+        "reason": "Documentation and design notes, not product code"
+      },
+      {
+        "name": "licenses-and-metadata",
+        "paths": [
+          "licenses",
+          "LICENSE",
+          "NOTICE",
+          "etc",
+          ".sdkmanrc"
+        ],
+        "reason": "License texts and header templates, no executable logic"
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 291,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 291,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 1,
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 1,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 52,
+    "candidates_deduped": 37,
+    "panel_votes": 74,
+    "panel_reviewed_findings": 1,
+    "panel_quorum_findings": 1,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 65,
+    "researchers_returned": 65
+  }
+}

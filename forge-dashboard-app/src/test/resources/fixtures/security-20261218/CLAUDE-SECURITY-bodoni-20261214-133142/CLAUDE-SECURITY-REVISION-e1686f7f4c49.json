@@ -1,0 +1,143 @@
+{
+  "generated_at": "2026-12-14T13:55:22+00:00",
+  "duration_s": 1419,
+  "scan_id": "05102583-0462-4ed0-9787-bf1d3c1f9a44",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/bodoni"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "e1686f7f4c493afda6f3b6b6e6abff0cd04e9567",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 338,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 65,
+    "verification_runs": 1,
+    "past_fix_researchers": 1,
+    "past_fix_follow_up": null,
+    "skipped_components": [
+      {
+        "name": "unit-and-integration-tests",
+        "paths": [
+          "bodoni-core/src/test",
+          "bodoni-peano/src/test",
+          "bodoni-architecture-tests/src",
+          "bodoni-it-ibarra/src/test/java",
+          "bodoni-it-other-containers/bodoni-it-openliberty/src/test"
+        ],
+        "reason": "Test code and test resource bundles that are not shipped in published artifacts."
+      },
+      {
+        "name": "tck-runner",
+        "paths": [
+          "bodoni-tck/src",
+          "bodoni-tck/BASELINE.md"
+        ],
+        "reason": "Official Tags TCK runner sources and baseline report, test-only and not published."
+      },
+      {
+        "name": "documentation-and-plans",
+        "paths": [
+          "docs",
+          "README.md",
+          "SECURITY.md",
+          "BENCH.md",
+          "BUG.md",
+          "PLAN.md",
+          "CONTRIBUTING.md",
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "reason": "Documentation, design plans and agent notes, not executable product (read only as claims to verify)."
+      },
+      {
+        "name": "licenses-and-metadata",
+        "paths": [
+          "LICENSE",
+          "NOTICE",
+          "licenses",
+          "etc",
+          ".gitignore",
+          ".sdkmanrc"
+        ],
+        "reason": "License texts, header template and tool metadata with no executable behaviour."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 338,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 338,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 1,
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 1,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 46,
+    "candidates_deduped": 40,
+    "panel_votes": 85,
+    "panel_reviewed_findings": 1,
+    "panel_quorum_findings": 1,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 65,
+    "researchers_returned": 65
+  }
+}

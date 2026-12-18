@@ -1,0 +1,140 @@
+{
+  "generated_at": "2026-12-13T18:58:04+00:00",
+  "duration_s": 935,
+  "scan_id": "1d03c9d0-7ad6-4cab-b707-05838e3390cd",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/dirac"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 206,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 49,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "tests-and-fixtures",
+        "paths": [
+          "dirac-core/src/test",
+          "dirac-cdi-vauban/src/test",
+          "dirac-rest/src/test",
+          "dirac-processor/src/test",
+          "dirac-api/src/test",
+          "dirac-architecture-tests/src",
+          "dirac-cdi-vauban-module-it/src/test",
+          "dirac-it-other-containers/dirac-it-openliberty/src/test",
+          "dirac-it-other-containers/dirac-it-weld/src"
+        ],
+        "reason": "Unit, architecture and integration tests and fixtures are not shipped in the artifacts. The behaviour they exercise is reviewed in the main code."
+      },
+      {
+        "name": "tck-harness",
+        "paths": [
+          "dirac-tck/src"
+        ],
+        "reason": "The MicroProfile TCK Arquillian harness and suite config are test-only and not shipped."
+      },
+      {
+        "name": "docs-and-policy",
+        "paths": [
+          "docs",
+          "README.md",
+          "SECURITY.md",
+          "BUG.md",
+          "CLAUDE.md",
+          "AGENTS.md",
+          "CONTRIBUTING.md",
+          "JLINK.md",
+          "ROADMAP.md",
+          "TCK.md",
+          "NOTICE",
+          "LICENSE",
+          "licenses",
+          "etc",
+          ".gitignore"
+        ],
+        "reason": "Documentation, policy text, licenses and the license header template are not executable product code."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 206,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 206,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 0,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 23,
+    "candidates_deduped": 17,
+    "panel_votes": 34,
+    "panel_reviewed_findings": 0,
+    "panel_quorum_findings": 0,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 49,
+    "researchers_returned": 49
+  }
+}

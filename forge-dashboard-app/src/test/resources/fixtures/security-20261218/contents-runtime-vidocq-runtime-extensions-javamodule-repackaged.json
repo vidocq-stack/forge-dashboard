@@ -1,0 +1,12 @@
+[
+ {
+  "name": "pom.xml",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-javamodule-repackaged/pom.xml",
+  "type": "file"
+ },
+ {
+  "name": "vidocq-runtime-h2-module-repackaged",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-javamodule-repackaged/vidocq-runtime-h2-module-repackaged",
+  "type": "dir"
+ }
+]

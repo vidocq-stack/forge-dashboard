@@ -1,0 +1,117 @@
+[
+ {
+  "name": "pom.xml",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/pom.xml",
+  "type": "file"
+ },
+ {
+  "name": "vidocq-runtime-bodoni-jstl-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-bodoni-jstl-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-foy-servlet-extension-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-servlet-extension-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-foy-servlet-extension-dev",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-servlet-extension-dev",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-foy-servlet-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-servlet-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-foy-websocket-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-foy-websocket-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-ibarra-pages-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-ibarra-pages-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-kerckhoffs-security-extension-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-kerckhoffs-security-extension-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-kerckhoffs-security-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-kerckhoffs-security-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-data-extension-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-data-extension-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-data-extension-dev",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-data-extension-dev",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-data-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-data-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-pool-datasources-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-datasources-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-pool-extension-dev",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-extension-dev",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-pool-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-pool-telemetry-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-pool-telemetry-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-transactions-extension-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-transactions-extension-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-mansart-transactions-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-mansart-transactions-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-naming-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-naming-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-noether-persistence-extension-codegen",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-extension-codegen",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-noether-persistence-extension-dev",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-extension-dev",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-noether-persistence-extension",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-extension",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-noether-persistence-units",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web/vidocq-runtime-noether-persistence-units",
+  "type": "dir"
+ }
+]

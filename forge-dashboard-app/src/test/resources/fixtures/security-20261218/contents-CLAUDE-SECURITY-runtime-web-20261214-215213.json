@@ -1,0 +1,27 @@
+[
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.jsonl",
+  "path": "CLAUDE-SECURITY-runtime-web-20261214-215213/CLAUDE-SECURITY-RESULTS.jsonl",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.md",
+  "path": "CLAUDE-SECURITY-runtime-web-20261214-215213/CLAUDE-SECURITY-RESULTS.md",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-RESULTS.sarif",
+  "path": "CLAUDE-SECURITY-runtime-web-20261214-215213/CLAUDE-SECURITY-RESULTS.sarif",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-REVISION-7ef104fde046.json",
+  "path": "CLAUDE-SECURITY-runtime-web-20261214-215213/CLAUDE-SECURITY-REVISION-7ef104fde046.json",
+  "type": "file"
+ },
+ {
+  "name": "FINDINGS-VERIFICATION.md",
+  "path": "CLAUDE-SECURITY-runtime-web-20261214-215213/FINDINGS-VERIFICATION.md",
+  "type": "file"
+ }
+]

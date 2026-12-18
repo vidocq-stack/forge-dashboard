@@ -1,0 +1,138 @@
+{
+  "generated_at": "2026-12-14T13:07:25+00:00",
+  "duration_s": 1488,
+  "scan_id": "02a69cd4-a6ce-4356-9653-c8991573ce6d",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/ibarra"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "e1686f7f4c493afda6f3b6b6e6abff0cd04e9567",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 234,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 71,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "tests-and-fixtures",
+        "paths": [
+          "ibarra-architecture-tests/src",
+          "ibarra-arquillian/src/test",
+          "ibarra-compiler/src/test",
+          "ibarra-core/src/test",
+          "ibarra-foy/src/test",
+          "ibarra-maven-plugin/src/test"
+        ],
+        "reason": "Unit test code and test fixtures that are not shipped in the artifacts."
+      },
+      {
+        "name": "documentation-and-studies",
+        "paths": [
+          "docs",
+          "studies",
+          "ibarra-tck/README.md",
+          "ibarra-tck/BASELINE.md",
+          "ibarra-tck/FAILURES.md",
+          "examples/precompiled-pages/README.md"
+        ],
+        "reason": "Documentation and design notes, not executable product code."
+      },
+      {
+        "name": "project-notes-and-licenses",
+        "paths": [
+          "README.md",
+          "SECURITY.md",
+          "CONTRIBUTING.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "BUG.md",
+          "PLAN.md",
+          "BENCH.md",
+          "NOTICE",
+          "LICENSE",
+          "licenses"
+        ],
+        "reason": "Prose, planning and license texts with no runtime or build behavior."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 234,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 234,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 1,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 1,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 1,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 33,
+    "candidates_deduped": 31,
+    "panel_votes": 64,
+    "panel_reviewed_findings": 1,
+    "panel_quorum_findings": 1,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 71,
+    "researchers_returned": 71
+  }
+}

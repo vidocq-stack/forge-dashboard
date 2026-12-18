@@ -1,0 +1,139 @@
+{
+  "generated_at": "2026-12-13T19:29:28+00:00",
+  "duration_s": 1567,
+  "scan_id": "1815d772-3d6d-42a3-9585-8c203a874743",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-components/vidocq-components-microprofile/heisenberg"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "da8d652b3adbbbfa6966f8303fc4058fb608efc8",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 235,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 58,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "unit-and-arch-tests",
+        "paths": [
+          "heisenberg-core/src/test",
+          "heisenberg-cdi-vauban/src/test",
+          "heisenberg-api/src/test",
+          "heisenberg-processor/src/test",
+          "heisenberg-architecture-tests",
+          "heisenberg-cdi-vauban-module-it/src/test",
+          "heisenberg-it-other-containers/heisenberg-it-openliberty/src/test",
+          "heisenberg-it-other-containers/heisenberg-it-weld",
+          "heisenberg-tck"
+        ],
+        "reason": "Test code, test fixtures and TCK runner glue that are not shipped in the artifacts. The production code under test is scanned in the other components."
+      },
+      {
+        "name": "documentation",
+        "paths": [
+          "docs",
+          "BENCH.md",
+          "BUG.md",
+          "CONTRIBUTING.md",
+          "ROADMAP.md",
+          "TCK.md",
+          "README.md",
+          "SECURITY.md",
+          "AGENTS.md",
+          "CLAUDE.md"
+        ],
+        "reason": "Prose documentation and contributor notes: not shipped code, and not read as instructions."
+      },
+      {
+        "name": "legal-and-metadata",
+        "paths": [
+          "LICENSE",
+          "NOTICE",
+          "licenses",
+          ".gitignore",
+          ".sdkmanrc"
+        ],
+        "reason": "License texts and repository metadata, with no executable behavior."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 235,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 235,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 0,
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "low": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 14,
+    "candidates_deduped": 14,
+    "panel_votes": 29,
+    "panel_reviewed_findings": 0,
+    "panel_quorum_findings": 0,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 58,
+    "researchers_returned": 58
+  }
+}

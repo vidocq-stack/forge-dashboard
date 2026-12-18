@@ -1,0 +1,32 @@
+[
+ {
+  "name": "pom.xml",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/pom.xml",
+  "type": "file"
+ },
+ {
+  "name": "vidocq-runtime-extensions-essentials",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-essentials",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-extensions-jakartaee-core",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-core",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-extensions-jakartaee-web",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-jakartaee-web",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-extensions-javamodule-repackaged",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-javamodule-repackaged",
+  "type": "dir"
+ },
+ {
+  "name": "vidocq-runtime-extensions-microprofile",
+  "path": "vidocq-runtime/vidocq-runtime-extensions/vidocq-runtime-extensions-microprofile",
+  "type": "dir"
+ }
+]

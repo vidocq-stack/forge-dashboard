@@ -1,0 +1,127 @@
+[
+ {
+  "name": ".gitignore",
+  "path": ".gitignore",
+  "type": "file"
+ },
+ {
+  "name": "CLAUDE-SECURITY-bodoni-20261214-133142",
+  "path": "CLAUDE-SECURITY-bodoni-20261214-133142",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-cassini-20261203-124738",
+  "path": "CLAUDE-SECURITY-cassini-20261203-124738",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323",
+  "path": "CLAUDE-SECURITY-cervantes-kerckhoffs-20261212-111323",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261201-200637",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-chappe-champollion-foy-20261202-111211",
+  "path": "CLAUDE-SECURITY-chappe-champollion-foy-20261202-111211",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-cyrano-20261213-195954",
+  "path": "CLAUDE-SECURITY-cyrano-20261213-195954",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-dirac-20261213-184229",
+  "path": "CLAUDE-SECURITY-dirac-20261213-184229",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-grimm-20261213-230140",
+  "path": "CLAUDE-SECURITY-grimm-20261213-230140",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-heisenberg-20261213-190321",
+  "path": "CLAUDE-SECURITY-heisenberg-20261213-190321",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-humboldt-20261213-220652",
+  "path": "CLAUDE-SECURITY-humboldt-20261213-220652",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-ibarra-20261214-124236",
+  "path": "CLAUDE-SECURITY-ibarra-20261214-124236",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-knock-20261213-182317",
+  "path": "CLAUDE-SECURITY-knock-20261213-182317",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-mansart-20261214-091354",
+  "path": "CLAUDE-SECURITY-mansart-20261214-091354",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-microprofile-components-20261216-102506",
+  "path": "CLAUDE-SECURITY-microprofile-components-20261216-102506",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-noether-20261214-165546",
+  "path": "CLAUDE-SECURITY-noether-20261214-165546",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-peano-20261214-094845",
+  "path": "CLAUDE-SECURITY-peano-20261214-094845",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-ravel-20261213-172242",
+  "path": "CLAUDE-SECURITY-ravel-20261213-172242",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-runtime-extensions-20261216-121537",
+  "path": "CLAUDE-SECURITY-runtime-extensions-20261216-121537",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-runtime-web-20261214-215213",
+  "path": "CLAUDE-SECURITY-runtime-web-20261214-215213",
+  "type": "dir"
+ },
+ {
+  "name": "CLAUDE-SECURITY-vauban-20261212-161214",
+  "path": "CLAUDE-SECURITY-vauban-20261212-161214",
+  "type": "dir"
+ },
+ {
+  "name": "PATCH-NOTES.md",
+  "path": "PATCH-NOTES.md",
+  "type": "file"
+ },
+ {
+  "name": "README.md",
+  "path": "README.md",
+  "type": "file"
+ },
+ {
+  "name": "STATUS.md",
+  "path": "STATUS.md",
+  "type": "file"
+ },
+ {
+  "name": "status.py",
+  "path": "status.py",
+  "type": "file"
+ }
+]

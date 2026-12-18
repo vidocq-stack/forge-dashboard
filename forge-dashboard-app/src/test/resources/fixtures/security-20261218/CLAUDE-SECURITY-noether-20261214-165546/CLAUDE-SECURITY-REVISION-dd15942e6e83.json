@@ -1,0 +1,163 @@
+{
+  "generated_at": "2026-12-14T17:44:41+00:00",
+  "duration_s": 2934,
+  "scan_id": "50acc376-7cd9-4a62-b394-e51258087097",
+  "mode": "scan.full",
+  "plugin_version": "0.13.1",
+  "scan_prefix": "",
+  "scope": [
+    "vidocq-preview/vidocq-components-jakartaee/vidocq-components-jakartaee-webprofile/noether"
+  ],
+  "revision": {
+    "versioned": true,
+    "commit": "dd15942e6e836fc6b2ba8ef4a8facf27615620cb",
+    "branch": "security/claude-security-scan",
+    "dirty": false
+  },
+  "revision_source": "self-reported",
+  "model": null,
+  "effort": "medium",
+  "run_shape": {
+    "requested_effort": "medium",
+    "collapsed": null,
+    "source": "coverage.json",
+    "diff_files": null,
+    "diff_lines": null,
+    "pre_existing": 0,
+    "pre_existing_at": [],
+    "scope_files": 964,
+    "empty_diff": false,
+    "empty_scope": false,
+    "researchers_dispatched": 90,
+    "verification_runs": 1,
+    "past_fix_researchers": null,
+    "past_fix_follow_up": "none needed",
+    "skipped_components": [
+      {
+        "name": "unit-tests-and-fixtures",
+        "paths": [
+          "noether-persistence/noether-jpa-core/src/test",
+          "noether-validation/noether-validation-core/src/test",
+          "noether-persistence/noether-jpa-cdi/src/test",
+          "noether-persistence/noether-jpa-jta/src/test",
+          "noether-persistence/noether-jpa-processor/src/test",
+          "noether-persistence/noether-jpa-pool-mansart/src/test",
+          "noether-persistence/noether-jpa-dialects/noether-jpa-dialect-spi/src/test",
+          "noether-persistence/noether-jpa-dialects/noether-jpa-dialect-h2/src/test",
+          "noether-persistence/noether-jpa-dialects/noether-jpa-dialect-postgresql/src/test",
+          "noether-it-other-containers/noether-it-openliberty/src/test",
+          "noether-it-other-containers/noether-it-quarkus/src/test",
+          "noether-persistence/noether-jpa-cdi-module-it/src/test",
+          "noether-persistence/noether-jpa-module-it/src/test",
+          "noether-persistence/noether-jpa-processor-module-it/src/test",
+          "noether-architecture-tests",
+          "noether-coverage"
+        ],
+        "reason": "Test code, orm.xml test fixtures and test-only modules; not shipped and not reachable by attackers."
+      },
+      {
+        "name": "documentation-and-reports",
+        "paths": [
+          "docs",
+          "README.md",
+          "ROADMAP.md",
+          "CONTRIBUTING.md",
+          "AGENTS.md",
+          "CLAUDE.md",
+          "PERSISTENCE_TCK_PROPOSALS.md",
+          "noether-persistence/TCK.md",
+          "noether-persistence/BUG.md",
+          "noether-persistence/BENCH.md",
+          "noether-persistence/ROADMAP.md",
+          "noether-persistence/AGENTS.md",
+          "noether-validation/ROADMAP.md",
+          "noether-validation/BUG.md",
+          "noether-validation/noether-validation-tck/TCK.md",
+          "noether-validation/noether-validation-tck/README.md",
+          "noether-persistence/noether-jpa-tck/README.md",
+          "noether-persistence/noether-jpa-bench/README.md",
+          "NOTICE"
+        ],
+        "reason": "Documentation, roadmaps, audit reports and bug logs (read only as context, not code)."
+      },
+      {
+        "name": "licenses-and-build-wrapper-poms",
+        "paths": [
+          "LICENSE",
+          "licenses",
+          "etc",
+          "mvnw",
+          "mvnw.cmd",
+          "pom.xml",
+          ".mvn",
+          ".sdkmanrc",
+          ".gitignore",
+          "noether-persistence/pom.xml",
+          "noether-validation/pom.xml",
+          "noether-it-other-containers/pom.xml",
+          "noether-persistence/noether-jpa-tck/schemaGeneration"
+        ],
+        "reason": "License texts, license header template, standard Maven wrapper, aggregator POMs and static TCK SQL scripts; no project logic."
+      }
+    ],
+    "pruned_buckets": [],
+    "completeness_check_outcome": "not-applicable",
+    "unaccounted_top_level_dirs": [],
+    "inventory_fallback": null,
+    "top_level_dir_count": null,
+    "target_files": 964,
+    "component_cap": 48,
+    "research_coverage": {
+      "files": 0,
+      "read": 0,
+      "not_reached": 0,
+      "unaccounted": 0,
+      "outside_components": 964,
+      "capped": false
+    }
+  },
+  "findings": {
+    "total": 6,
+    "critical": 0,
+    "high": 0,
+    "medium": 2,
+    "low": 4,
+    "by_confidence": {
+      "critical": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "high": {
+        "low": 0,
+        "medium": 0,
+        "high": 0
+      },
+      "medium": {
+        "low": 0,
+        "medium": 2,
+        "high": 0
+      },
+      "low": {
+        "low": 3,
+        "medium": 1,
+        "high": 0
+      }
+    }
+  },
+  "verification": {
+    "status": "verified",
+    "candidates": 65,
+    "candidates_deduped": 55,
+    "panel_votes": 115,
+    "panel_reviewed_findings": 6,
+    "panel_quorum_findings": 6,
+    "unreviewed_candidate_sites": 0,
+    "incomplete_panel_candidates": 0,
+    "attested_findings": 0,
+    "reason": null,
+    "reason_kind": null,
+    "researchers_dispatched": 90,
+    "researchers_returned": 90
+  }
+}
