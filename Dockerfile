@@ -21,8 +21,6 @@ RUN chmod -R a+rX /app && chmod 755 /app/bin/forge-dashboard-app.sh
 WORKDIR /app
 
 ENV JAVA_OPTS="-Dvaadin.productionMode=true"
-# WORKAROUND (see README, « Contournements »): the HTTP port is read from VIDOCQ_HTTP_PORT.
-ENV VIDOCQ_HTTP_PORT=8080
 
 USER dashboard
 EXPOSE 8080

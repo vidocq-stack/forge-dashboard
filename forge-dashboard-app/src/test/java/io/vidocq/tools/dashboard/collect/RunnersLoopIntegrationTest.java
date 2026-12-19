@@ -14,6 +14,7 @@ import io.vidocq.tools.dashboard.store.QueueSampleRepository;
 import io.vidocq.tools.dashboard.store.RunnerRowRepository;
 import io.vidocq.tools.dashboard.store.RunnerStatusChangeRepository;
 import io.vidocq.tools.dashboard.store.StatsQueries;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import io.vidocq.tools.dashboard.testing.TestClock;
 import org.junit.jupiter.api.BeforeAll;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** The runners loop against a fake CodeFloe and the PostgreSQL of the dev services. */
+@DashboardTest
 class RunnersLoopIntegrationTest {
 
     private static final String ORG = "Vidocq";

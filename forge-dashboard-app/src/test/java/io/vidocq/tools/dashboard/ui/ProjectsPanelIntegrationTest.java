@@ -15,6 +15,7 @@ import io.vidocq.tools.dashboard.live.RepoView;
 import io.vidocq.tools.dashboard.live.RunnerView;
 import io.vidocq.tools.dashboard.sonar.GateStatus;
 import io.vidocq.tools.dashboard.sonar.SonarMeasures;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import io.vidocq.tools.dashboard.ui.model.ProjectRow;
 import org.junit.jupiter.api.Test;
@@ -35,6 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The projects panel as the main view gets it from Vauban. */
+@DashboardTest
 class ProjectsPanelIntegrationTest {
 
     /** On a phone the table keeps what is read at a glance; LOC, tests, coverage and last commit come back wider. */

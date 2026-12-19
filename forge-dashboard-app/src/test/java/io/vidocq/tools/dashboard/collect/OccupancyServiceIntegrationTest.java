@@ -4,6 +4,7 @@ import io.vidocq.tools.dashboard.store.JobExecution;
 import io.vidocq.tools.dashboard.store.JobExecutionRepository;
 import io.vidocq.tools.dashboard.store.RunnerRow;
 import io.vidocq.tools.dashboard.store.RunnerRowRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** Occupancy from the jobs stored in the PostgreSQL of the dev services, on the application's clock. */
+@DashboardTest
 class OccupancyServiceIntegrationTest {
 
     private static final long RUNNER = 1219L;

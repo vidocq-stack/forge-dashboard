@@ -16,6 +16,7 @@ import io.vidocq.tools.dashboard.store.PrStatRepository;
 import io.vidocq.tools.dashboard.store.PullRequestStateRepository;
 import io.vidocq.tools.dashboard.store.RepoRowRepository;
 import io.vidocq.tools.dashboard.store.SonarSnapshotRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import io.vidocq.tools.dashboard.testing.TestClock;
 import org.junit.jupiter.api.BeforeAll;
@@ -36,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The commits loop against a fake CodeFloe and the PostgreSQL of the dev services. */
+@DashboardTest
 class CommitsLoopIntegrationTest {
 
     private static final String ORG = "Vidocq";

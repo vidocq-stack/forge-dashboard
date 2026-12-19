@@ -8,6 +8,7 @@ import io.vidocq.tools.dashboard.live.ChangeEvent;
 import io.vidocq.tools.dashboard.live.JobView;
 import io.vidocq.tools.dashboard.live.LiveState;
 import io.vidocq.tools.dashboard.live.RunnerView;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The CI panel as the main view gets it from Vauban, on an org the collector has not filled yet. */
+@DashboardTest
 class CiPanelIntegrationTest {
 
     @Test

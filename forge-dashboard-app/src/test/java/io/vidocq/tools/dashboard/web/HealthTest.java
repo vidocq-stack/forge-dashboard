@@ -1,7 +1,7 @@
 package io.vidocq.tools.dashboard.web;
 
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.runtime.junit.VidocqApplication;
-import io.vidocq.runtime.junit.VidocqTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -9,8 +9,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@VidocqTest(properties = {"vaadin.productionMode=true", "dashboard.collect.enabled=false",
-        "OIDC_CLIENT_ID=cid", "OIDC_CLIENT_SECRET=test-secret", "DASHBOARD_PUBLIC_URL=http://localhost:8080"})
+@DashboardTest
 class HealthTest {
 
     @Test

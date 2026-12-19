@@ -20,6 +20,7 @@ import io.vidocq.tools.dashboard.store.PullRequestStateRepository;
 import io.vidocq.tools.dashboard.store.RepoRow;
 import io.vidocq.tools.dashboard.store.RepoRowRepository;
 import io.vidocq.tools.dashboard.store.SonarSnapshotRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import io.vidocq.tools.dashboard.testing.TestClock;
 import org.junit.jupiter.api.BeforeAll;
@@ -39,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The pull requests and main branch loop against a fake CodeFloe and the PostgreSQL of the dev services. */
+@DashboardTest
 class PullsLoopIntegrationTest {
 
     static final String ORG = "Vidocq";

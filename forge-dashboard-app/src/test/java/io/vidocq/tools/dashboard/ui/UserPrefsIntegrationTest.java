@@ -2,6 +2,7 @@ package io.vidocq.tools.dashboard.ui;
 
 import io.vidocq.tools.dashboard.store.UserPref;
 import io.vidocq.tools.dashboard.store.UserPrefRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 /** The preferences of a user, in the PostgreSQL of the dev services. */
+@DashboardTest
 class UserPrefsIntegrationTest {
 
     @BeforeEach

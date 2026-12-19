@@ -4,6 +4,7 @@ import io.vidocq.tools.dashboard.domain.CommitKind;
 import io.vidocq.tools.dashboard.domain.Interval;
 import io.vidocq.tools.dashboard.domain.JobKey;
 import io.vidocq.tools.dashboard.domain.StatusSpan;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The schema, the repositories and the aggregate queries, against the PostgreSQL of the dev services. */
+@DashboardTest
 class StoreIntegrationTest {
 
     private static TrackedOrgRepository orgs;

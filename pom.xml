@@ -33,7 +33,7 @@
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
-        <vidocq.version>0.4.0-SNAPSHOT</vidocq.version>
+        <vidocq.version>0.6.0-SNAPSHOT</vidocq.version>
         <!-- The Vaadin extension left the runtime for VidocqCodeUniverse_VCU/vidocq_vcu_extension_vaadin (2026-11-20). -->
         <vidocq.vaadin.version>0.1.0-SNAPSHOT</vidocq.vaadin.version>
         <vaadin.version>25.3.2</vaadin.version>
@@ -42,7 +42,7 @@
         <slf4j.version>2.0.17</slf4j.version>
     </properties>
 
-    <!-- Vidocq 0.4.0 is not released yet: snapshots come from maven.vidocq.dev (and its mirror).
+    <!-- Vidocq 0.6.0 is not released yet: snapshots come from maven.vidocq.dev (and its mirror).
          The Vidocq plugin is a build extension, resolved from the plugin repositories only. -->
     <repositories>
         <repository>

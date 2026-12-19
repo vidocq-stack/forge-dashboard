@@ -24,11 +24,9 @@ services:
       DASHBOARD_PUBLIC_URL: ${DASHBOARD_PUBLIC_URL:-https://forge-dashboard.vidocq.dev}
       DASHBOARD_ALLOWED_GROUPS: ${DASHBOARD_ALLOWED_GROUPS:-Vidocq:owners,Vidocq:devs}
       DASHBOARD_ADMIN_GROUPS: ${DASHBOARD_ADMIN_GROUPS:-Vidocq:owners}
-      VIDOCQ_HTTP_PORT: "8080"
-      # WORKAROUND (README, « Contournements »): the pool reads VIDOCQ_POOL_*, not DB_*.
-      VIDOCQ_POOL_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/forge_dashboard}
-      VIDOCQ_POOL_USERNAME: ${DB_USER:-forge_dashboard}
-      VIDOCQ_POOL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      DB_URL: ${DB_URL:-jdbc:postgresql://postgres:5432/forge_dashboard}
+      DB_USER: ${DB_USER:-forge_dashboard}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     expose:
       - "8080"
     networks:

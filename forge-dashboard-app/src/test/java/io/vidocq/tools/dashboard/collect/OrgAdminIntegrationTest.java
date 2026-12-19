@@ -7,6 +7,7 @@ import io.vidocq.tools.dashboard.live.ChangeBus;
 import io.vidocq.tools.dashboard.live.ChangeEvent;
 import io.vidocq.tools.dashboard.store.TrackedOrg;
 import io.vidocq.tools.dashboard.store.TrackedOrgRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import io.vidocq.tools.dashboard.testing.TestClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Adding and removing orgs, against a fake CodeFloe and the PostgreSQL of the dev services. */
+@DashboardTest
 class OrgAdminIntegrationTest {
 
     private static final DashboardUser ADMIN =

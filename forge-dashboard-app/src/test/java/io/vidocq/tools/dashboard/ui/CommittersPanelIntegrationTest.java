@@ -7,6 +7,7 @@ import io.vidocq.tools.dashboard.domain.CommitKind;
 import io.vidocq.tools.dashboard.store.CommitStat;
 import io.vidocq.tools.dashboard.store.CommitStatRepository;
 import io.vidocq.tools.dashboard.i18n.Messages;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import org.junit.jupiter.api.Test;
 
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The committers panel as the main view gets it from Vauban. */
+@DashboardTest
 class CommittersPanelIntegrationTest {
 
     @Test

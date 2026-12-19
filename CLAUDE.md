@@ -59,8 +59,7 @@ Spec : `docs/superpowers/specs/` ; plan v2 : `docs/superpowers/plans/2026-11-14-
 ## Configuration runtime
 
 Voir le tableau du README. L'essentiel : `FORGEJO_TOKEN`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`,
-`DASHBOARD_PUBLIC_URL`, `VIDOCQ_POOL_URL/USERNAME/PASSWORD` (le compose les remplit depuis
-`DB_URL/DB_USER/DB_PASSWORD`), `VIDOCQ_HTTP_PORT`. En local : `CODEFLOE_BOT_TOKEN`, `SONAR_USER_TOKEN`,
+`DASHBOARD_PUBLIC_URL`, `DB_URL/DB_USER/DB_PASSWORD`, `DASHBOARD_PORT`. En local : `CODEFLOE_BOT_TOKEN`, `SONAR_USER_TOKEN`,
 `DASHBOARD_OIDC_CLIENT_ID/SECRET` de `tokens.env`.
 
 ## Endpoints

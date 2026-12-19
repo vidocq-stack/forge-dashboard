@@ -2,6 +2,7 @@ package io.vidocq.tools.dashboard.collect;
 
 import io.vidocq.tools.dashboard.store.TrackedOrg;
 import io.vidocq.tools.dashboard.store.TrackedOrgRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +13,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /** The tracked organisations, against the PostgreSQL of the dev services. */
+@DashboardTest
 class OrgRegistryIntegrationTest {
 
     private static TrackedOrgRepository orgs;

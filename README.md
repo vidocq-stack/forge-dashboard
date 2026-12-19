@@ -146,7 +146,7 @@ DASHBOARD_PUBLIC_URL=http://localhost:8080 \
   ./mvnw -ntp -pl forge-dashboard-app clean vidocq:dev -Dvidocq.dev.hotReload=false
 ```
 
-Sans `VIDOCQ_POOL_URL`, `vidocq:dev` démarre un conteneur PostgreSQL. Les tests tournent en continu, à chaque
+Sans `DB_URL`, `vidocq:dev` démarre un conteneur PostgreSQL. Les tests tournent en continu, à chaque
 modification de `src/test`, sur leur propre conteneur PostgreSQL : ils ne touchent pas à la base de
 l'application qui tourne. Ouvrir <http://localhost:8080/> :
 la page renvoie vers CodeFloe pour la connexion (l'application OAuth2 doit accepter
@@ -173,11 +173,11 @@ dashboard, avec le même effet.
 | `DASHBOARD_PUBLIC_URL` | oui | | URL publique, base de l'URI de redirection `/oauth2/callback` |
 | `DASHBOARD_ALLOWED_GROUPS` | non | `Vidocq:owners,Vidocq:devs` | Groupes CodeFloe autorisés |
 | `DASHBOARD_ADMIN_GROUPS` | non | `Vidocq:owners` | Groupes qui peuvent ajouter ou retirer une org |
-| `VIDOCQ_HTTP_PORT` | non | `8080` | Port HTTP |
-| `VIDOCQ_POOL_URL` / `VIDOCQ_POOL_USERNAME` / `VIDOCQ_POOL_PASSWORD` | oui hors dev | | PostgreSQL |
+| `DASHBOARD_PORT` | non | `8080` | Port HTTP |
+| `DB_URL` / `DB_USER` / `DB_PASSWORD` | oui hors dev | | PostgreSQL |
 
-Dans la stack Portainer, la base se règle avec `DB_URL`, `DB_USER` et `DB_PASSWORD`. Le compose les passe
-en `VIDOCQ_POOL_*`.
+Dans la stack Portainer, la base se règle avec `DB_URL`, `DB_USER` et `DB_PASSWORD`, que `vidocq.properties`
+lit par `${DB_URL}` et ses voisines.
 
 ## Endpoints
 
@@ -225,10 +225,6 @@ Secrets du repo : `DOCKER_REG_URL`, `DOCKER_REG_USER`, `DOCKER_REG_PASSWORD`, `P
 
 Chacun tombe quand le correctif est publié ; le code renvoie au ticket là où il contourne.
 
-- **Port et base par variables du runtime** (vidocq#562) : la configuration cœur lue au démarrage ne
-  développait pas `${VAR:défaut}`. D'où `VIDOCQ_HTTP_PORT` au lieu d'un `DASHBOARD_PORT`, et
-  `VIDOCQ_POOL_*` au lieu de `vidocq.pool.url=${DB_URL}`. Le correctif est fusionné et arrive avec le
-  prochain SNAPSHOT.
 - **Connexion OIDC à la main** (vidocq#63) : sans Jakarta Security dans Vidocq, un filtre servlet
   (`OidcFilter`) fait le flux code + PKCE. Cervantes vérifie l'`id_token`.
 - **Mode dev sans rechargement** : `-Dvidocq.dev.hotReload=false`. Un IDE qui réécrit `target/classes`

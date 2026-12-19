@@ -6,6 +6,7 @@ module io.vidocq.tools.dashboard {
     requires io.vidocq.foy.api;
     requires io.vidocq.vauban.api;
     requires jakarta.servlet;
+    requires jakarta.ws.rs;
     requires io.vidocq.runtime.extensions.jakartaee.web.vaadin;
     requires io.vidocq.runtime.extensions.microprofile.ravel;
     requires io.vidocq.runtime.extensions.microprofile.cyrano;

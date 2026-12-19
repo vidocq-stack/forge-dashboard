@@ -11,6 +11,7 @@ import io.vidocq.tools.dashboard.sonar.SonarMeasures;
 import io.vidocq.tools.dashboard.store.PullRequestStateRepository;
 import io.vidocq.tools.dashboard.store.RepoRowRepository;
 import io.vidocq.tools.dashboard.store.SonarSnapshotRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import io.vidocq.tools.dashboard.testing.TestClock;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The Sonar loop, and how its measures live along the pull requests loop. */
+@DashboardTest
 class SonarLoopIntegrationTest {
 
     private static RepoRowRepository repos;

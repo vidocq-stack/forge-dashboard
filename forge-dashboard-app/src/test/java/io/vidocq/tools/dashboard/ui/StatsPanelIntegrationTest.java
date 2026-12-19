@@ -10,6 +10,7 @@ import io.vidocq.tools.dashboard.store.PrStat;
 import io.vidocq.tools.dashboard.store.PrStatRepository;
 import io.vidocq.tools.dashboard.store.RunnerRow;
 import io.vidocq.tools.dashboard.store.RunnerRowRepository;
+import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The stats panel as the main view gets it from Vauban. */
+@DashboardTest
 class StatsPanelIntegrationTest {
 
     @BeforeEach
