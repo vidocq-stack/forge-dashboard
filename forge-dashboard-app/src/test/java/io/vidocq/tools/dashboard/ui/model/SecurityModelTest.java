@@ -75,7 +75,8 @@ class SecurityModelTest {
         List<io.vidocq.tools.dashboard.forge.ForgeIssue> issues = new java.util.ArrayList<>(SecurityFixtures.issues());
         String url = SCANS + "/issues/";
         issues.add(new io.vidocq.tools.dashboard.forge.ForgeIssue(9001, "[FOY] F101: one", "open",
-                List.of("attack-surface", "scan/20261220", "component/foy", "severity/low"), "", url + 9001));
+                List.of("attack-surface", "scan/20261220", "component/foy", "severity/low"),
+                "the evidence record `CLAUDE-SECURITY-attack-surface-20261220-212404/stage1-default-attack-surface-reduction/findings/F101.md`.", url + 9001));
         issues.add(new io.vidocq.tools.dashboard.forge.ForgeIssue(9002, "[FOY] F102: two", "closed",
                 List.of("attack-surface", "scan/20261220", "component/foy", "severity/medium"), "", url + 9002));
         SecurityReport withAnalysis = SecurityReport.of(SecurityFixtures.scans(), issues,
@@ -87,6 +88,9 @@ class SecurityModelTest {
         assertEquals(List.of(IssueState.OPEN, IssueState.FIXED),
                 rows.stream().map(SecurityModel.IssueRow::state).toList());
         assertTrue(rows.stream().allMatch(SecurityModel.IssueRow::attackSurface));
+        assertEquals("CLAUDE-SECURITY-attack-surface-20261220-212404/stage1-default-attack-surface-reduction/findings/F101.md", rows.getFirst().evidence());
+        assertNull(rows.getLast().evidence());
+        assertEquals(SCANS + "/src/branch/main/" + rows.getFirst().evidence(), LINKS.file(rows.getFirst().evidence()));
         assertEquals(88, SecurityModel.issues(withAnalysis, null, null, null, SecurityModel.Origin.SCANS).size());
         assertEquals(101 + 2, SecurityModel.issues(withAnalysis, null, null, null, SecurityModel.Origin.OUTSIDE)
                 .size(), "outside the scans still holds them: no finding of a scan names them");

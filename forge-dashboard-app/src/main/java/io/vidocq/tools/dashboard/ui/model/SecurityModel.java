@@ -84,6 +84,11 @@ public final class SecurityModel {
                     monorepoUrl == null ? null : monorepoUrl + "/src/commit/");
         }
 
+        /** A file of the scans repository; {@code null} when the repository or the path is not known. */
+        public String file(String path) {
+            return reports == null || path == null ? null : reports + path;
+        }
+
         /** The report of a scan folder; {@code null} for no folder. */
         String report(String folder) {
             return reports == null || folder == null ? null : reports + folder + "/" + REPORT;
@@ -106,11 +111,11 @@ public final class SecurityModel {
      * An issue of the list: its number and page, its state, the highest severity of its findings, their components,
      * its title and the refs it lists ({@code 20261201-F7, 20261201-F8}); {@code outside}: found outside the scans, it
      * lists no ref and its severity and component come from its labels; {@code attackSurface}: it comes from an
-     * attack surface analysis.
+     * attack surface analysis, and {@code evidence} the path of the evidence record its body names, if it does.
      */
     public record IssueRow(int number, String url, IssueState state, String severity, List<String> components,
                            List<Profile> profiles, String title, String refs, boolean outside,
-                           boolean attackSurface) {
+                           boolean attackSurface, String evidence) {
     }
 
     /**
@@ -236,11 +241,11 @@ public final class SecurityModel {
         report.issues().forEach(i -> rows.add(new IssueRow(i.issue().number(), i.issue().htmlUrl(), i.state(),
                 i.severity(), i.units().stream().map(SecurityUnit::name).toList(),
                 i.units().stream().map(SecurityUnit::profile).distinct().toList(), i.issue().title(),
-                String.join(", ", i.refs()), false, false)));
+                String.join(", ", i.refs()), false, false, null)));
         report.outside().forEach(o -> rows.add(new IssueRow(o.issue().number(), o.issue().htmlUrl(), o.state(),
                 o.severity(), o.unit() != null ? List.of(o.unit().name())
                 : o.component() != null ? List.of(o.component()) : List.of(),
-                o.unit() == null ? List.of() : List.of(o.unit().profile()), o.issue().title(), "", true, o.attackSurface())));
+                o.unit() == null ? List.of() : List.of(o.unit().profile()), o.issue().title(), "", true, o.attackSurface(), o.evidence())));
         return rows.stream()
                 .filter(i -> profile == null || i.profiles().contains(profile))
                 .filter(i -> component == null || i.components().contains(component))

@@ -41,6 +41,8 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
      */
     private static final Pattern REFERENCE = Pattern.compile("^- `(\\d{8}(?:\\d{6})?-F\\d+)`",
             Pattern.MULTILINE | Pattern.UNIX_LINES);
+    /** The evidence record of a finding of an analysis, as an issue body names it: {@code <folder>/<stage>/findings/F1.md}. */
+    private static final Pattern EVIDENCE = Pattern.compile("`(CLAUDE-SECURITY-[^`\\s]*/findings/F\\d+\\.md)`");
     private static final List<String> SEVERITIES = List.of("CRITICAL", "HIGH", "MEDIUM", "LOW");
     private static final String INCUBATOR = "incubator";
     private static final String RUNTIME_LABEL = "runtime";
@@ -230,14 +232,16 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                 .orElse(OutsideIssue.DEFAULT_SEVERITY);
         List<String> components = labels(issue, "component/");
         boolean attackSurface = issue.labels().contains(OutsideIssue.ATTACK_SURFACE_LABEL);
+        Matcher found = EVIDENCE.matcher(issue.body());
+        String evidence = found.find() ? found.group(1) : null;
         for (String name : components) {
             SecurityUnit unit = unitNamed(name, units);
             if (unit != null) {
-                return new OutsideIssue(issue, IssueState.of(issue), severity, unit, name, attackSurface);
+                return new OutsideIssue(issue, IssueState.of(issue), severity, unit, name, attackSurface, evidence);
             }
         }
         return new OutsideIssue(issue, IssueState.of(issue), severity, null,
-                components.isEmpty() ? null : components.getFirst(), attackSurface);
+                components.isEmpty() ? null : components.getFirst(), attackSurface, evidence);
     }
 
     private static List<String> labels(ForgeIssue issue, String prefix) {

@@ -41,8 +41,8 @@ class SecurityReportTest {
         List<Scan> scans = List.of(scan("CLAUDE-SECURITY-foy-20261213-230140", List.of(), "2026-12-13T23:01:40Z",
                 "bbbb222", "c/web/foy"));
         List<ForgeIssue> issues = List.of(
-                issue(1, "open", "from the analysis", "attack-surface", "scan/20261220", "component/foy",
-                        "severity/low"),
+                issue(1, "open", "## Evidence\n\nAttack surface analysis, the evidence record `%s`.".formatted(
+                        "CLAUDE-SECURITY-attack-surface-20261220-212404/stage1-default-attack-surface-reduction/findings/F101.md"), "attack-surface", "scan/20261220", "component/foy", "severity/low"),
                 issue(2, "closed", "from the analysis, fixed", "attack-surface", "component/foy", "severity/medium"),
                 issue(3, "open", "found by a fix", "component/foy", "severity/low"));
 
@@ -54,6 +54,8 @@ class SecurityReportTest {
         assertEquals(3, foy.findings());
         assertEquals(2, foy.open());
         assertEquals(1, foy.fixed());
+        assertEquals("CLAUDE-SECURITY-attack-surface-20261220-212404/stage1-default-attack-surface-reduction/findings/F101.md", report.outside().getFirst().evidence());
+        assertNull(report.outside().get(1).evidence(), "no evidence record in its body");
     }
 
     private static ForgeIssue issue(int number, String state, String body, String... labels) {

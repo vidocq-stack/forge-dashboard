@@ -6,6 +6,8 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.ColumnTextAlign;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
+import com.vaadin.flow.component.html.Anchor;
+import com.vaadin.flow.component.html.AnchorTarget;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
@@ -335,7 +337,7 @@ public class SecurityPanel extends Div {
         // the room left, not the longest title: on a phone a long title would push the grid off the screen
         issues.addColumn(SecurityModel.IssueRow::title).setHeader(messages.text("security.issue.column.title"))
                 .setWidth("12rem").setFlexGrow(1);
-        wide(issues.addComponentColumn(i -> i.outside() ? outsidePill(i.attackSurface()) : Parts.muted(i.refs()))
+        wide(issues.addComponentColumn(i -> i.outside() ? outsideCell(i) : Parts.muted(i.refs()))
                 .setHeader(messages.text("security.issue.column.refs")).setWidth("14rem").setFlexGrow(0));
 
         originFilter.setLabel(messages.text("security.filter.origin"));
@@ -364,6 +366,19 @@ public class SecurityPanel extends Div {
             }
         });
         stateFilter.addValueChangeListener(e -> showIssues());
+    }
+
+    /** « outside the scans », or « attack surface » linking to the evidence record of the analysis when it has one. */
+    private Component outsideCell(SecurityModel.IssueRow issue) {
+        Span pill = outsidePill(issue.attackSurface());
+        String url = shown == null ? null : scanLinks(shown).file(issue.evidence());
+        if (url == null) {
+            return pill;
+        }
+        Anchor link = new Anchor(url);
+        link.setTarget(AnchorTarget.BLANK);
+        link.add(pill);
+        return link;
     }
 
     private Span outsidePill(boolean attackSurface) {
