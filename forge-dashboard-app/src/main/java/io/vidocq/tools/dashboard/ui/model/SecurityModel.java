@@ -37,9 +37,13 @@ public final class SecurityModel {
     private SecurityModel() {
     }
 
-    /** Where an issue comes from: a finding of a scan, or found outside the scans. */
+    /**
+     * Where an issue comes from: a finding of a scan, found outside the scans, or opened by an attack surface
+     * analysis (labelled {@code attack-surface}; none of them names a finding of a scan, so {@code OUTSIDE} holds
+     * them too).
+     */
     public enum Origin {
-        SCANS, OUTSIDE
+        SCANS, OUTSIDE, ATTACK_SURFACE
     }
 
     public enum Kind {
@@ -101,10 +105,12 @@ public final class SecurityModel {
     /**
      * An issue of the list: its number and page, its state, the highest severity of its findings, their components,
      * its title and the refs it lists ({@code 20261201-F7, 20261201-F8}); {@code outside}: found outside the scans, it
-     * lists no ref and its severity and component come from its labels.
+     * lists no ref and its severity and component come from its labels; {@code attackSurface}: it comes from an
+     * attack surface analysis.
      */
     public record IssueRow(int number, String url, IssueState state, String severity, List<String> components,
-                           List<Profile> profiles, String title, String refs, boolean outside) {
+                           List<Profile> profiles, String title, String refs, boolean outside,
+                           boolean attackSurface) {
     }
 
     /**
@@ -230,16 +236,20 @@ public final class SecurityModel {
         report.issues().forEach(i -> rows.add(new IssueRow(i.issue().number(), i.issue().htmlUrl(), i.state(),
                 i.severity(), i.units().stream().map(SecurityUnit::name).toList(),
                 i.units().stream().map(SecurityUnit::profile).distinct().toList(), i.issue().title(),
-                String.join(", ", i.refs()), false)));
+                String.join(", ", i.refs()), false, false)));
         report.outside().forEach(o -> rows.add(new IssueRow(o.issue().number(), o.issue().htmlUrl(), o.state(),
                 o.severity(), o.unit() != null ? List.of(o.unit().name())
                 : o.component() != null ? List.of(o.component()) : List.of(),
-                o.unit() == null ? List.of() : List.of(o.unit().profile()), o.issue().title(), "", true)));
+                o.unit() == null ? List.of() : List.of(o.unit().profile()), o.issue().title(), "", true, o.attackSurface())));
         return rows.stream()
                 .filter(i -> profile == null || i.profiles().contains(profile))
                 .filter(i -> component == null || i.components().contains(component))
                 .filter(i -> state == null || i.state() == state)
-                .filter(i -> origin == null || i.outside() == (origin == Origin.OUTSIDE))
+                .filter(i -> origin == null || switch (origin) {
+                    case SCANS -> !i.outside();
+                    case OUTSIDE -> i.outside();
+                    case ATTACK_SURFACE -> i.attackSurface();
+                })
                 .sorted(ISSUES).toList();
     }
 

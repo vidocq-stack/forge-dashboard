@@ -45,10 +45,8 @@ class SecurityPanelTest {
 
     private static SecuritySnapshot ready() {
         SecurityReport report = SecurityReport.of(SecurityFixtures.scans(), SecurityFixtures.issues(),
-                SecurityFixtures.components(), SecurityFixtures.runtimeModules());
-        SecurityReport counting = SecurityReport.of(SecurityFixtures.scans(), SecurityFixtures.issues(),
                 SecurityFixtures.components(), SecurityFixtures.runtimeModules(), true);
-        return SecuritySnapshot.ready(SecurityFixtures.SCANS, SecurityFixtures.MONOREPO, report, counting,
+        return SecuritySnapshot.ready(SecurityFixtures.SCANS, SecurityFixtures.MONOREPO, report,
                 SecurityFixtures.SCANS_HEAD, READ);
     }
 
@@ -74,7 +72,7 @@ class SecurityPanelTest {
         Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
         assertEquals(List.of("Profil", "Dernier scan", "Scannés", "Détectés", "Ouverts", "Corrigés", "Sans issue",
                 "% corrigés"), headers(summary));
-        assertEquals(6, rows(summary).size());
+        assertEquals(7, rows(summary).size(), "five profiles, the files outside the components, the total");
 
         panel.toggle(Profile.CORE);
         assertEquals(List.of("Core", "vauban", "champollion", "cassini"),
@@ -145,8 +143,8 @@ class SecurityPanelTest {
         assertEquals(counts.findings() + " findings : " + counts.open() + " ouverts, " + counts.fixed()
                 + " corrigés, " + counts.noIssue() + " sans issue, " + counts.dismissed() + " écartés",
                 detected.getElement().getAttribute("title"));
-        assertEquals(List.of("—"), texts(TestUi.get(Locale.FRENCH,
-                () -> panel.detected(row(rows(summary), "peano")))), "never scanned");
+        assertEquals(List.of("1"), texts(TestUi.get(Locale.FRENCH,
+                () -> panel.detected(row(rows(summary), "peano")))), "never scanned, one issue found outside the scans");
     }
 
     /**
@@ -228,22 +226,14 @@ class SecurityPanelTest {
                 texts(TestUi.get(Locale.FRENCH, () -> panel.fixedShare(clean))));
     }
 
-    /** The box counts the issues found outside the scans in the rows; unticked, they are only listed. */
+    /** The issues found outside the scans count in the rows, and nothing asks for it: there is no box. */
     @Test
-    void theOutsideIssuesCanBeCounted() {
+    void theOutsideIssuesAreCountedInTheRows() {
         SecurityPanel panel = panel(ready());
         @SuppressWarnings("unchecked")
         Grid<SecurityModel.Row> summary = (Grid<SecurityModel.Row>) grids(panel).getFirst();
-        int before = rows(summary).getLast().counts().findings();
-        Checkbox box = descendants(panel).filter(Checkbox.class::isInstance).map(c -> (Checkbox) c).findFirst()
-                .orElseThrow();
-        assertFalse(box.getValue());
-        assertTrue(box.getLabel().contains("101"), box.getLabel());
-
-        box.setValue(true);
-        assertEquals(before + 101, rows(summary).getLast().counts().findings());
-        box.setValue(false);
-        assertEquals(before, rows(summary).getLast().counts().findings());
+        assertEquals(194 + 101, rows(summary).getLast().counts().findings());
+        assertTrue(descendants(panel).noneMatch(Checkbox.class::isInstance));
     }
 
     private static SecurityModel.Row row(List<SecurityModel.Row> rows, String name) {

@@ -103,9 +103,9 @@ public class SecurityLoop {
             state.set(SecuritySnapshot.noAccess(scansRepo, monorepo, clock.instant()));
             return;
         }
-        SecurityReport report = SecurityReport.of(scans, issues, components, runtimeModules);
-        SecurityReport withOutside = SecurityReport.of(scans, issues, components, runtimeModules, true);
-        state.set(SecuritySnapshot.ready(scansRepo, monorepo, report, withOutside, scansHead, clock.instant()));
+        // Every issue counts: those of the scans, those found outside them and those of an attack surface analysis.
+        SecurityReport report = SecurityReport.of(scans, issues, components, runtimeModules, true);
+        state.set(SecuritySnapshot.ready(scansRepo, monorepo, report, scansHead, clock.instant()));
     }
 
     private Optional<RawCommit> latest(Repo repo) {

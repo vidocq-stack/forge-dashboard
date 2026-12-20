@@ -57,12 +57,12 @@ class SecurityLoopTest {
         return report().profiles().stream().filter(p -> p.profile() == Profile.RUNTIME).findFirst().orElseThrow();
     }
 
-    /** On the data of 2026-12-18 (20 folders, refs with the folder's time), a pass reaches STATUS.md: all fixed. */
+    /** On the data of 2026-12-18 (20 folders, refs with the folder's time), a pass reaches STATUS.md; the issues found outside the scans count too. */
     @Test
     void aPassOnTheDataOfDecember18() {
         SecurityLoop later = new SecurityLoop(SecurityFixtures.DEC_18.forge(), state, clock, SCANS, MONOREPO);
         later.tick();
-        assertEquals(List.of(234, 0, 0, 234), List.of(report().total().findings(), report().total().noIssue(),
+        assertEquals(List.of(366, 0, 8, 358), List.of(report().total().findings(), report().total().noIssue(),
                 report().total().open(), report().total().fixed()));
         assertEquals(List.of(53, 53), List.of(runtime().scanned(), runtime().total()));
     }
@@ -83,9 +83,7 @@ class SecurityLoopTest {
         assertEquals(SCANS, snapshot.repo());
         assertEquals(SCANS_HEAD, snapshot.scansHead());
         assertEquals(T0, snapshot.readAt());
-        assertEquals(snapshot.report().total().findings() + 101, snapshot.withOutside().total().findings(),
-                "the same report, the issues found outside the scans counted");
-        assertEquals(List.of(194, 56, 23, 115), List.of(report().total().findings(), report().total().noIssue(),
+        assertEquals(List.of(295, 56, 39, 200), List.of(report().total().findings(), report().total().noIssue(),
                 report().total().open(), report().total().fixed()));
         assertEquals(List.of(7, 53), List.of(runtime().scanned(), runtime().total()));
     }
@@ -112,14 +110,14 @@ class SecurityLoopTest {
         assertEquals(listings, forge.calls.get("listDirectory"), "no folder listed again");
         assertEquals(files, forge.calls.get("readFile"), "no file read again");
         assertEquals(2, forge.calls.get("listIssues"));
-        assertTrue(report().total().open() < 23, "the findings of the closed issue are no longer open");
-        assertEquals(194 - 56 - report().total().open(), report().total().fixed(), "they are fixed");
+        assertTrue(report().total().open() < 39, "the findings of the closed issue are no longer open");
+        assertEquals(295 - 56 - report().total().open(), report().total().fixed(), "they are fixed");
         assertEquals(clock.instant(), state.snapshot().readAt());
 
         forge.commits.put(SCANS, List.of(commit("0123456789abcdef0123456789abcdef01234567")));
         forge.directories.put(SCANS + "@0123456789abcdef0123456789abcdef01234567:", List.of());
         loop.tick();
-        assertEquals(0, report().total().findings(), "the new main has no scan folder");
+        assertEquals(101, report().total().findings(), "the new main has no scan folder: only the issues found outside the scans remain");
         assertEquals("0123456789abcdef0123456789abcdef01234567", state.snapshot().scansHead());
     }
 
@@ -196,6 +194,6 @@ class SecurityLoopTest {
         forge.failAlways("readFile", MONOREPO, new ForgeUnavailableException("down", null));
         loop.tick();
         assertEquals(53, runtime().total(), "the last map and modules stay");
-        assertEquals(194, report().total().findings());
+        assertEquals(295, report().total().findings());
     }
 }

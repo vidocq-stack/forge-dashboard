@@ -35,6 +35,27 @@ class SecurityReportTest {
         return new Finding(ref, severity, file, "title of " + ref);
     }
 
+    /** The label {@code attack-surface} marks the issues of an attack surface analysis, whatever their state. */
+    @Test
+    void anIssueLabelledAttackSurfaceIsMarked() {
+        List<Scan> scans = List.of(scan("CLAUDE-SECURITY-foy-20261213-230140", List.of(), "2026-12-13T23:01:40Z",
+                "bbbb222", "c/web/foy"));
+        List<ForgeIssue> issues = List.of(
+                issue(1, "open", "from the analysis", "attack-surface", "scan/20261220", "component/foy",
+                        "severity/low"),
+                issue(2, "closed", "from the analysis, fixed", "attack-surface", "component/foy", "severity/medium"),
+                issue(3, "open", "found by a fix", "component/foy", "severity/low"));
+
+        SecurityReport report = SecurityReport.of(scans, issues, MAP, MODULES, true);
+        assertEquals(List.of(true, true, false),
+                report.outside().stream().map(OutsideIssue::attackSurface).toList());
+        assertEquals(IssueState.FIXED, report.outside().get(1).state());
+        Counts foy = unit(report, "foy").counts();
+        assertEquals(3, foy.findings());
+        assertEquals(2, foy.open());
+        assertEquals(1, foy.fixed());
+    }
+
     private static ForgeIssue issue(int number, String state, String body, String... labels) {
         return new ForgeIssue(number, "issue " + number, state, List.of(labels), body,
                 "https://codefloe.com/Vidocq/vidocq-security-scans/issues/" + number);

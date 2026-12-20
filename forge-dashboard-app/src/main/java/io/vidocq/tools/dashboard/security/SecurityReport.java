@@ -25,8 +25,9 @@ import java.util.regex.Pattern;
  * @param profiles      Core, Web, Micro, Transport and Runtime, those components.json has
  * @param total         every finding, « other » included
  * @param other         the findings outside every tracked component (vidocq-parent, the incubator, the root)
- * @param outside       the issues that name no finding (found outside the scans); counted as findings of their
- *                      own only in the report made for it, see {@link #of(List, List, ComponentMap, List, boolean)}
+ * @param outside       the issues that name no finding (found outside the scans, or by an attack surface
+ *                      analysis); counted as findings of their own only in the report made for it, see
+ *                      {@link #of(List, List, ComponentMap, List, boolean)}
  * @param unknownRefs   refs that issues name and no report holds
  */
 public record SecurityReport(List<ProfileStatus> profiles, Counts total, int componentsScanned, int componentsTotal,
@@ -103,7 +104,11 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
         return of(scans, issues, components, runtimeModules, false);
     }
 
-    /** As above; {@code countOutside}: the issues found outside the scans count as findings of their own. */
+    /**
+     * As above; {@code countOutside}: the issues found outside the scans, or by an attack surface analysis, count as
+     * findings of their own. The tab counts them; {@code status.py} does not, and the tests that compare with its
+     * STATUS.md do not either.
+     */
     public static SecurityReport of(List<Scan> scans, List<ForgeIssue> issues, ComponentMap components,
                                     List<String> runtimeModules, boolean countOutside) {
         List<SecurityUnit> units = units(scans, components, runtimeModules);
@@ -224,14 +229,15 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
         String severity = labels(issue, "severity/").stream().map(s -> s.toUpperCase(Locale.ROOT)).findFirst()
                 .orElse(OutsideIssue.DEFAULT_SEVERITY);
         List<String> components = labels(issue, "component/");
+        boolean attackSurface = issue.labels().contains(OutsideIssue.ATTACK_SURFACE_LABEL);
         for (String name : components) {
             SecurityUnit unit = unitNamed(name, units);
             if (unit != null) {
-                return new OutsideIssue(issue, IssueState.of(issue), severity, unit, name);
+                return new OutsideIssue(issue, IssueState.of(issue), severity, unit, name, attackSurface);
             }
         }
         return new OutsideIssue(issue, IssueState.of(issue), severity, null,
-                components.isEmpty() ? null : components.getFirst());
+                components.isEmpty() ? null : components.getFirst(), attackSurface);
     }
 
     private static List<String> labels(ForgeIssue issue, String prefix) {

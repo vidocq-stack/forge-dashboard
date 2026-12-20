@@ -69,6 +69,29 @@ class SecurityModelTest {
         assertFalse(total.unfoldable());
     }
 
+    /** The issues of an attack surface analysis, open and fixed, are one origin of their own. */
+    @Test
+    void theAttackSurfaceIssuesAreAnOrigin() {
+        List<io.vidocq.tools.dashboard.forge.ForgeIssue> issues = new java.util.ArrayList<>(SecurityFixtures.issues());
+        String url = SCANS + "/issues/";
+        issues.add(new io.vidocq.tools.dashboard.forge.ForgeIssue(9001, "[FOY] F101: one", "open",
+                List.of("attack-surface", "scan/20261220", "component/foy", "severity/low"), "", url + 9001));
+        issues.add(new io.vidocq.tools.dashboard.forge.ForgeIssue(9002, "[FOY] F102: two", "closed",
+                List.of("attack-surface", "scan/20261220", "component/foy", "severity/medium"), "", url + 9002));
+        SecurityReport withAnalysis = SecurityReport.of(SecurityFixtures.scans(), issues,
+                SecurityFixtures.components(), SecurityFixtures.runtimeModules());
+
+        List<SecurityModel.IssueRow> rows = SecurityModel.issues(withAnalysis, null, null, null,
+                SecurityModel.Origin.ATTACK_SURFACE);
+        assertEquals(List.of(9001, 9002), rows.stream().map(SecurityModel.IssueRow::number).toList());
+        assertEquals(List.of(IssueState.OPEN, IssueState.FIXED),
+                rows.stream().map(SecurityModel.IssueRow::state).toList());
+        assertTrue(rows.stream().allMatch(SecurityModel.IssueRow::attackSurface));
+        assertEquals(88, SecurityModel.issues(withAnalysis, null, null, null, SecurityModel.Origin.SCANS).size());
+        assertEquals(101 + 2, SecurityModel.issues(withAnalysis, null, null, null, SecurityModel.Origin.OUTSIDE)
+                .size(), "outside the scans still holds them: no finding of a scan names them");
+    }
+
     /** Unfolded, a profile lists its components under it; a component not scanned says so. */
     @Test
     void anUnfoldedProfileListsItsComponents() {
