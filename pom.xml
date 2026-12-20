@@ -39,6 +39,8 @@
         <vaadin.version>25.3.2</vaadin.version>
         <junit.version>6.0.3</junit.version>
         <postgresql.version>42.7.10</postgresql.version>
+        <!-- What the app ran with when flyway-core brought it; the Vaadin plugin needs 2.21 or later. -->
+        <jackson.annotations.version>2.22</jackson.annotations.version>
         <slf4j.version>2.0.17</slf4j.version>
     </properties>
 

@@ -56,7 +56,7 @@
             <artifactId>vidocq-runtime-cervantes-jwt-extension</artifactId>
         </dependency>
 
-        <!-- PostgreSQL: the Mansart pool, Jakarta Data repositories, JTA, and the Flyway migrations. -->
+        <!-- PostgreSQL: the Mansart pool, Jakarta Data repositories, JTA, and the VDSMLT migrations. -->
         <dependency>
             <groupId>io.vidocq.runtime.extensions.jakartaee.web</groupId>
             <artifactId>vidocq-runtime-mansart-pool-extension</artifactId>
@@ -71,7 +71,14 @@
         </dependency>
         <dependency>
             <groupId>io.vidocq.runtime.extensions.essentials</groupId>
-            <artifactId>vidocq-runtime-flyway-migration-extension</artifactId>
+            <artifactId>vidocq-runtime-vdsmlt-migration-extension</artifactId>
+        </dependency>
+        <!-- The Vaadin plugin (prepare-frontend) needs jackson-annotations 2.21 or later; flyway-core
+             used to bring it, the VDSMLT extension has no dependency, so it is declared here. -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+            <version>${jackson.annotations.version}</version>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>

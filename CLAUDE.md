@@ -12,7 +12,7 @@ Spec : `docs/superpowers/specs/` ; plan v2 : `docs/superpowers/plans/2026-11-14-
 ## Choix d'archi actés
 
 - **Runtime** : Vidocq 0.4.0-SNAPSHOT — Vauban CDI Lite (build-time), Foy Servlet, Cyrano MP Rest Client,
-  Ravel MP Config, Mansart Data + pool, Flyway, Cervantes MP JWT.
+  Ravel MP Config, Mansart Data + pool, VDSMLT, Cervantes MP JWT.
 - **UI** : Vaadin Flow 25 (mode production), push par WebSocket (`WEBSOCKET_XHR`, Jakarta WebSocket de Foy ;
   en prod, « Websockets Support » activé sur le proxy host NPM), thème Lumo puis `styles/dashboard.css` par
   `@StyleSheet` (classes et parties de grille : constantes de `ui/Theme`, chacune a sa règle — `ThemeTest`), mise
@@ -20,7 +20,7 @@ Spec : `docs/superpowers/specs/` ; plan v2 : `docs/superpowers/plans/2026-11-14-
 - **Connexion** : OIDC CodeFloe, code + PKCE, par `auth/OidcFilter` (en attendant Jakarta Security,
   vidocq#63) ; `id_token` vérifié par Cervantes ; accès et admin par groupes CodeFloe `org:team`.
 - **Données** : boucles de collecte (`collect/`) sur l'API CodeFloe et Sonar, cadences étagées, stockage
-  PostgreSQL (Flyway `db/migration`), état vivant en mémoire (`live/`) poussé à l'UI via un `ChangeBus`.
+  PostgreSQL (VDSMLT `db/migration`), état vivant en mémoire (`live/`) poussé à l'UI via un `ChangeBus`.
 - **Runner ↔ job** : Forgejo 17 n'expose pas le runner d'un job ; il est lu dans l'en-tête du log
   (`<html_url>/logs`, Range).
 - **Commiters** : humain = auteur git, agents = trailers `Co-Authored-By`.

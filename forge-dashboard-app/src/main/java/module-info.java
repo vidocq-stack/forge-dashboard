@@ -15,7 +15,7 @@ module io.vidocq.tools.dashboard {
     requires io.vidocq.runtime.extensions.jakartaee.web.mansart.pool;
     requires io.vidocq.runtime.extensions.jakartaee.web.mansart.data;
     requires io.vidocq.runtime.extensions.jakartaee.web.mansart.transactions;
-    requires io.vidocq.runtime.extensions.essentials.migration.flyway;
+    requires io.vidocq.runtime.extensions.essentials.migration.vdsmlt;
     // VidocqBootstrap, for the tests that start the application in process.
     requires io.vidocq.runtime.core;
     requires jakarta.cdi;
@@ -62,6 +62,6 @@ module io.vidocq.tools.dashboard {
     opens io.vidocq.tools.dashboard.domain;
     opens io.vidocq.tools.dashboard.sonar;
     opens io.vidocq.tools.dashboard.security;
-    // Flyway finds the SQL migrations as resources of this module.
+    // VDSMLT finds the SQL migrations as resources of this module.
     opens db.migration;
 }
