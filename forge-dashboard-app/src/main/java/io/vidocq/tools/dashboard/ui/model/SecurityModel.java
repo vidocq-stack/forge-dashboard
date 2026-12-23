@@ -38,12 +38,12 @@ public final class SecurityModel {
     }
 
     /**
-     * Where an issue comes from: a finding of a scan, found outside the scans, or opened by an attack surface
-     * analysis (labelled {@code attack-surface}; none of them names a finding of a scan, so {@code OUTSIDE} holds
-     * them too).
+     * Where an issue comes from: a finding of a scan, found outside the scans, opened by an attack surface analysis
+     * (labelled {@code attack-surface}) or found by a fuzz target (labelled {@code fuzzing}); neither of the last
+     * two names a finding of a scan, so {@code OUTSIDE} holds them too.
      */
     public enum Origin {
-        SCANS, OUTSIDE, ATTACK_SURFACE
+        SCANS, OUTSIDE, ATTACK_SURFACE, FUZZING
     }
 
     public enum Kind {
@@ -111,11 +111,11 @@ public final class SecurityModel {
      * An issue of the list: its number and page, its state, the highest severity of its findings, their components,
      * its title and the refs it lists ({@code 20261201-F7, 20261201-F8}); {@code outside}: found outside the scans, it
      * lists no ref and its severity and component come from its labels; {@code attackSurface}: it comes from an
-     * attack surface analysis, and {@code evidence} the path of the evidence record its body names, if it does.
+     * attack surface analysis, {@code fuzzing}: a fuzz target found it, and {@code evidence} the path of the evidence record its body names, if it does.
      */
     public record IssueRow(int number, String url, IssueState state, String severity, List<String> components,
                            List<Profile> profiles, String title, String refs, boolean outside,
-                           boolean attackSurface, String evidence) {
+                           boolean attackSurface, boolean fuzzing, String evidence) {
     }
 
     /**
@@ -241,11 +241,12 @@ public final class SecurityModel {
         report.issues().forEach(i -> rows.add(new IssueRow(i.issue().number(), i.issue().htmlUrl(), i.state(),
                 i.severity(), i.units().stream().map(SecurityUnit::name).toList(),
                 i.units().stream().map(SecurityUnit::profile).distinct().toList(), i.issue().title(),
-                String.join(", ", i.refs()), false, false, null)));
+                String.join(", ", i.refs()), false, false, false, null)));
         report.outside().forEach(o -> rows.add(new IssueRow(o.issue().number(), o.issue().htmlUrl(), o.state(),
                 o.severity(), o.unit() != null ? List.of(o.unit().name())
                 : o.component() != null ? List.of(o.component()) : List.of(),
-                o.unit() == null ? List.of() : List.of(o.unit().profile()), o.issue().title(), "", true, o.attackSurface(), o.evidence())));
+                o.unit() == null ? List.of() : List.of(o.unit().profile()), o.issue().title(), "", true, o.attackSurface(), o.fuzzing(),
+                o.evidence())));
         return rows.stream()
                 .filter(i -> profile == null || i.profiles().contains(profile))
                 .filter(i -> component == null || i.components().contains(component))
@@ -254,6 +255,7 @@ public final class SecurityModel {
                     case SCANS -> !i.outside();
                     case OUTSIDE -> i.outside();
                     case ATTACK_SURFACE -> i.attackSurface();
+                    case FUZZING -> i.fuzzing();
                 })
                 .sorted(ISSUES).toList();
     }

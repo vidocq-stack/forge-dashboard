@@ -232,16 +232,17 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                 .orElse(OutsideIssue.DEFAULT_SEVERITY);
         List<String> components = labels(issue, "component/");
         boolean attackSurface = issue.labels().contains(OutsideIssue.ATTACK_SURFACE_LABEL);
+        boolean fuzzing = issue.labels().contains(OutsideIssue.FUZZING_LABEL);
         Matcher found = EVIDENCE.matcher(issue.body());
         String evidence = found.find() ? found.group(1) : null;
         for (String name : components) {
             SecurityUnit unit = unitNamed(name, units);
             if (unit != null) {
-                return new OutsideIssue(issue, IssueState.of(issue), severity, unit, name, attackSurface, evidence);
+                return new OutsideIssue(issue, IssueState.of(issue), severity, unit, name, attackSurface, fuzzing, evidence);
             }
         }
         return new OutsideIssue(issue, IssueState.of(issue), severity, null,
-                components.isEmpty() ? null : components.getFirst(), attackSurface, evidence);
+                components.isEmpty() ? null : components.getFirst(), attackSurface, fuzzing, evidence);
     }
 
     private static List<String> labels(ForgeIssue issue, String prefix) {

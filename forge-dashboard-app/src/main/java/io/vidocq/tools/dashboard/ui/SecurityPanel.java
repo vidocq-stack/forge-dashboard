@@ -368,9 +368,9 @@ public class SecurityPanel extends Div {
         stateFilter.addValueChangeListener(e -> showIssues());
     }
 
-    /** « outside the scans », or « attack surface » linking to the evidence record of the analysis when it has one. */
+    /** « outside the scans » or « fuzzing », or « attack surface » linking to the evidence record of the analysis when it has one. */
     private Component outsideCell(SecurityModel.IssueRow issue) {
-        Span pill = outsidePill(issue.attackSurface());
+        Span pill = outsidePill(issue);
         String url = shown == null ? null : scanLinks(shown).file(issue.evidence());
         if (url == null) {
             return pill;
@@ -381,8 +381,10 @@ public class SecurityPanel extends Div {
         return link;
     }
 
-    private Span outsidePill(boolean attackSurface) {
-        Span pill = new Span(messages.text(attackSurface ? "security.attackSurfacePill" : "security.outsidePill"));
+    private Span outsidePill(SecurityModel.IssueRow issue) {
+        String key = issue.attackSurface() ? "security.attackSurfacePill"
+                : issue.fuzzing() ? "security.fuzzingPill" : "security.outsidePill";
+        Span pill = new Span(messages.text(key));
         pill.addClassNames(Theme.PILL, Theme.PILL_ZERO);
         return pill;
     }

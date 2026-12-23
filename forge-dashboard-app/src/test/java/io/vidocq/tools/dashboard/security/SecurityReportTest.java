@@ -58,6 +58,21 @@ class SecurityReportTest {
         assertNull(report.outside().get(1).evidence(), "no evidence record in its body");
     }
 
+    /** The label {@code fuzzing} marks the issues the fuzz targets found. */
+    @Test
+    void anIssueLabelledFuzzingIsMarked() {
+        List<Scan> scans = List.of(scan("CLAUDE-SECURITY-foy-20261213-230140", List.of(), "2026-12-13T23:01:40Z",
+                "bbbb222", "c/web/foy"));
+        List<ForgeIssue> issues = List.of(
+                issue(1, "open", "found by a fuzz target", "fuzzing", "component/foy", "severity/high"),
+                issue(2, "open", "found by a fix", "component/foy", "severity/low"));
+
+        SecurityReport report = SecurityReport.of(scans, issues, MAP, MODULES, true);
+
+        assertEquals(List.of(true, false), report.outside().stream().map(OutsideIssue::fuzzing).toList());
+        assertEquals(2, unit(report, "foy").counts().open());
+    }
+
     private static ForgeIssue issue(int number, String state, String body, String... labels) {
         return new ForgeIssue(number, "issue " + number, state, List.of(labels), body,
                 "https://codefloe.com/Vidocq/vidocq-security-scans/issues/" + number);

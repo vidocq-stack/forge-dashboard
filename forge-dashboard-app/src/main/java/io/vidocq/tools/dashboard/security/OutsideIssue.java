@@ -13,14 +13,18 @@ import java.util.List;
  * @param unit      the row of its component; {@code null} when no row has that name
  * @param component the name in its {@code component/*} label; {@code null} without one
  * @param attackSurface it carries the label {@value #ATTACK_SURFACE_LABEL}: it comes from an attack surface analysis
+ * @param fuzzing   it carries the label {@value #FUZZING_LABEL}: a fuzz target found it
  * @param evidence  the path, in the scans repository, of the evidence record its body names
  *                  ({@code <folder>/<stage>/findings/<Fxxx>.md}); {@code null} when it names none
  */
 public record OutsideIssue(ForgeIssue issue, IssueState state, String severity, SecurityUnit unit,
-                           String component, boolean attackSurface, String evidence) {
+                           String component, boolean attackSurface, boolean fuzzing, String evidence) {
 
     /** The label of the issues an attack surface analysis opens. */
     public static final String ATTACK_SURFACE_LABEL = "attack-surface";
+
+    /** The label of the issues the fuzz targets find (Vidocq/vidocq#271). */
+    public static final String FUZZING_LABEL = "fuzzing";
 
     /** What an issue counts as when it carries no {@code severity/*} label. */
     public static final String DEFAULT_SEVERITY = "LOW";

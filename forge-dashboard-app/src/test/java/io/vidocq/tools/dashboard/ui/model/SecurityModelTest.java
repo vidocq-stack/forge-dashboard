@@ -96,6 +96,26 @@ class SecurityModelTest {
                 .size(), "outside the scans still holds them: no finding of a scan names them");
     }
 
+    /** The issues the fuzz targets found are one origin of their own. */
+    @Test
+    void theFuzzingIssuesAreAnOrigin() {
+        List<io.vidocq.tools.dashboard.forge.ForgeIssue> issues = new java.util.ArrayList<>(SecurityFixtures.issues());
+        issues.add(new io.vidocq.tools.dashboard.forge.ForgeIssue(9003, "[CHAMPOLLION] one", "open",
+                List.of("fuzzing", "component/champollion", "severity/high"), "", SCANS + "/issues/9003"));
+        SecurityReport withFuzzing = SecurityReport.of(SecurityFixtures.scans(), issues,
+                SecurityFixtures.components(), SecurityFixtures.runtimeModules());
+
+        List<SecurityModel.IssueRow> rows = SecurityModel.issues(withFuzzing, null, null, null,
+                SecurityModel.Origin.FUZZING);
+
+        assertEquals(List.of(9003), rows.stream().map(SecurityModel.IssueRow::number).toList());
+        assertTrue(rows.getFirst().fuzzing());
+        assertTrue(rows.getFirst().outside());
+        assertEquals(88, SecurityModel.issues(withFuzzing, null, null, null, SecurityModel.Origin.SCANS).size());
+        assertEquals(101 + 1, SecurityModel.issues(withFuzzing, null, null, null, SecurityModel.Origin.OUTSIDE)
+                .size(), "outside the scans still holds it: no finding of a scan names it");
+    }
+
     /** Unfolded, a profile lists its components under it; a component not scanned says so. */
     @Test
     void anUnfoldedProfileListsItsComponents() {
