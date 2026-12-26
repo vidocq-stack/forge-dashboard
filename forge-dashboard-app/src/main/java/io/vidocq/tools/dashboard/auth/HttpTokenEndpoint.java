@@ -30,6 +30,10 @@ public final class HttpTokenEndpoint implements TokenEndpoint {
                             @JsonbProperty("expires_in") Long expiresIn) {
     }
 
+    /** The error of a refused request, RFC 6749 §5.2: only its code is read, it names no token. */
+    public record RawError(String error) {
+    }
+
     private final OidcSettings settings;
     private final HttpClient http;
 
@@ -86,12 +90,24 @@ public final class HttpTokenEndpoint implements TokenEndpoint {
             throw new IllegalStateException("Interrupted during the " + what, e);
         }
         if (response.statusCode() != 200) {
-            throw new IllegalStateException("CodeFloe token endpoint answered " + response.statusCode());
+            throw new IllegalStateException("CodeFloe token endpoint answered " + response.statusCode()
+                    + errorCode(response.body()));
         }
         RawTokens raw = JSONB.fromJson(response.body(), RawTokens.class);
         if (raw == null) {
             throw new IllegalStateException("CodeFloe answered no tokens to the " + what);
         }
         return raw;
+    }
+
+    /** « (invalid_grant) » when the body of a refusal carries an OAuth error code, else nothing; never the body. */
+    private static String errorCode(String body) {
+        try {
+            RawError error = JSONB.fromJson(body, RawError.class);
+            String code = error == null ? null : error.error();
+            return code != null && code.matches("[a-z_]{1,40}") ? " (" + code + ")" : "";
+        } catch (RuntimeException e) {
+            return "";
+        }
     }
 }

@@ -22,8 +22,10 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The Merge button's token life, over real HTTP: a token that expired is refreshed at CodeFloe's token endpoint (a
@@ -43,9 +45,12 @@ class TokenRefreshOverHttpTest {
     private String validRefresh = "refresh-0";
     private String validAccess = "access-0";
     private int rotation;
+    /** CodeFloe turns down every access token, whatever it is. */
+    private boolean rejectEveryAccessToken;
 
     private HttpServer server;
     private ForgeAsUser forge;
+    private HttpTokenEndpoint endpoint;
 
     @BeforeEach
     void startFakeCodeFloe() throws IOException {
@@ -56,7 +61,8 @@ class TokenRefreshOverHttpTest {
         URI issuer = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
         OidcSettings settings = new OidcSettings(issuer, "cid", "s3cret", URI.create("http://localhost:8080"),
                 Set.of("g"), Set.of());
-        forge = new ForgeAsUser(new HttpTokenEndpoint(settings), new HttpCommentApi(settings), clock);
+        endpoint = new HttpTokenEndpoint(settings);
+        forge = new ForgeAsUser(endpoint, new HttpCommentApi(settings), clock);
     }
 
     @AfterEach
@@ -86,7 +92,7 @@ class TokenRefreshOverHttpTest {
     private void commentEndpoint(HttpExchange exchange) throws IOException {
         String authorization = exchange.getRequestHeaders().getFirst("Authorization");
         String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        if (!("Bearer " + validAccess).equals(authorization)) {
+        if (rejectEveryAccessToken || !("Bearer " + validAccess).equals(authorization)) {
             reply(exchange, 401, "{\"message\":\"token is expired\"}");
             return;
         }
@@ -195,15 +201,56 @@ class TokenRefreshOverHttpTest {
         assertEquals(1, comments.size());
     }
 
-    /** CodeFloe says the access token is no good although the dashboard thought it fresh. */
+    /**
+     * CodeFloe turns down an access token the dashboard still thought fresh (revoked, or its clock is ahead): the
+     * refresh token is spent once, and the comment is posted again with the new access token.
+     */
     @Test
-    void aRejectedAccessTokenMeansSignInAgain() {
-        Holder holder = new Holder(new UserToken("revoked", "refresh-0", T0.plus(Duration.ofHours(1))));
+    void anAccessTokenCodeFloeRejectsIsRefreshedAndTheCommentSentAgain() {
+        Holder holder = signedInAtT0();
+        clock.advance(Duration.ofMinutes(10));
+        validAccess = "access-revoked-at-codefloe";
+
+        assertEquals(ForgeAsUser.Outcome.POSTED, forge.comment(holder, "Vidocq", "vidocq", 7, "/merge"));
+
+        assertEquals(1, refreshForms.size());
+        assertEquals(List.of("Bearer access-1 {\"body\":\"/merge\"}"), comments);
+        assertEquals("refresh-1", holder.token.refreshToken());
+    }
+
+    /** Refreshed once, rejected again: the user signs in again, and the dashboard does not loop on the endpoint. */
+    @Test
+    void anAccessTokenRejectedAfterItsRefreshMeansSignInAgain() {
+        Holder holder = signedInAtT0();
+        clock.advance(Duration.ofMinutes(10));
+        rejectEveryAccessToken = true;
+
+        assertEquals(ForgeAsUser.Outcome.SIGN_IN_AGAIN, forge.comment(holder, "Vidocq", "vidocq", 7, "/merge"));
+
+        assertEquals(1, refreshForms.size());
+        assertEquals(List.of(), comments);
+        assertNull(holder.token);
+    }
+
+    /** A rejected access token whose refresh token is spent too: nothing left to try. */
+    @Test
+    void aRejectedAccessTokenWithASpentRefreshTokenMeansSignInAgain() {
+        Holder holder = new Holder(new UserToken("revoked", "spent", T0.plus(Duration.ofHours(1))));
 
         assertEquals(ForgeAsUser.Outcome.SIGN_IN_AGAIN, forge.comment(holder, "Vidocq", "vidocq", 7, "/merge"));
 
         assertEquals(List.of(), comments);
-        assertNotNull(holder.token);
+        assertNull(holder.token);
+    }
+
+    /** What the logs say when a refresh is refused: CodeFloe's error code, never a token nor the client secret. */
+    @Test
+    void aRefusedRefreshNamesTheErrorCodeAndLeaksNoSecret() {
+        IllegalStateException refused = assertThrows(IllegalStateException.class, () -> endpoint.refresh("spent-token"));
+
+        assertTrue(refused.getMessage().contains("400"), refused.getMessage());
+        assertTrue(refused.getMessage().contains("invalid_grant"), refused.getMessage());
+        assertFalse(refused.getMessage().contains("spent-token") || refused.getMessage().contains("s3cret"));
     }
 
     /** The token endpoint cannot be reached: no token to be had, the user signs in again. */
