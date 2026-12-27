@@ -267,6 +267,29 @@ class RunnersLoopIntegrationTest {
         assertNull(held.stream().filter(j -> j.repo().equals("vauban")).findFirst().orElseThrow().usual());
     }
 
+    /**
+     * The same job takes 5 min on the runner it runs on and 20 on another: it is measured against its own runner's
+     * history (5 min), not against the median of both (12 min 30 s).
+     */
+    @Test
+    void aRunningJobIsMeasuredAgainstItsOwnRunnersHistory() {
+        for (int i = 0; i < 3; i++) {
+            var mine = succeeded(171_000 + i, "vidocq", 300, T0.minus(Duration.ofHours(i + 1)));
+            mine.setRunnerId(1219L);
+            jobs.save(mine);
+            var slow = succeeded(172_000 + i, "vidocq", 1_200, T0.minus(Duration.ofHours(i + 1)));
+            slow.setRunnerId(77L);
+            jobs.save(slow);
+        }
+        ForgeJob a = job(1, 86_414, 175_790, "running", "vidocq");
+        running(a);
+        forge.logHeads.put(a.id(), logHead(HEAD_AT, U, 175_790));
+
+        loop().tick(ORG);
+
+        assertEquals(Duration.ofMinutes(5), live.snapshot(ORG).runners().getFirst().running().getFirst().usual());
+    }
+
     private static JobExecution succeeded(long taskId, String repo, long seconds, Instant stoppedAt) {
         var e = new JobExecution();
         e.setTaskId(taskId);

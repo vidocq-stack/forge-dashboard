@@ -1,7 +1,7 @@
 package io.vidocq.tools.dashboard.collect;
 
 import io.vidocq.tools.dashboard.domain.Interval;
-import io.vidocq.tools.dashboard.domain.JobKey;
+import io.vidocq.tools.dashboard.domain.UsualTable;
 import io.vidocq.tools.dashboard.domain.LogHead;
 import io.vidocq.tools.dashboard.domain.OccupancyCalculator;
 import io.vidocq.tools.dashboard.forge.ForgeApi;
@@ -232,12 +232,12 @@ public class RunnersLoop {
         Map<Long, String> names = new HashMap<>();
         rows.forEach(r -> names.put(r.getId(), r.getName()));
         Map<Long, List<JobView>> running = new HashMap<>();
-        Map<JobKey, Duration> usual = stats.usualDurations(org, now);
+        UsualTable usual = new UsualTable(stats.usualDurations(org, now), stats.usualDurationsPerRunner(org, now));
         for (JobExecution e : jobs.findByOrgAndStoppedAtNull(org)) {
             if (e.getRunnerId() != null) {
                 running.computeIfAbsent(e.getRunnerId(), id -> new ArrayList<>())
                         .add(runningView(e, names.get(e.getRunnerId()),
-                                usual.get(new JobKey(e.getRepo(), e.getJobName()))));
+                                usual.of(e.getRepo(), e.getJobName(), e.getRunnerId())));
             }
         }
         List<RunnerView> views = new ArrayList<>();

@@ -3,6 +3,7 @@ package io.vidocq.tools.dashboard.store;
 import io.vidocq.tools.dashboard.domain.CommitKind;
 import io.vidocq.tools.dashboard.domain.Interval;
 import io.vidocq.tools.dashboard.domain.JobKey;
+import io.vidocq.tools.dashboard.domain.JobRunnerKey;
 import io.vidocq.tools.dashboard.domain.StatusSpan;
 import io.vidocq.tools.dashboard.domain.UsualDurations;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -47,6 +48,15 @@ public class StatsQueries {
                   FROM job_execution
                  WHERE org = ? AND stopped_at > ? AND status = 'success'
                    AND job_name IS NOT NULL) runs
+             WHERE recent <= ?""";
+
+    private static final String LAST_SUCCESSES_PER_RUNNER = """
+            SELECT repo, job_name, runner_id, round(extract(epoch FROM stopped_at - started_at) * 1000) FROM (
+                SELECT repo, job_name, runner_id, started_at, stopped_at,
+                       row_number() OVER (PARTITION BY repo, job_name, runner_id ORDER BY stopped_at DESC) AS recent
+                  FROM job_execution
+                 WHERE org = ? AND stopped_at > ? AND status = 'success'
+                   AND job_name IS NOT NULL AND runner_id IS NOT NULL) runs
              WHERE recent <= ?""";
 
     private static final String STATUS_CHANGES = """
@@ -146,6 +156,20 @@ public class StatsQueries {
                 .computeIfAbsent(new JobKey(rs.getString(1), rs.getString(2)), k -> new ArrayList<>())
                 .add(Duration.ofMillis(rs.getLong(3))));
         Map<JobKey, Duration> usual = new HashMap<>();
+        runs.forEach((job, durations) -> UsualDurations.median(durations).ifPresent(d -> usual.put(job, d)));
+        return usual;
+    }
+
+    /**
+     * The same, per runner: each job on each runner with enough successful runs there. The same job takes several
+     * times longer on a slow runner, so a running job is measured against its own runner's history first.
+     */
+    public Map<JobRunnerKey, Duration> usualDurationsPerRunner(String org, Instant now) {
+        Map<JobRunnerKey, List<Duration>> runs = new HashMap<>();
+        query(LAST_SUCCESSES_PER_RUNNER, List.of(org, at(now.minus(UsualDurations.WINDOW)), UsualDurations.LAST_RUNS),
+                rs -> runs.computeIfAbsent(new JobRunnerKey(rs.getString(1), rs.getString(2), rs.getLong(3)),
+                        k -> new ArrayList<>()).add(Duration.ofMillis(rs.getLong(4))));
+        Map<JobRunnerKey, Duration> usual = new HashMap<>();
         runs.forEach((job, durations) -> UsualDurations.median(durations).ifPresent(d -> usual.put(job, d)));
         return usual;
     }

@@ -3,6 +3,7 @@ package io.vidocq.tools.dashboard.store;
 import io.vidocq.tools.dashboard.domain.CommitKind;
 import io.vidocq.tools.dashboard.domain.Interval;
 import io.vidocq.tools.dashboard.domain.JobKey;
+import io.vidocq.tools.dashboard.domain.JobRunnerKey;
 import io.vidocq.tools.dashboard.domain.StatusSpan;
 import io.vidocq.tools.dashboard.testing.DashboardTest;
 import io.vidocq.tools.dashboard.testing.InProcessApp;
@@ -161,6 +162,33 @@ class StoreIntegrationTest {
         }
 
         assertEquals(Map.of(new JobKey("vauban", "build"), Duration.ofSeconds(90)), stats.usualDurations("Vidocq", now));
+    }
+
+    /**
+     * The same median, kept per runner: a slow runner and a fast one do not share one usual duration. Three
+     * successes at least on a runner, as for a job; another runner's runs never count.
+     */
+    @Test
+    void usualDurationsPerRunnerAreTheMedianOfEachRunnersLastSuccesses() {
+        long task = 900;
+        for (int i = 0; i < 3; i++) {
+            JobExecution fast = ran(task++, "Vidocq", "build", "success", 60, 30 - i);
+            fast.setRunnerId(7L);
+            jobs.save(fast);
+            JobExecution slow = ran(task++, "Vidocq", "build", "success", 600, 30 - i);
+            slow.setRunnerId(8L);
+            jobs.save(slow);
+        }
+        // two runs only on a third runner: no usual duration for it
+        for (int i = 0; i < 2; i++) {
+            JobExecution few = ran(task++, "Vidocq", "build", "success", 5, 10 + i);
+            few.setRunnerId(9L);
+            jobs.save(few);
+        }
+
+        assertEquals(Map.of(new JobRunnerKey("vauban", "build", 7L), Duration.ofSeconds(60),
+                new JobRunnerKey("vauban", "build", 8L), Duration.ofSeconds(600)),
+                stats.usualDurationsPerRunner("Vidocq", now));
     }
 
     private JobExecution ran(long taskId, String org, String jobName, String status, long seconds,
