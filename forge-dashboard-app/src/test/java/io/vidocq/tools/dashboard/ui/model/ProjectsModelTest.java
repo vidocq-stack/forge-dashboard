@@ -270,6 +270,25 @@ class ProjectsModelTest {
         assertNull(p.main("vauban"));
     }
 
+    /** The progress follows the running time of a running main; a finished or unknown build has none to add. */
+    @Test
+    void aRunningBuildCellAddsItsProgressAfterItsRunningTime() {
+        RepoView done = repo("vauban", CiState.SUCCESS, null, List.of())
+                .withMainBuild(new MainBuild(NOW.minus(Duration.ofMinutes(30)), NOW.minus(Duration.ofSeconds(1308))));
+        RepoView running = repo("foy", CiState.PENDING, null, List.of())
+                .withMainBuild(new MainBuild(NOW.minus(Duration.ofSeconds(185)), null));
+        List<ProjectRow> rows = rows(done, running);
+        Messages fr = Messages.forLocale(Locale.FRENCH);
+        ProjectRow foy = rows.stream().filter(r -> r.repo().equals("foy")).findFirst().orElseThrow();
+        ProjectRow vauban = rows.stream().filter(r -> r.repo().equals("vauban")).findFirst().orElseThrow();
+
+        assertEquals("en cours depuis 3 min 05 s · 62 % · reste ~3 min",
+                ProjectsModel.build(foy, NOW, "62 % · reste ~3 min", fr));
+        assertEquals("en cours depuis 3 min 05 s", ProjectsModel.build(foy, NOW, null, fr), "no estimate, no progress");
+        assertEquals("8 min 12 s", ProjectsModel.build(vauban, NOW, "62 % · reste ~3 min", fr),
+                "a finished build keeps its duration");
+    }
+
     @Test
     void noCommitShowsDash() {
         RepoView empty = new RepoView("empty", CiState.NONE, null, null, null, null, List.of(), "u");

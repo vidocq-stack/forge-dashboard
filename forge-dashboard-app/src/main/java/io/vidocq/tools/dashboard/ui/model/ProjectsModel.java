@@ -116,8 +116,19 @@ public final class ProjectsModel {
 
     /** The build cell of {@code row} at {@code now}: {@code 8 min 12 s}, {@code running for 3 min 05 s}, or « — ». */
     public static String build(ProjectRow row, Instant now, Messages m) {
-        return row.buildSince() == null ? row.build()
-                : m.text("projects.build.running", Formats.duration(Duration.between(row.buildSince(), now), m));
+        return build(row, now, null, m);
+    }
+
+    /**
+     * The same, and while main runs with an estimate, how far along it is after its running time:
+     * {@code running for 3 min 05 s · 62 % · reste ~3 min}. {@code progress} is {@link ProjectsProgress#main}.
+     */
+    public static String build(ProjectRow row, Instant now, String progress, Messages m) {
+        if (row.buildSince() == null) {
+            return row.build();
+        }
+        String running = m.text("projects.build.running", Formats.duration(Duration.between(row.buildSince(), now), m));
+        return progress == null ? running : running + " · " + progress;
     }
 
     /** The Sonar page of {@code metric} when the project has a key and the figure is known; else none. */

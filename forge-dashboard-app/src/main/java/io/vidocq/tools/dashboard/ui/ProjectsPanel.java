@@ -174,7 +174,8 @@ public class ProjectsPanel extends Div {
         mainDots.forEach((repo, d) -> Badges.describe(d.dot(), d.state(), progress.main(repo), messages));
         pullProgress.forEach((pr, span) -> show(span, progress.pull(pr.repo(), pr.number())));
         Instant now = clock.instant();
-        runningBuilds.forEach((row, span) -> span.setText(ProjectsModel.build(row, now, messages)));
+        runningBuilds.forEach((row, span) ->
+                span.setText(ProjectsModel.build(row, now, progress.main(row.repo()), messages)));
     }
 
     private static void show(Span span, String progress) {
@@ -183,7 +184,7 @@ public class ProjectsPanel extends Div {
     }
 
     private Span build(ProjectRow row) {
-        Span build = new Span(ProjectsModel.build(row, clock.instant(), messages));
+        Span build = new Span(ProjectsModel.build(row, clock.instant(), progress.main(row.repo()), messages));
         build.getElement().setAttribute("title", messages.text("projects.build.hint"));
         if (row.buildSince() != null) {
             runningBuilds.put(row, build);

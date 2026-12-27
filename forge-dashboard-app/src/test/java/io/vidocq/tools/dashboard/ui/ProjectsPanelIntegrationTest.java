@@ -9,6 +9,7 @@ import com.vaadin.flow.data.renderer.ComponentRenderer;
 import io.vidocq.tools.dashboard.domain.CiState;
 import io.vidocq.tools.dashboard.live.ChangeEvent;
 import io.vidocq.tools.dashboard.live.JobView;
+import io.vidocq.tools.dashboard.live.MainBuild;
 import io.vidocq.tools.dashboard.live.LiveState;
 import io.vidocq.tools.dashboard.live.PullView;
 import io.vidocq.tools.dashboard.live.RepoView;
@@ -153,6 +154,59 @@ class ProjectsPanelIntegrationTest {
 
         assertEquals("en cours · 50 % · reste ~50 min", dot.getElement().getAttribute("title"));
         assertSame(items, grid.getDataProvider());
+    }
+
+    /**
+     * The Build cell of a running main says how far along it is, after its running time, and follows the runners
+     * in place: the dot's tooltip alone held it, and the cell is what is read.
+     */
+    @Test
+    void aRunningMainsBuildCellSaysHowFarAlongItIs() {
+        String org = "ProjectsMainBuildProgress";
+        vaubanIn(org, CiState.PENDING, 7);
+        runningMainBuild(org);
+        running(org, null, 30);
+        ProjectsPanel panel = panel(org);
+        Grid<ProjectRow> grid = grid(panel);
+        var items = grid.getDataProvider();
+        Component build = cell(panel, "Build");
+        assertRunning(build, " · 30 % · reste ~1 h 10 min");
+
+        running(org, null, 50);
+        TestUi.run(Locale.FRENCH, panel::refreshProgress);
+
+        assertRunning(build, " · 50 % · reste ~50 min");
+        assertSame(items, grid.getDataProvider());
+    }
+
+    /** No estimate for a job of main: the cell keeps its running time alone, it does not invent a progress. */
+    @Test
+    void aRunningMainWithoutEstimateKeepsItsRunningTimeAlone() {
+        String org = "ProjectsMainBuildNoEstimate";
+        vaubanIn(org, CiState.PENDING, 7);
+        runningMainBuild(org);
+        Instant now = Instant.now();
+        JobView job = new JobView(1, 1001, "vauban", null, null, "build", "running", now.minus(Duration.ofMinutes(5)),
+                "u", 1219L, "r1", null);
+        RunnerView runner = new RunnerView(1219, "r1", "active", List.of(), 2, List.of(job));
+        InProcessApp.bean(LiveState.class).update(org, s -> s.withRunners(List.of(runner), List.of(), now),
+                new ChangeEvent.RunnersChanged(org));
+
+        assertRunning(cell(panel(org), "Build"), "");
+    }
+
+    /** « en cours depuis 3 min » (to the second near), then {@code rest}. */
+    private static void assertRunning(Component build, String rest) {
+        String text = ((Span) build).getText();
+        assertTrue(text.startsWith("en cours depuis 3 min "), text);
+        assertTrue(text.matches("en cours depuis 3 min \\d\\d s" + java.util.regex.Pattern.quote(rest)), text);
+    }
+
+    /** vauban's main build, started three minutes ago and not finished. */
+    private static void runningMainBuild(String org) {
+        InProcessApp.bean(LiveState.class).update(org, s -> s.withRepos(s.repos().stream()
+                .map(r -> r.withMainBuild(new MainBuild(Instant.now().minus(Duration.ofMinutes(3)), null))).toList(),
+                Instant.now()), new ChangeEvent.PullsChanged(org));
     }
 
     /** The main dot opens its job on CodeFloe in a new tab; without a job it stays a plain dot. */
