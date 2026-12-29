@@ -238,6 +238,15 @@ public class StatsQueries {
                 + update("DELETE FROM queue_sample WHERE minute < ?", at(queueBefore));
     }
 
+    /**
+     * Deletes the address lines not seen since {@code before}: personal data, kept for a while only.
+     *
+     * @return the number of rows deleted
+     */
+    public int purgeAddresses(Instant before) {
+        return update("DELETE FROM login_address WHERE last_seen < ?", at(before));
+    }
+
     @FunctionalInterface
     private interface Row<T> {
         T map(ResultSet rs) throws SQLException;

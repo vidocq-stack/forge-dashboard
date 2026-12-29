@@ -345,6 +345,33 @@ class MainViewIntegrationTest {
         });
     }
 
+    private static final DashboardUser ADMIN = new DashboardUser("yann", "Yann", null, Set.of(), true);
+
+    /** The address log is for the administrators: the entry is in their avatar menu and in nobody else's. */
+    @Test
+    void onlyAdministratorsHaveTheAddressesEntry() {
+        TestUi.run(Locale.FRENCH, ADMIN, () ->
+                assertTrue(menuEntries(mainView()).contains("Adresses de connexion"), "an administrator sees it"));
+        TestUi.run(Locale.FRENCH, ALICE, () ->
+                assertFalse(menuEntries(mainView()).contains("Adresses de connexion"), "alice does not"));
+    }
+
+    /** Everybody is told that the address is kept, for how long and who reads it. */
+    @Test
+    void theFooterTellsThatTheAddressIsKept() {
+        for (DashboardUser who : new DashboardUser[]{ALICE, ADMIN}) {
+            TestUi.run(Locale.FRENCH, who, () -> assertTrue(descendants(mainView())
+                    .anyMatch(c -> c instanceof Span s && s.getText().contains("adresse IP")
+                            && s.getText().contains("6 mois")), who.login()));
+        }
+    }
+
+    private static List<String> menuEntries(MainView view) {
+        MenuBar menu = descendants(view).filter(MenuBar.class::isInstance).map(MenuBar.class::cast).findFirst()
+                .orElseThrow();
+        return menu.getItems().getFirst().getSubMenu().getItems().stream().map(MenuItem::getText).toList();
+    }
+
     private static MainView mainView() {
         InProcessApp.truncate("tracked_org");
         InProcessApp.bean(OrgRegistry.class).seedIfEmpty(List.of("Vidocq", "VidocqTools"));

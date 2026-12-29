@@ -1,5 +1,6 @@
 package io.vidocq.tools.dashboard.collect;
 
+import io.vidocq.tools.dashboard.auth.LoginAddresses;
 import io.vidocq.tools.dashboard.live.ChangeBus;
 import io.vidocq.tools.dashboard.live.ChangeEvent;
 import io.vidocq.tools.dashboard.live.LoopHealth;
@@ -248,6 +249,7 @@ public class CollectorScheduler {
     private void purge() {
         Instant now = clock.instant();
         int removed = stats.purge(now.minus(JOB_RETENTION), now.minus(QUEUE_RETENTION));
+        removed += stats.purgeAddresses(now.minus(LoginAddresses.RETENTION));
         LOG.log(System.Logger.Level.INFO, "Purge: " + removed + " rows removed");
     }
 }

@@ -23,6 +23,9 @@ public class CallbackServlet extends HttpServlet {
     @Inject
     CallbackHandler handler;
 
+    @Inject
+    AddressWatch addresses;
+
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         HttpSession session = request.getSession(false);
@@ -40,6 +43,7 @@ public class CallbackServlet extends HttpServlet {
                 session.removeAttribute(LoginState.ATTR);
                 request.changeSessionId();
                 session.setAttribute(DashboardUser.ATTR, success.user());
+                addresses.atLogin(request, session, success.user());
                 if (success.token() != null) {
                     session.setAttribute(UserToken.ATTR, success.token());
                 }

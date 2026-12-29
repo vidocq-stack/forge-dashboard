@@ -29,6 +29,7 @@ import io.vidocq.tools.dashboard.collect.CollectorScheduler;
 import io.vidocq.tools.dashboard.collect.OrgAdmin;
 import io.vidocq.tools.dashboard.collect.OrgRegistry;
 import io.vidocq.tools.dashboard.collect.Rescan;
+import io.vidocq.tools.dashboard.auth.LoginAddresses;
 import io.vidocq.tools.dashboard.domain.BuildInfo;
 import io.vidocq.tools.dashboard.i18n.Messages;
 import io.vidocq.tools.dashboard.live.ChangeBus;
@@ -70,6 +71,7 @@ public class MainView extends VerticalLayout {
     private final UserPrefs prefs;
     private final OrgRegistry orgs;
     private final OrgAdmin admin;
+    private final LoginAddresses addresses;
     private final Instance<ProjectsPanel> projects;
     private final Instance<PullsPanel> pulls;
     private final Instance<CiPanel> ci;
@@ -105,8 +107,9 @@ public class MainView extends VerticalLayout {
             Instance<ProjectsPanel> projects, Instance<PullsPanel> pulls, Instance<CiPanel> ci,
             Instance<CommittersPanel> committers, Instance<StatsPanel> statistics, Instance<SecurityPanel> security,
             Instance<RoadmapPanel> roadmap,
-            OrgAdmin admin) {
+            OrgAdmin admin, LoginAddresses addresses) {
         this.prefs = prefs;
+        this.addresses = addresses;
         this.orgs = orgs;
         this.admin = admin;
         this.projects = projects;
@@ -167,7 +170,7 @@ public class MainView extends VerticalLayout {
         rescanProgress.setHeight("3px");
         rescanProgress.getStyle().set("margin", "0");
         rescanProgress.getElement().setAttribute("aria-label", messages.text("header.rescan.progress"));
-        add(header, rescanProgress, content, buildFooter());
+        add(header, rescanProgress, content, buildFooter(), addressNotice());
         setFlexGrow(1, content);
 
         narrow = ui != null && Screen.narrow(windowWidth(ui));
@@ -200,6 +203,14 @@ public class MainView extends VerticalLayout {
         footer.getStyle().set("font-size", "var(--lumo-font-size-xs)").set("padding", "0 var(--lumo-space-m)")
                 .set("align-self", "flex-end");
         return footer;
+    }
+
+    /** Said to everybody: the address is kept, for how long, and who reads it. */
+    private Span addressNotice() {
+        Span notice = Parts.muted(messages.text("footer.addressNotice"));
+        notice.getStyle().set("font-size", "var(--lumo-font-size-xs)").set("padding", "0 var(--lumo-space-m)")
+                .set("align-self", "flex-end");
+        return notice;
     }
 
     /** The browser's {@code window.innerWidth}, sent when the page starts; -1 if unknown. */
@@ -385,6 +396,10 @@ public class MainView extends VerticalLayout {
         SubMenu languages = items.addItem(messages.text("header.language")).getSubMenu();
         languageItem(languages, messages.text("header.language.browser"), null);
         Messages.LANGUAGES.forEach(l -> languageItem(languages, l.name(), l.tag()));
+        if (user.filter(DashboardUser::admin).isPresent()) {
+            items.addItem(messages.text("header.addresses"),
+                    e -> new AddressesDialog(addresses.list(user.orElse(null))).open());
+        }
         items.addItem(messages.text("header.signOut"), e -> UI.getCurrent().getPage().setLocation("/oauth2/logout"));
         return menu;
     }

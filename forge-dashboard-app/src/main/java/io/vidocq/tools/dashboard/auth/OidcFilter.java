@@ -30,6 +30,9 @@ public class OidcFilter extends HttpFilter {
     @Inject
     OidcSettings settings;
 
+    @Inject
+    AddressWatch addresses;
+
     @Override
     protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
@@ -45,7 +48,8 @@ public class OidcFilter extends HttpFilter {
             return AuthenticationStatus.SUCCESS;
         }
         HttpSession session = request.getSession(false);
-        if (session != null && session.getAttribute(DashboardUser.ATTR) instanceof DashboardUser) {
+        if (session != null && session.getAttribute(DashboardUser.ATTR) instanceof DashboardUser user) {
+            addresses.onRequest(request, session, user);
             return AuthenticationStatus.SUCCESS;
         }
         if (sessionExpiry(request, path)) {
