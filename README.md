@@ -176,7 +176,7 @@ dashboard, avec le même effet.
 | `DASHBOARD_PORT` | non | `8080` | Port HTTP |
 | `DB_URL` / `DB_USER` / `DB_PASSWORD` | oui hors dev | | PostgreSQL |
 
-Dans la stack Portainer, la base se règle avec `DB_URL`, `DB_USER` et `DB_PASSWORD`, que `vidocq.properties`
+En production, la base se règle avec `DB_URL`, `DB_USER` et `DB_PASSWORD`, que `vidocq.properties`
 lit par `${DB_URL}` et ses voisines.
 
 ## Endpoints
@@ -187,7 +187,7 @@ lit par `${DB_URL}` et ses voisines.
 | `/oauth2/callback`, `/oauth2/logout` | Retour de CodeFloe, déconnexion |
 | `/healthz` | `OK` (sans connexion, pour le healthcheck) |
 
-## Image et stack Portainer
+## Image et stack Docker
 
 ```sh
 ./mvnw -ntp -U clean package -DskipTests
@@ -195,7 +195,8 @@ docker build -t forge-dashboard:dev .
 ```
 
 L'image (`bellsoft/liberica-openjre-debian:25`, utilisateur non-root) contient la distribution et lance
-`bin/forge-dashboard-app.sh`. `docker-compose.yml` est la stack Portainer : `forge-dashboard` et
+`bin/forge-dashboard-app.sh`. La production tourne sur un VPS, avec le compose du dépôt privé `Vidocq/infra`.
+`docker-compose.yml` sert de base en local : `forge-dashboard` et
 `postgres:17` (volume `forge-dashboard-db`, réseau interne `dashboard-internal`) ; `forge-dashboard` est
 aussi sur `reverseproxy_default`, derrière NPM (`forge-dashboard.vidocq.dev` → `forge-dashboard:8080`).
 Les secrets sont des variables de la stack, jamais dans le dépôt.
@@ -215,11 +216,12 @@ comme pour le mode dev. Après un `source` de `tokens.env`, remettre `FORGEJO_UR
 
 `.forgejo/workflows/build-deploy.yml`, sur un push sur `main` (runner `vidocq-dind`) :
 `./mvnw verify` → image `registry.vidocq.dev/vidocq-tools/forge-dashboard:0.2.0-SNAPSHOT` et
-`main-<sha7>` → webhook Portainer (pull et redémarrage). Les tests conditionnent l'image : rien n'est
+`main-<sha7>`. Le serveur cherche une nouvelle image toutes les 5 minutes et redémarre : la CI n'a aucun
+accès au serveur. Les tests conditionnent l'image : rien n'est
 poussé ni déployé s'ils échouent. Chaque exécution des tests démarre un PostgreSQL de dev services sur le
 démon DinD. Si le runner ne le permet pas, le job échoue sans rien déployer.
 
-Secrets du repo : `DOCKER_REG_URL`, `DOCKER_REG_USER`, `DOCKER_REG_PASSWORD`, `PORTAINER_WEBHOOK_URL`.
+Secrets du repo : `DOCKER_REG_URL`, `DOCKER_REG_USER`, `DOCKER_REG_PASSWORD`.
 
 ## Contournements
 

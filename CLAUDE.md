@@ -5,7 +5,7 @@
 Tableau de bord des orgs CodeFloe de l'écosystème Vidocq (`https://codefloe.com`, Forgejo 17 ; orgs
 `Vidocq`, `VidocqTools`, d'autres ajoutées depuis l'UI) : état des projets, PR, runners Actions et
 occupation, stats par commiter. Code sur CodeFloe (`VidocqTools/forge-dashboard`), image déployée sur
-Portainer derrière NPM (`forge-dashboard.vidocq.dev`). Codeberg et `forge.vidocq.dev` sont obsolètes.
+un VPS derrière Caddy (`forge-dashboard.vidocq.dev`, compose dans `Vidocq/infra`, privé). Codeberg et `forge.vidocq.dev` sont obsolètes.
 
 Spec : `docs/superpowers/specs/` ; plan v2 : `docs/superpowers/plans/2026-11-14-forge-dashboard-v2.md`.
 
@@ -81,13 +81,14 @@ sdk env
 
 Toujours `clean` : jdtls réécrit `target/classes` et perd les services générés (Cyrano, Mansart).
 
-## Docker / Portainer / CI
+## Docker / CI
 
 - `Dockerfile` : `bellsoft/liberica-openjre-debian:25`, distribution `target/forge-dashboard-app-*/`,
   utilisateur non-root, healthcheck `/healthz`.
-- `docker-compose.yml` : stack Portainer `forge-dashboard` + `postgres:17` (réseaux `dashboard-internal` et
+- `docker-compose.yml` : base pour le local, `forge-dashboard` + `postgres:17` (réseaux `dashboard-internal` et
   `reverseproxy_default`). `compose.local.yml` (non commité) pour la lancer en local.
 - `.forgejo/workflows/build-deploy.yml` : runner `vidocq-dind` + catthehacker + détection `DOCKER_HOST`,
   `./mvnw verify` (les tests conditionnent l'image), push
-  `registry.vidocq.dev/vidocq-tools/forge-dashboard:0.2.0-SNAPSHOT` et `main-<sha7>`, webhook Portainer.
+  `registry.vidocq.dev/vidocq-tools/forge-dashboard:0.2.0-SNAPSHOT` et `main-<sha7>`. Le serveur tire l'image toutes les 5 minutes ;
+  la CI n'appelle rien.
 - Déploiement et push : uniquement avec l'accord explicite de l'utilisateur.
