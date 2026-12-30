@@ -20,7 +20,13 @@ COPY forge-dashboard-app/target/forge-dashboard-app-*/ /app/
 RUN chmod -R a+rX /app && chmod 755 /app/bin/forge-dashboard-app.sh
 WORKDIR /app
 
-ENV JAVA_OPTS="-Dvaadin.productionMode=true"
+# The heap is 70 % of the container's memory (the JVM default, 25 %, is 256 MiB in 1 GiB). When it runs out the process
+# exits, and the restart policy brings the service back: a JVM that survives an OutOfMemoryError stays up and answers
+# nothing (the 502 of 2026-12-30). The dump goes to /dumps, the one that holds the OAuth tokens in memory: never
+# publish it; it is overwritten by none, so empty the directory after reading one.
+RUN mkdir /dumps && chown dashboard /dumps
+ENV JAVA_OPTS="-Dvaadin.productionMode=true -XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError \
+ -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/dumps"
 
 USER dashboard
 EXPOSE 8080
