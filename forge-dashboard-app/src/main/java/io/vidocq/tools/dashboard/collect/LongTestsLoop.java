@@ -1,0 +1,143 @@
+package io.vidocq.tools.dashboard.collect;
+
+import io.vidocq.tools.dashboard.domain.FuzzRun;
+import io.vidocq.tools.dashboard.domain.LongRun;
+import io.vidocq.tools.dashboard.domain.LongRuns;
+import io.vidocq.tools.dashboard.domain.RawCommit;
+import io.vidocq.tools.dashboard.forge.ForgeApi;
+import io.vidocq.tools.dashboard.forge.ForgeEntry;
+import io.vidocq.tools.dashboard.forge.ForgeNotFoundException;
+import io.vidocq.tools.dashboard.live.LongTestsSnapshot;
+import io.vidocq.tools.dashboard.live.LongTestsState;
+import io.vidocq.tools.dashboard.store.StatsQueries;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+/**
+ * The long tests loop (10 min): the soak and bench results, one JSON file each in {@code dashboard/soak/} and {@code
+ * dashboard/bench/} of the benchmarks repository ({@code DASHBOARD_LONGTESTS_REPO}), and the latest runs of the nightly
+ * fuzz job, from the run records the collector already keeps. The files are read again only when the repository's main
+ * moves, at that commit; the fuzz runs at every pass. In memory only: the first pass after a start reads everything.
+ * <p>
+ * A repository the token cannot read (a 404) makes the tab say so, and the pass succeeds; a missing folder is an empty
+ * list. Any other failure fails the pass and keeps the last snapshot.
+ */
+@ApplicationScoped
+public class LongTestsLoop {
+
+    private static final System.Logger LOG = System.getLogger(LongTestsLoop.class.getName());
+    static final String BRANCH = "main";
+    static final String SOAK = "soak";
+    static final String BENCH = "bench";
+    /** Runs kept of each kind: the tab is a summary, the reports hold the rest. */
+    static final int KEPT = 10;
+    /** The job of the nightly fuzz workflow. */
+    static final String FUZZ_JOB = "fuzz";
+
+    private final ForgeApi forge;
+    private final LongTestsState state;
+    private final Clock clock;
+    private final Supplier<List<FuzzRun>> fuzzRuns;
+
+    @Inject
+    @ConfigProperty(name = "DASHBOARD_LONGTESTS_REPO", defaultValue = "Vidocq/vidocq-benchmarks")
+    String resultsRepo;
+
+    /** The repository whose nightly fuzz job is shown, and the one the commits belong to. */
+    @Inject
+    @ConfigProperty(name = "DASHBOARD_LONGTESTS_MONOREPO", defaultValue = "Vidocq/vidocq")
+    String monorepo;
+
+    /** Touched by the loop's own thread only. */
+    private String head;
+    private List<LongRun> soaks = List.of();
+    private List<LongRun> benches = List.of();
+
+    @Inject
+    public LongTestsLoop(ForgeApi forge, LongTestsState state, Clock clock, StatsQueries stats) {
+        this.forge = forge;
+        this.state = state;
+        this.clock = clock;
+        // the monorepo is configuration, read when the supplier runs, after the injection
+        this.fuzzRuns = () -> {
+            Repo mono = Repo.of(this.monorepo);
+            return stats.lastRuns(mono.owner(), mono.name(), FUZZ_JOB, KEPT);
+        };
+    }
+
+    /** For the tests: the fuzz runs and the repositories given. */
+    LongTestsLoop(ForgeApi forge, LongTestsState state, Clock clock, Supplier<List<FuzzRun>> fuzzRuns,
+                  String resultsRepo, String monorepo) {
+        this.forge = forge;
+        this.state = state;
+        this.clock = clock;
+        this.fuzzRuns = fuzzRuns;
+        this.resultsRepo = resultsRepo;
+        this.monorepo = monorepo;
+    }
+
+    public synchronized void tick() {
+        List<FuzzRun> fuzz = fuzzRuns.get();
+        Repo repo = Repo.of(resultsRepo);
+        Optional<RawCommit> latest;
+        try {
+            latest = forge.latestCommit(repo.owner(), repo.name(), BRANCH);
+        } catch (ForgeNotFoundException hidden) {
+            latest = Optional.empty();
+        }
+        if (latest.isEmpty()) {
+            state.set(new LongTestsSnapshot(LongTestsSnapshot.Status.NO_ACCESS, resultsRepo, monorepo, List.of(),
+                    List.of(), fuzz, clock.instant()));
+            return;
+        }
+        String sha = latest.get().sha();
+        if (!sha.equals(head)) {
+            soaks = read(repo, sha, SOAK);
+            benches = read(repo, sha, BENCH);
+            LOG.log(System.Logger.Level.INFO, "Long test results of " + resultsRepo + " read at " + sha + ": "
+                    + soaks.size() + " soaks, " + benches.size() + " benches");
+            head = sha;
+        }
+        state.set(new LongTestsSnapshot(LongTestsSnapshot.Status.READY, resultsRepo, monorepo, soaks, benches, fuzz,
+                clock.instant()));
+    }
+
+    /** The newest {@link #KEPT} valid result files of {@code dashboard/<kind>/}; none if the folder does not exist. */
+    private List<LongRun> read(Repo repo, String sha, String kind) {
+        List<ForgeEntry> entries;
+        try {
+            entries = forge.listDirectory(repo.owner(), repo.name(), sha, "dashboard/" + kind);
+        } catch (ForgeNotFoundException none) {
+            return List.of();
+        }
+        List<LongRun> runs = new ArrayList<>();
+        for (ForgeEntry entry : entries) {
+            if (entry.directory() || !entry.name().endsWith(".json")) {
+                continue;
+            }
+            forge.readFile(repo.owner(), repo.name(), sha, entry.path())
+                    .flatMap(json -> LongRuns.parse(json, kind)).ifPresent(runs::add);
+        }
+        runs.sort(Comparator.comparing(LongRun::startedAt).reversed());
+        return runs.size() <= KEPT ? List.copyOf(runs) : List.copyOf(runs.subList(0, KEPT));
+    }
+
+    /** « owner/name ». */
+    private record Repo(String owner, String name) {
+        static Repo of(String ownerSlashName) {
+            int slash = ownerSlashName == null ? -1 : ownerSlashName.indexOf('/');
+            if (slash <= 0 || slash == ownerSlashName.length() - 1) {
+                throw new IllegalStateException("A repository is « owner/name », not « " + ownerSlashName + " »");
+            }
+            return new Repo(ownerSlashName.substring(0, slash), ownerSlashName.substring(slash + 1));
+        }
+    }
+}

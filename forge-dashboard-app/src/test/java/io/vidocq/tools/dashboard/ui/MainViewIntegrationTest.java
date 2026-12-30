@@ -98,12 +98,24 @@ class MainViewIntegrationTest {
         TestUi.run(Locale.FRENCH, () -> {
             MainView view = mainView();
             Component toggle = toggleRow(button(view, "Projets"));
-            assertEquals(List.of("Projets", "PR", "CI", "Commiters", "Stats", "Roadmap", "Sécurité"),
+            assertEquals(List.of("Projets", "PR", "CI", "Commiters", "Stats", "Roadmap", "Sécurité", "Tests"),
                     toggle.getChildren().map(b -> ((Button) b).getText()).toList());
 
             button(view, "PR").click();
 
             assertTrue(descendants(view).anyMatch(PullsPanel.class::isInstance), "the PR tab is shown");
+        });
+    }
+
+    /** The tests tab shows the long tests, the same for every org: no org tabs. */
+    @Test
+    void theTestsTabShowsTheLongTests() {
+        TestUi.run(Locale.FRENCH, () -> {
+            MainView view = mainView();
+
+            button(view, "Tests").click();
+
+            assertTrue(descendants(view).anyMatch(LongTestsPanel.class::isInstance), "the tests tab is shown");
         });
     }
 

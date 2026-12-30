@@ -1,6 +1,7 @@
 package io.vidocq.tools.dashboard.store;
 
 import io.vidocq.tools.dashboard.domain.CommitKind;
+import io.vidocq.tools.dashboard.domain.FuzzRun;
 import io.vidocq.tools.dashboard.domain.Interval;
 import io.vidocq.tools.dashboard.domain.JobKey;
 import io.vidocq.tools.dashboard.domain.JobRunnerKey;
@@ -49,6 +50,11 @@ public class StatsQueries {
                  WHERE org = ? AND stopped_at > ? AND status = 'success'
                    AND job_name IS NOT NULL) runs
              WHERE recent <= ?""";
+
+    private static final String LAST_RUNS = """
+            SELECT commit_sha, started_at, stopped_at, status, html_url FROM job_execution
+             WHERE org = ? AND repo = ? AND job_name = ?
+             ORDER BY started_at DESC LIMIT ?""";
 
     private static final String LAST_SUCCESSES_PER_RUNNER = """
             SELECT repo, job_name, runner_id, round(extract(epoch FROM stopped_at - started_at) * 1000) FROM (
@@ -236,6 +242,12 @@ public class StatsQueries {
         return update("DELETE FROM job_execution WHERE stopped_at < ?", at(jobsBefore))
                 + update("DELETE FROM runner_status_change WHERE changed_at < ?", at(jobsBefore))
                 + update("DELETE FROM queue_sample WHERE minute < ?", at(queueBefore));
+    }
+
+    /** The latest {@code limit} runs of the job {@code jobName} of {@code owner/repo}, newest first. */
+    public List<FuzzRun> lastRuns(String owner, String repo, String jobName, int limit) {
+        return query(LAST_RUNS, List.of(owner, repo, jobName, limit),
+                rs -> new FuzzRun(rs.getString(1), instant(rs, 2), instant(rs, 3), rs.getString(4), rs.getString(5)));
     }
 
     /**

@@ -379,6 +379,38 @@ class StoreIntegrationTest {
         assertNotNull(read.getStartedAt());
     }
 
+    /** The latest runs of one job of one repository, newest first, ten at most; the others' jobs stay out. */
+    @Test
+    void lastRunsOfAJobAreTheNewestOnesOfItsRepository() {
+        for (int i = 0; i < 12; i++) {
+            var j = job(500 + i, "Vidocq", now.minus(Duration.ofDays(12 - i)), now.minus(Duration.ofDays(12 - i)).plusSeconds(3600));
+            j.setRepo("vidocq");
+            j.setJobName("fuzz");
+            j.setCommitSha("c" + i);
+            j.setHtmlUrl("https://codefloe.com/Vidocq/vidocq/actions/runs/" + i);
+            jobs.save(j);
+        }
+        var other = job(600, "Vidocq", now, now.plusSeconds(60));
+        other.setRepo("vidocq");
+        other.setJobName("producer");
+        jobs.save(other);
+        var running = job(601, "Vidocq", now.minusSeconds(60), null);
+        running.setRepo("vidocq");
+        running.setJobName("fuzz");
+        running.setCommitSha("crun");
+        jobs.save(running);
+
+        List<io.vidocq.tools.dashboard.domain.FuzzRun> runs = stats.lastRuns("Vidocq", "vidocq", "fuzz", 10);
+
+        assertEquals(10, runs.size());
+        assertEquals("crun", runs.getFirst().commit());
+        assertEquals("running", runs.getFirst().status());
+        assertNull(runs.getFirst().stoppedAt());
+        assertEquals("c11", runs.get(1).commit());
+        assertEquals("success", runs.get(1).status());
+        assertEquals("https://codefloe.com/Vidocq/vidocq/actions/runs/11", runs.get(1).url());
+    }
+
     private static JobExecution job(long taskId, String org, Instant startedAt, Instant stoppedAt) {
         var j = new JobExecution();
         j.setTaskId(taskId);

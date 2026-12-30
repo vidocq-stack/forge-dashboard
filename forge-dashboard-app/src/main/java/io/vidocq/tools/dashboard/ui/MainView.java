@@ -50,7 +50,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The dashboard: one tab per tracked org, the toggle {@code Projects | PR | CI | Committers | Stats | Roadmap | Security} in the middle of the header,
+ * The dashboard: one tab per tracked org, the toggle {@code Projects | PR | CI | Committers | Stats | Roadmap | Security | Tests} in the middle of the header,
  * the freshness badge and the user menu on the right, and the panel of the current view for the current org below.
  * The view, the period, the org tab and the language come back from the user's preferences; each change is saved. The
  * language is the browser's (Vaadin picks it among the dashboard's) unless the user chose one in the avatar menu. On a
@@ -78,6 +78,7 @@ public class MainView extends VerticalLayout {
     private final Instance<CommittersPanel> committers;
     private final Instance<StatsPanel> statistics;
     private final Instance<SecurityPanel> security;
+    private final Instance<LongTestsPanel> longTests;
     private final Instance<RoadmapPanel> roadmap;
     private final Optional<DashboardUser> user;
     private final Messages messages;
@@ -106,7 +107,7 @@ public class MainView extends VerticalLayout {
     public MainView(ChangeBus bus, UserPrefs prefs, OrgRegistry orgs, CollectorScheduler collector, Clock clock,
             Instance<ProjectsPanel> projects, Instance<PullsPanel> pulls, Instance<CiPanel> ci,
             Instance<CommittersPanel> committers, Instance<StatsPanel> statistics, Instance<SecurityPanel> security,
-            Instance<RoadmapPanel> roadmap,
+            Instance<RoadmapPanel> roadmap, Instance<LongTestsPanel> longTests,
             OrgAdmin admin, LoginAddresses addresses) {
         this.prefs = prefs;
         this.addresses = addresses;
@@ -118,6 +119,7 @@ public class MainView extends VerticalLayout {
         this.committers = committers;
         this.statistics = statistics;
         this.security = security;
+        this.longTests = longTests;
         this.roadmap = roadmap;
         this.collector = collector;
         this.user = CurrentUser.get();
@@ -178,7 +180,8 @@ public class MainView extends VerticalLayout {
         refreshTabs();
         LiveBinding.bind(this, bus, e -> e instanceof ChangeEvent.OrgsChanged, this::refreshTabs);
         for (Class<? extends ChangeEvent> done : List.of(ChangeEvent.SecurityChanged.class,
-                ChangeEvent.RoadmapChanged.class, ChangeEvent.PullsChanged.class)) {
+                ChangeEvent.RoadmapChanged.class, ChangeEvent.LongTestsChanged.class,
+                ChangeEvent.PullsChanged.class)) {
             LiveBinding.bind(this, bus, done::isInstance, () -> rescanDone(done));
         }
         addAttachListener(e -> {
@@ -239,6 +242,8 @@ public class MainView extends VerticalLayout {
             panel.narrow(narrow);
         } else if (shown instanceof RoadmapPanel panel) {
             panel.narrow(narrow);
+        } else if (shown instanceof LongTestsPanel panel) {
+            panel.narrow(narrow);
         }
     }
 
@@ -285,6 +290,7 @@ public class MainView extends VerticalLayout {
         Rescan outcome = switch (current.view()) {
             case SECURITY -> collector.rescanSecurity();
             case ROADMAP -> collector.rescanRoadmap();
+            case TESTS -> collector.rescanLongTests();
             default -> collector.rescanPulls(org);
         };
         startProgress(outcome);
@@ -325,6 +331,7 @@ public class MainView extends VerticalLayout {
         rescanAwaits = switch (current.view()) {
             case SECURITY -> ChangeEvent.SecurityChanged.class;
             case ROADMAP -> ChangeEvent.RoadmapChanged.class;
+            case TESTS -> ChangeEvent.LongTestsChanged.class;
             default -> ChangeEvent.PullsChanged.class;
         };
         rescanProgress.setVisible(true);
@@ -343,6 +350,7 @@ public class MainView extends VerticalLayout {
         return messages.text(switch (current.view()) {
             case SECURITY -> "header.rescan.security.hint";
             case ROADMAP -> "header.rescan.roadmap.hint";
+            case TESTS -> "header.rescan.tests.hint";
             default -> "header.rescan.hint";
         });
     }
@@ -445,10 +453,12 @@ public class MainView extends VerticalLayout {
     private void showContent() {
         content.removeAll();
         shown = null;
-        // the roadmap and the security scans are the same for every org: nothing to choose there
-        orgTabs.setVisible(current.view() != ViewMode.SECURITY && current.view() != ViewMode.ROADMAP);
+        // the roadmap, the security scans and the long tests are the same for every org: nothing to choose there
+        orgTabs.setVisible(current.view() != ViewMode.SECURITY && current.view() != ViewMode.ROADMAP
+                && current.view() != ViewMode.TESTS);
         rescan.setVisible(org != null && (current.view() == ViewMode.PROJECTS || current.view() == ViewMode.PULLS
-                || current.view() == ViewMode.ROADMAP || current.view() == ViewMode.SECURITY));
+                || current.view() == ViewMode.ROADMAP || current.view() == ViewMode.SECURITY
+                || current.view() == ViewMode.TESTS));
         if (rescan.isEnabled()) {
             rescan.getElement().setAttribute("title", rescanHint());
         }
@@ -468,6 +478,7 @@ public class MainView extends VerticalLayout {
             case STATS -> statistics.get().forOrg(org, current.periodDays(), days -> save(current.withPeriodDays(days)));
             case ROADMAP -> roadmap.get().narrow(narrow).forView();
             case SECURITY -> security.get().narrow(narrow).forView();
+            case TESTS -> longTests.get().narrow(narrow).forView();
         };
         content.add(shown);
     }
