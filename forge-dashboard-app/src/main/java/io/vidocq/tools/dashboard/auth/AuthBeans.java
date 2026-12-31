@@ -1,6 +1,6 @@
 package io.vidocq.tools.dashboard.auth;
 
-import io.vidocq.cervantes.api.JwtValidator;
+import io.vidocq.microprofile.cervantes.api.JwtValidator;
 import io.vidocq.tools.dashboard.domain.TrustedProxies;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;

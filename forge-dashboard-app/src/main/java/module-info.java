@@ -2,19 +2,19 @@
  * forge-dashboard: projects, CI runners and committers of the Vidocq CodeFloe organisations, in Vaadin on Vidocq.
  */
 module io.vidocq.tools.dashboard {
-    requires io.vidocq.runtime.extensions.jakartaee.web.foy;
-    requires io.vidocq.foy.api;
-    requires io.vidocq.vauban.api;
+    requires io.vidocq.runtime.extensions.jakartaee.foy;
+    requires io.vidocq.jakartaee.foy.api;
+    requires io.vidocq.jakartaee.vauban.api;
     requires jakarta.servlet;
     requires jakarta.ws.rs;
-    requires io.vidocq.runtime.extensions.jakartaee.web.vaadin;
+    requires io.vidocq.runtime.extensions.externals.vaadin;
     requires io.vidocq.runtime.extensions.microprofile.ravel;
     requires io.vidocq.runtime.extensions.microprofile.cyrano;
     requires io.vidocq.runtime.extensions.microprofile.cervantes;
     requires java.net.http;
-    requires io.vidocq.runtime.extensions.jakartaee.web.mansart.pool;
-    requires io.vidocq.runtime.extensions.jakartaee.web.mansart.data;
-    requires io.vidocq.runtime.extensions.jakartaee.web.mansart.transactions;
+    requires io.vidocq.runtime.extensions.jakartaee.mansart.pool;
+    requires io.vidocq.runtime.extensions.jakartaee.mansart.data;
+    requires io.vidocq.runtime.extensions.jakartaee.mansart.transactions;
     requires io.vidocq.runtime.extensions.essentials.migration.vdsmlt;
     // VidocqBootstrap, for the tests that start the application in process.
     requires io.vidocq.runtime.core;

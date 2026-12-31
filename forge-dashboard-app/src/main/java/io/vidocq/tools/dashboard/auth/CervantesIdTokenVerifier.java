@@ -1,7 +1,7 @@
 package io.vidocq.tools.dashboard.auth;
 
-import io.vidocq.cervantes.api.JwtValidationException;
-import io.vidocq.cervantes.api.JwtValidator;
+import io.vidocq.microprofile.cervantes.api.JwtValidationException;
+import io.vidocq.microprofile.cervantes.api.JwtValidator;
 import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.util.Set;
