@@ -115,6 +115,25 @@ class LongTestsLoopTest {
         assertEquals(T0, snapshot.readAt());
     }
 
+    /** The benches keep their whole history (the figures draw their course from it); the soaks keep the newest ten. */
+    @Test
+    void theBenchesKeepTheirHistoryAndTheSoaksTheNewestTen() {
+        for (int i = 1; i <= 15; i++) {
+            String day = String.format("202612%02d", i);
+            String sha = String.format("%010d", i);
+            String start = String.format("2026-12-%02dT10:00:00Z", i);
+            put("h1", "bench", day + "-1000-" + sha + "-w.json", file("bench", sha, start));
+            put("h1", "soak", day + "-1000-" + sha + "-w.json", file("soak", sha, start));
+        }
+
+        loop.tick();
+
+        LongTestsSnapshot snapshot = state.snapshot();
+        assertEquals(15, snapshot.benches().size());
+        assertEquals(LongTestsLoop.KEPT, snapshot.soaks().size());
+        assertEquals("0000000015", snapshot.benches().get(0).commit());
+    }
+
     /** A file saying it is a bench, in the soak folder, is somebody's mistake. */
     @Test
     void aFileOfTheWrongKindIsNotShown() {

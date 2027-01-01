@@ -42,6 +42,9 @@ public class LongTestsLoop {
     static final String BENCH = "bench";
     /** Runs kept of each kind: the tab is a summary, the reports hold the rest. */
     static final int KEPT = 10;
+
+    /** The benches kept: their figures draw a course over the runs of a same bench, so they keep their history. */
+    static final int BENCH_HISTORY = 200;
     /** The job of the nightly fuzz workflow. */
     static final String FUZZ_JOB = "fuzz";
 
@@ -115,8 +118,8 @@ public class LongTestsLoop {
         }
         String sha = latest.get().sha();
         if (!sha.equals(head)) {
-            soaks = read(repo, sha, SOAK);
-            benches = read(repo, sha, BENCH);
+            soaks = read(repo, sha, SOAK, KEPT);
+            benches = read(repo, sha, BENCH, BENCH_HISTORY);
             LOG.log(System.Logger.Level.INFO, "Long test results of " + resultsRepo + " read at " + sha + ": "
                     + soaks.size() + " soaks, " + benches.size() + " benches");
             head = sha;
@@ -139,8 +142,8 @@ public class LongTestsLoop {
         return found;
     }
 
-    /** The newest {@link #KEPT} valid result files of {@code dashboard/<kind>/}; none if the folder does not exist. */
-    private List<LongRun> read(Repo repo, String sha, String kind) {
+    /** The newest {@code keep} valid result files of {@code dashboard/<kind>/}; none if the folder does not exist. */
+    private List<LongRun> read(Repo repo, String sha, String kind, int keep) {
         List<ForgeEntry> entries;
         try {
             entries = forge.listDirectory(repo.owner(), repo.name(), sha, "dashboard/" + kind);
@@ -160,7 +163,7 @@ public class LongTestsLoop {
             }
         }
         runs.sort(Comparator.comparing(LongRun::startedAt).reversed());
-        return runs.size() <= KEPT ? List.copyOf(runs) : List.copyOf(runs.subList(0, KEPT));
+        return runs.size() <= keep ? List.copyOf(runs) : List.copyOf(runs.subList(0, keep));
     }
 
     /** « owner/name ». */

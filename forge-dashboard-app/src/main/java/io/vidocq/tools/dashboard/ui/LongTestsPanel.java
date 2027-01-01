@@ -36,6 +36,8 @@ import java.util.Locale;
 @Dependent
 public class LongTestsPanel extends Div {
 
+    /** The runs of a kind listed; the bench figures draw their course from all the runs the snapshot holds. */
+    private static final int SHOWN = 10;
     private static final DateTimeFormatter READ_AT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", Locale.ROOT)
             .withZone(ZoneOffset.UTC);
 
@@ -239,7 +241,7 @@ public class LongTestsPanel extends Div {
                 source.setText(messages.text("tests.source", snapshot.repo(), READ_AT.format(snapshot.readAt())));
                 show(fuzz, fuzzEmpty, snapshot.fuzz());
                 show(soaks, soaksEmpty, snapshot.soaks());
-                show(benches, benchesEmpty, snapshot.benches());
+                show(benches, benchesEmpty, snapshot.benches().stream().limit(SHOWN).toList());
                 List<BenchFigures.Row> rows = BenchFigures.rows(snapshot.benches());
                 figures.setItems(rows);
                 figuresSection.setVisible(!rows.isEmpty());

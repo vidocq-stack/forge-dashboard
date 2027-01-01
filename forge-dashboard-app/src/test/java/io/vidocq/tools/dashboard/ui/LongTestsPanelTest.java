@@ -83,6 +83,26 @@ class LongTestsPanelTest {
                         .getFirst())).getElement().getAttribute("title"));
     }
 
+    /** The list shows the newest ten runs; the figures and their course use the whole history. */
+    @Test
+    @SuppressWarnings("unchecked")
+    void theBenchListShowsTenRunsWhileTheCourseUsesThemAll() {
+        List<LongRun> benches = new java.util.ArrayList<>();
+        for (int i = 12; i >= 1; i--) {
+            benches.add(new LongRun("bench", "jsp", "a" + String.format("%09d", i), START.plusSeconds(86_400L * i),
+                    null, LongRun.Verdict.INFO, null, "",
+                    List.of(new LongRun.Figure("p99", i + " ms", null, (double) i, "ms")), null));
+        }
+        LongTestsPanel panel = panel(new LongTestsSnapshot(LongTestsSnapshot.Status.READY, REPO, MONO,
+                List.of(soak()), benches, List.of(fuzz()), READ));
+
+        List<Grid<?>> grids = grids(panel);
+        assertEquals(10L, ((Grid<LongRun>) grids.get(2)).getGenericDataView().getItems().count());
+        var row = ((Grid<io.vidocq.tools.dashboard.ui.model.BenchFigures.Row>) grids.get(3)).getGenericDataView()
+                .getItems().findFirst().orElseThrow();
+        assertEquals(12, row.course().size());
+    }
+
     @Test
     void waitingUntilTheFirstPass() {
         assertTrue(texts(panel(LongTestsSnapshot.WAITING)).contains("Lecture des tests longs…"));
