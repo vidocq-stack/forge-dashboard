@@ -69,8 +69,8 @@ public class LongTestsPanel extends Div {
         configure(soaks);
         configure(benches);
         configureFigures();
-        fuzzSection.add(Parts.section(messages.text("tests.fuzz.title")), Parts.muted(messages.text("tests.fuzz.about")),
-                Parts.muted(messages.text("tests.fuzz.note")), fuzz, fuzzEmpty);
+        fuzzSection.add(Parts.section(messages.text("tests.fuzz.title")), Parts.muted(messages.text("tests.fuzz.about") + " "
+                + messages.text("tests.fuzz.note")), fuzz, fuzzEmpty);
         figuresSection.add(Parts.section(messages.text("tests.figures.title")),
                 Parts.muted(messages.text("tests.figures.about")), figures);
         resultsSection.add(source, Parts.section(messages.text("tests.soak.title")),
