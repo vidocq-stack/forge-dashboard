@@ -56,6 +56,14 @@ public class LongTestsLoop {
     @ConfigProperty(name = "DASHBOARD_LONGTESTS_MONOREPO", defaultValue = "Vidocq/vidocq")
     String monorepo;
 
+    /**
+     * The folder where a runner outside the forge leaves one result file per nightly fuzz run. Absent or empty: no such
+     * runs, the folder may be mounted after the dashboard starts.
+     */
+    @Inject
+    @ConfigProperty(name = "DASHBOARD_FUZZ_DIR", defaultValue = "/data/fuzz")
+    String fuzzDir;
+
     /** Touched by the loop's own thread only. */
     private String head;
     private List<LongRun> soaks = List.of();
@@ -69,7 +77,8 @@ public class LongTestsLoop {
         // the monorepo is configuration, read when the supplier runs, after the injection
         this.fuzzRuns = () -> {
             Repo mono = Repo.of(this.monorepo);
-            return stats.lastRuns(mono.owner(), mono.name(), FUZZ_JOB, KEPT);
+            return FuzzFiles.merge(stats.lastRuns(mono.owner(), mono.name(), FUZZ_JOB, KEPT),
+                    FuzzFiles.read(this.fuzzDir, KEPT), KEPT);
         };
     }
 
