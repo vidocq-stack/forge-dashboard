@@ -12,6 +12,9 @@ module io.vidocq.tools.dashboard {
     requires io.vidocq.runtime.extensions.microprofile.cyrano;
     requires io.vidocq.runtime.extensions.microprofile.cervantes;
     requires java.net.http;
+    // MemoryWatch: the JVM's memory, threads and collector.
+    requires java.management;
+    requires jdk.management;
     requires io.vidocq.runtime.extensions.jakartaee.mansart.pool;
     requires io.vidocq.runtime.extensions.jakartaee.mansart.data;
     requires io.vidocq.runtime.extensions.jakartaee.mansart.transactions;

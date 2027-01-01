@@ -29,6 +29,11 @@ public class ChangeBus {
         return () -> listeners.remove(listener);
     }
 
+    /** How many listeners are subscribed: one per open page, plus the few the application keeps. */
+    public int listenerCount() {
+        return listeners.size();
+    }
+
     public void publish(ChangeEvent event) {
         for (Consumer<ChangeEvent> listener : listeners) {
             Thread.ofVirtual().name("change-bus").start(() -> deliver(listener, event));
