@@ -75,6 +75,21 @@ class LongTestsLoopTest {
                 state.snapshot().versions());
     }
 
+    /** The version a file states wins, and is there when the forge no longer knows the commit. */
+    @Test
+    void aVersionStatedInTheFileWinsOverTheCommit() {
+        put("h1", "soak", "20261220-1000-aaaaaaaaaa-r.json",
+                file("soak", "aaaaaaaaaa", "2026-12-20T10:00:00Z").replace("\"verdict\"", "\"version\":\"0.6.0-SNAPSHOT\",\"verdict\""));
+        put("h1", "soak", "20261221-1000-bbbbbbbbbb-r.json",
+                file("soak", "bbbbbbbbbb", "2026-12-21T10:00:00Z").replace("\"verdict\"", "\"version\":\"0.6.0-SNAPSHOT\",\"verdict\""));
+        forge.files.put("Vidocq/vidocq@bbbbbbbbbb:pom.xml", "<project><version>9.9.9</version></project>");
+
+        loop.tick();
+
+        assertEquals(java.util.Map.of("aaaaaaaaaa", "0.6.0-SNAPSHOT", "bbbbbbbbbb", "0.6.0-SNAPSHOT"),
+                state.snapshot().versions());
+    }
+
     @Test
     void waitingBeforeThePass() {
         assertEquals(LongTestsSnapshot.Status.WAITING, state.snapshot().status());

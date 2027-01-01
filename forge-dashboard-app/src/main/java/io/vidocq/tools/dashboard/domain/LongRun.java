@@ -15,9 +15,10 @@ import java.util.List;
  * @param headline   one line, 120 characters at most, possibly empty
  * @param figures    6 at most
  * @param report     an http(s) link to the report, {@code null} when absent or not a web link
+ * @param version    the Vidocq version the file states, {@code null} when it does not: it wins over the one read from the commit
  */
 public record LongRun(String kind, String name, String commit, Instant startedAt, Instant finishedAt, Verdict verdict,
-                      String host, String headline, List<Figure> figures, String report) {
+                      String host, String headline, List<Figure> figures, String report, String version) {
 
     public enum Verdict {
         PASSED, FAILED,
@@ -31,5 +32,11 @@ public record LongRun(String kind, String name, String commit, Instant startedAt
 
     public LongRun {
         figures = List.copyOf(figures);
+    }
+
+    /** Without a stated version. */
+    public LongRun(String kind, String name, String commit, Instant startedAt, Instant finishedAt, Verdict verdict,
+                   String host, String headline, List<Figure> figures, String report) {
+        this(kind, name, commit, startedAt, finishedAt, verdict, host, headline, figures, report, null);
     }
 }

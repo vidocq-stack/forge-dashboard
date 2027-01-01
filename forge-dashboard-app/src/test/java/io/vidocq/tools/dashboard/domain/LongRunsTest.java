@@ -26,6 +26,16 @@ class LongRunsTest {
              "report": "https://codefloe.com/Vidocq/vidocq/src/branch/main/BENCH.md#soak"}""";
 
     @Test
+    void aStatedVersionIsKeptWhenItLooksLikeOne() {
+        assertEquals("0.6.0-SNAPSHOT",
+                LongRuns.parse(SOAK.replace("\"host\"", "\"version\": \"0.6.0-SNAPSHOT\", \"host\""), "soak")
+                        .orElseThrow().version());
+        assertNull(LongRuns.parse(SOAK.replace("\"host\"", "\"version\": \"<b>x</b>\", \"host\""), "soak")
+                .orElseThrow().version());
+        assertNull(LongRuns.parse(SOAK, "soak").orElseThrow().version());
+    }
+
+    @Test
     void aResultFileIsRead() {
         LongRun run = LongRuns.parse(SOAK, "soak").orElseThrow();
 

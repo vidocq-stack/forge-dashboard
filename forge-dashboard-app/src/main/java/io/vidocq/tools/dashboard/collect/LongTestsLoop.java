@@ -17,10 +17,12 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * The long tests loop (10 min): the soak and bench results, one JSON file each in {@code dashboard/soak/} and {@code
@@ -130,7 +132,11 @@ public class LongTestsLoop {
         soaks.forEach(r -> commits.add(r.commit()));
         benches.forEach(r -> commits.add(r.commit()));
         fuzz.forEach(r -> commits.add(r.commit()));
-        return versions.of(mono.owner(), mono.name(), commits);
+        Map<String, String> found = new HashMap<>(versions.of(mono.owner(), mono.name(), commits));
+        // a version the file states names what was tested when the commit is gone from the forge (a rebased branch)
+        Stream.concat(soaks.stream(), benches.stream()).filter(r -> r.version() != null)
+                .forEach(r -> found.put(r.commit(), r.version()));
+        return found;
     }
 
     /** The newest {@link #KEPT} valid result files of {@code dashboard/<kind>/}; none if the folder does not exist. */

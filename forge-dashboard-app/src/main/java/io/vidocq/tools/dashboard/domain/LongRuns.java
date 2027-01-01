@@ -25,11 +25,13 @@ public final class LongRuns {
 
     /** The raw file. */
     public record Raw(String kind, String name, String commit, String startedAt, String finishedAt, String verdict,
-                      String host, String headline, List<RawFigure> figures, String report) {
+                      String host, String headline, List<RawFigure> figures, String report, String version) {
     }
 
     public record RawFigure(String label, String text, Double value, String unit, Double deltaPct) {
     }
+
+    private static final Pattern VERSION = Pattern.compile("[0-9A-Za-z][0-9A-Za-z.+_-]{0,39}");
 
     private LongRuns() {
     }
@@ -38,6 +40,11 @@ public final class LongRuns {
      * @param json         the content of the file
      * @param expectedKind the kind of the folder it was found in: a file that says another kind is refused
      */
+    /** A version as a pom writes it, or {@code null}: anything else is not shown. */
+    private static String version(String text) {
+        return text != null && VERSION.matcher(text.strip()).matches() ? text.strip() : null;
+    }
+
     public static Optional<LongRun> parse(String json, String expectedKind) {
         Raw raw;
         try {
@@ -57,7 +64,7 @@ public final class LongRuns {
         return Optional.of(new LongRun(raw.kind(), cut(raw.name(), TEXT_MAX), raw.commit().toLowerCase(Locale.ROOT),
                 started, instant(raw.finishedAt()), verdict, blank(raw.host()) ? null : cut(raw.host(), TEXT_MAX),
                 raw.headline() == null ? "" : cut(raw.headline(), HEADLINE_MAX), figures(raw.figures()),
-                webLink(raw.report())));
+                webLink(raw.report()), version(raw.version())));
     }
 
     private static List<LongRun.Figure> figures(List<RawFigure> raw) {
