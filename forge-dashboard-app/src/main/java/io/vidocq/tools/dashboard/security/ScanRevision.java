@@ -29,7 +29,8 @@ public record ScanRevision(Instant generatedAt, String commit, List<String> scop
     }
 
     public ScanRevision {
-        scope = scope == null ? List.of() : scope.stream().filter(Objects::nonNull).map(ScanRevision::strip).toList();
+        scope = scope == null ? List.of() : scope.stream().filter(Objects::nonNull).map(ScanRevision::strip)
+                .map(p -> ScanReports.current(p + "/")).map(ScanRevision::strip).toList();
     }
 
     /** The revision of a file; empty when it cannot be read. */

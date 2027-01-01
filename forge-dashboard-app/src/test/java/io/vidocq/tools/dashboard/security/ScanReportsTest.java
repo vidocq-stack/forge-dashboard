@@ -14,6 +14,29 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /** The files of a scan folder, read as {@code status.py} reads them. */
 class ScanReportsTest {
 
+    /** The monorepo merged the folders of the Jakarta EE runtime extensions (core, web) into one on 2026-12-31. */
+    private static final String EXTENSIONS = "vidocq-runtime/vidocq-runtime-extensions/";
+    private static final String OLD_CORE = EXTENSIONS + "vidocq-runtime-extensions-jakartaee-core/";
+    private static final String OLD_WEB = EXTENSIONS + "vidocq-runtime-extensions-jakartaee-web/";
+    private static final String NOW = EXTENSIONS + "vidocq-runtime-extensions-jakartaee/";
+
+    @Test
+    void aScanScopeUsesTheCurrentFolderOfARenamedRuntimeGroup() {
+        ScanRevision revision = ScanRevision.parse("{\"scope\": [\"" + OLD_CORE + "vidocq-runtime-cassini-rest-extension\","
+                + " \"" + OLD_WEB + "vidocq-runtime-foy-servlet-extension/\", \"" + EXTENSIONS
+                + "vidocq-runtime-extensions-microprofile/x\"]}").orElseThrow();
+        assertEquals(List.of(NOW + "vidocq-runtime-cassini-rest-extension", NOW + "vidocq-runtime-foy-servlet-extension",
+                EXTENSIONS + "vidocq-runtime-extensions-microprofile/x"), revision.scope());
+        assertTrue(revision.covers(NOW + "vidocq-runtime-foy-servlet-extension"));
+    }
+
+    @Test
+    void aFindingFileUsesTheCurrentFolderOfARenamedRuntimeGroup() {
+        List<Finding> found = ScanReports.findings("20261223", "{\"id\": \"F1\", \"severity\": \"high\", \"file\": \""
+                + OLD_WEB + "vidocq-runtime-foy-servlet-extension/src/A.java\", \"title\": \"t\"}", false);
+        assertEquals(NOW + "vidocq-runtime-foy-servlet-extension/src/A.java", found.getFirst().file());
+    }
+
     /** CLAUDE-SECURITY-<modules>-<date>-<time>: the date is the second-to-last part, whatever the modules. */
     @Test
     void theDateIsTheSecondToLastPart() {

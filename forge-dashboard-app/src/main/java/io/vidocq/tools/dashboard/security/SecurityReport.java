@@ -211,7 +211,10 @@ public record SecurityReport(List<ProfileStatus> profiles, Counts total, int com
                 units.add(new SecurityUnit(lastPart(c.path()), c.path(), profile, true));
                 continue;
             }
-            List<String> modules = runtimeModules != null ? runtimeModules : scans.stream()
+            List<String> modules = runtimeModules != null
+                    ? runtimeModules.stream().map(p -> ScanReports.current(p + "/")).map(p -> p.substring(0, p.length() - 1))
+                            .distinct().toList()
+                    : scans.stream()
                     .filter(s -> s.revision() != null).flatMap(s -> s.revision().scope().stream())
                     .filter(p -> !p.equals(c.path()) && ComponentMap.holds(c.path(), p)).distinct().toList();
             modules.stream().filter(p -> ComponentMap.holds(c.path(), p) && !p.equals(c.path()))

@@ -123,8 +123,12 @@ public class LongTestsLoop {
             if (entry.directory() || !entry.name().endsWith(".json")) {
                 continue;
             }
-            forge.readFile(repo.owner(), repo.name(), sha, entry.path())
-                    .flatMap(json -> LongRuns.parse(json, kind)).ifPresent(runs::add);
+            Optional<String> json = forge.readFile(repo.owner(), repo.name(), sha, entry.path());
+            Optional<LongRun> run = json.flatMap(text -> LongRuns.parse(text, kind));
+            run.ifPresent(runs::add);
+            if (json.isPresent() && run.isEmpty()) {
+                LOG.log(System.Logger.Level.WARNING, "Long test result file refused: " + entry.path());
+            }
         }
         runs.sort(Comparator.comparing(LongRun::startedAt).reversed());
         return runs.size() <= KEPT ? List.copyOf(runs) : List.copyOf(runs.subList(0, KEPT));

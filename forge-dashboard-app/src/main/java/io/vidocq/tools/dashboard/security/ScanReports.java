@@ -89,8 +89,18 @@ public final class ScanReports {
             }
             out.add(new Finding(date + "-" + raw.id(),
                     raw.severity() == null ? "" : raw.severity().toUpperCase(Locale.ROOT),
-                    raw.file() == null ? "" : raw.file(), raw.title() == null ? "" : raw.title()));
+                    raw.file() == null ? "" : current(raw.file()), raw.title() == null ? "" : raw.title()));
         }
         return out;
+    }
+
+    /**
+     * The path of a scan, as the monorepo names it now: its runtime extensions of Jakarta EE were one folder per
+     * profile ({@code …-jakartaee-core}, {@code …-jakartaee-web}) until 2026-12-31, and are one folder since.
+     * The scans written before keep the old names.
+     */
+    static String current(String path) {
+        return path.replace("vidocq-runtime-extensions-jakartaee-core/", "vidocq-runtime-extensions-jakartaee/")
+                .replace("vidocq-runtime-extensions-jakartaee-web/", "vidocq-runtime-extensions-jakartaee/");
     }
 }
