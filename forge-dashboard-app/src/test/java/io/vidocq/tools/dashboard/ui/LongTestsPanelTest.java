@@ -63,19 +63,39 @@ class LongTestsPanelTest {
         assertEquals("aaaaaaaaaa", ((Anchor) panel.commit("aaaaaaaaaaaa")).getText());
     }
 
+    /** Each kind says what it is, and the benches' figures come with their course over the runs. */
+    @Test
+    void theKindsAreExplainedAndTheBenchFiguresListed() {
+        LongRun older = new LongRun("bench", "jsp", "aaaaaaaaaa", START, START.plusSeconds(60), LongRun.Verdict.INFO,
+                null, "", List.of(new LongRun.Figure("p99", "4 ms", null, 4.0, "ms")), null);
+        LongRun newer = new LongRun("bench", "jsp", "bbbbbbbbbb", START.plusSeconds(86_400), null,
+                LongRun.Verdict.INFO, null, "", List.of(new LongRun.Figure("p99", "2 ms", -50.0, 2.0, "ms")), null);
+        LongTestsPanel panel = panel(new LongTestsSnapshot(LongTestsSnapshot.Status.READY, REPO, MONO,
+                List.of(soak()), List.of(newer, older), List.of(fuzz()), READ));
+
+        String all = String.join("\n", texts(panel));
+        assertTrue(all.contains("Le fuzzing envoie"), all);
+        assertTrue(all.contains("Un soak garde"), all);
+        assertTrue(all.contains("Un bench mesure"), all);
+        assertTrue(all.contains("Les chiffres du run le plus récent"), all);
+        assertEquals("4.0 → 2.0 ms",
+                ((Span) LongTestsPanel.course(io.vidocq.tools.dashboard.ui.model.BenchFigures.rows(List.of(newer, older))
+                        .getFirst())).getElement().getAttribute("title"));
+    }
+
     @Test
     void waitingUntilTheFirstPass() {
         assertTrue(texts(panel(LongTestsSnapshot.WAITING)).contains("Lecture des tests longs…"));
     }
 
-    /** Three tables, fuzzing first: what runs every night, then the soaks, then the benches. */
+    /** Four tables, fuzzing first: what runs every night, then the soaks, the benches and the bench figures. */
     @Test
     @SuppressWarnings("unchecked")
     void fuzzSoakAndBenchAreListed() {
         LongTestsPanel panel = panel(ready());
 
         List<Grid<?>> grids = grids(panel);
-        assertEquals(3, grids.size());
+        assertEquals(4, grids.size());
         assertEquals(List.of("Début", "Durée", "Commit", "Statut"),
                 grids.get(0).getColumns().stream().map(Grid.Column::getHeaderText).toList());
         assertEquals(List.of("Début", "Nom", "Durée", "Commit", "Verdict", "Résumé", ""),

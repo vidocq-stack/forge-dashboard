@@ -56,7 +56,7 @@ class LongRunsTest {
 
         assertEquals(2, figures.size());
         assertEquals(new LongRun.Figure("Requests", "38,148,112", null), figures.get(0));
-        assertEquals(new LongRun.Figure("p99", "2.84 ms", -1.5), figures.get(1));
+        assertEquals(new LongRun.Figure("p99", "2.84 ms", -1.5, 2.84, "ms"), figures.get(1));
     }
 
     /** A file in the folder of the soaks that says it is a bench is somebody's mistake: it is not shown. */

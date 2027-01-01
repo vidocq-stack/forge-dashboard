@@ -76,10 +76,15 @@ public final class LongRuns {
             String text = !blank(f.text()) ? f.text() : f.value() == null ? null
                     : number(f.value()) + (blank(f.unit()) ? "" : " " + f.unit());
             if (text != null) {
-                out.add(new LongRun.Figure(cut(f.label(), TEXT_MAX), cut(text, TEXT_MAX), f.deltaPct()));
+                out.add(new LongRun.Figure(cut(f.label(), TEXT_MAX), cut(text, TEXT_MAX), f.deltaPct(), finite(f.value()),
+                        blank(f.unit()) ? null : cut(f.unit(), TEXT_MAX)));
             }
         }
         return out;
+    }
+
+    private static Double finite(Double value) {
+        return value == null || value.isNaN() || value.isInfinite() ? null : value;
     }
 
     /** 41200.0 is « 41200 », 2.84 stays « 2.84 ». */

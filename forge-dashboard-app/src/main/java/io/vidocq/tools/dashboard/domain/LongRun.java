@@ -26,8 +26,16 @@ public record LongRun(String kind, String name, String commit, Instant startedAt
         INFO
     }
 
-    /** A figure: its label, the text shown and the change against the previous run in percent ({@code null} if none). */
-    public record Figure(String label, String text, Double deltaPct) {
+    /**
+     * A figure: its label, the text shown, the change against the previous run in percent ({@code null} if none), and
+     * its number and unit when the file gives them ({@code null} otherwise), which the course over the runs needs.
+     */
+    public record Figure(String label, String text, Double deltaPct, Double value, String unit) {
+
+        /** A figure without a number. */
+        public Figure(String label, String text, Double deltaPct) {
+            this(label, text, deltaPct, null, null);
+        }
     }
 
     public LongRun {

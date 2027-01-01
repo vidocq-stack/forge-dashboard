@@ -1,6 +1,7 @@
 package io.vidocq.tools.dashboard.ui;
 
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.Html;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.grid.GridVariant;
 import com.vaadin.flow.component.html.Anchor;
@@ -14,6 +15,7 @@ import io.vidocq.tools.dashboard.live.ChangeBus;
 import io.vidocq.tools.dashboard.live.ChangeEvent;
 import io.vidocq.tools.dashboard.live.LongTestsSnapshot;
 import io.vidocq.tools.dashboard.live.LongTestsState;
+import io.vidocq.tools.dashboard.ui.model.BenchFigures;
 import io.vidocq.tools.dashboard.ui.model.LongTestsModel;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
@@ -51,6 +53,8 @@ public class LongTestsPanel extends Div {
     private final Span soaksEmpty = Parts.muted("");
     private final Grid<LongRun> benches = new Grid<>();
     private final Span benchesEmpty = Parts.muted("");
+    private final Grid<BenchFigures.Row> figures = new Grid<>();
+    private final Div figuresSection = new Div();
     private final List<Grid.Column<?>> wideOnly = new ArrayList<>();
     private String monorepo;
     private Map<String, String> versions = Map.of();
@@ -64,10 +68,15 @@ public class LongTestsPanel extends Div {
         configureFuzz();
         configure(soaks);
         configure(benches);
-        fuzzSection.add(Parts.section(messages.text("tests.fuzz.title")), Parts.muted(messages.text("tests.fuzz.note")),
-                fuzz, fuzzEmpty);
-        resultsSection.add(source, Parts.section(messages.text("tests.soak.title")), soaks, soaksEmpty,
-                Parts.section(messages.text("tests.bench.title")), benches, benchesEmpty);
+        configureFigures();
+        fuzzSection.add(Parts.section(messages.text("tests.fuzz.title")), Parts.muted(messages.text("tests.fuzz.about")),
+                Parts.muted(messages.text("tests.fuzz.note")), fuzz, fuzzEmpty);
+        figuresSection.add(Parts.section(messages.text("tests.figures.title")),
+                Parts.muted(messages.text("tests.figures.about")), figures);
+        resultsSection.add(source, Parts.section(messages.text("tests.soak.title")),
+                Parts.muted(messages.text("tests.soak.about")), soaks, soaksEmpty,
+                Parts.section(messages.text("tests.bench.title")), Parts.muted(messages.text("tests.bench.about")),
+                benches, benchesEmpty, figuresSection);
         add(status, fuzzSection, resultsSection);
     }
 
@@ -113,6 +122,31 @@ public class LongTestsPanel extends Div {
                 null)).setHeader(messages.text("tests.col.verdict")).setAutoWidth(true).setFlexGrow(0);
         wideOnly.add(grid.addColumn(LongRun::headline).setHeader(messages.text("tests.col.summary")).setFlexGrow(1));
         wideOnly.add(grid.addComponentColumn(this::reportCell).setHeader("").setAutoWidth(true).setFlexGrow(0));
+    }
+
+    private void configureFigures() {
+        style(figures);
+        figures.addColumn(BenchFigures.Row::bench).setHeader(messages.text("tests.col.name")).setAutoWidth(true)
+                .setFlexGrow(0);
+        figures.addColumn(BenchFigures.Row::figure).setHeader(messages.text("tests.col.figure")).setAutoWidth(true)
+                .setFlexGrow(1);
+        figures.addColumn(BenchFigures.Row::latest).setHeader(messages.text("tests.col.latest")).setAutoWidth(true)
+                .setFlexGrow(0);
+        figures.addColumn(BenchFigures.Row::change).setHeader(messages.text("tests.col.change")).setAutoWidth(true)
+                .setFlexGrow(0);
+        figures.addComponentColumn(LongTestsPanel::course).setHeader(messages.text("tests.col.course"))
+                .setAutoWidth(true).setFlexGrow(0);
+    }
+
+    /** The course of a figure over the runs of its bench, a small line; nothing with a single run. */
+    static Component course(BenchFigures.Row row) {
+        if (row.course().isEmpty()) {
+            return new Span();
+        }
+        Span line = new Span(new Html(Sparkline.svg(row.course(), 90, 20)));
+        line.getElement().setAttribute("title", row.courseTitle());
+        line.getStyle().set("color", "var(--lumo-primary-color)");
+        return line;
     }
 
     private static void style(Grid<?> grid) {
@@ -206,6 +240,9 @@ public class LongTestsPanel extends Div {
                 show(fuzz, fuzzEmpty, snapshot.fuzz());
                 show(soaks, soaksEmpty, snapshot.soaks());
                 show(benches, benchesEmpty, snapshot.benches());
+                List<BenchFigures.Row> rows = BenchFigures.rows(snapshot.benches());
+                figures.setItems(rows);
+                figuresSection.setVisible(!rows.isEmpty());
             }
         }
     }
