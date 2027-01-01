@@ -52,6 +52,17 @@ class LongTestsPanelTest {
                 List.of(fuzz()), READ);
     }
 
+    /** The version next to the short commit, the link unchanged; a commit without version shows itself alone. */
+    @Test
+    void aCommitShowsItsVersion() {
+        LongTestsPanel panel = panel(new LongTestsSnapshot(LongTestsSnapshot.Status.READY, REPO, MONO,
+                List.of(soak()), List.of(), List.of(fuzz()), java.util.Map.of("d0b3d04331a7ee", "1.0.0-SNAPSHOT"),
+                READ));
+        assertEquals("1.0.0-SNAPSHOT · d0b3d04331", ((Anchor) panel.commit("d0b3d04331a7ee")).getText());
+        assertTrue(((Anchor) panel.commit("d0b3d04331a7ee")).getHref().endsWith("/commit/d0b3d04331a7ee"));
+        assertEquals("aaaaaaaaaa", ((Anchor) panel.commit("aaaaaaaaaaaa")).getText());
+    }
+
     @Test
     void waitingUntilTheFirstPass() {
         assertTrue(texts(panel(LongTestsSnapshot.WAITING)).contains("Lecture des tests longs…"));

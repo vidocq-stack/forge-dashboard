@@ -61,6 +61,20 @@ class LongTestsLoopTest {
         forge.files.put(REPO + "@" + sha + ":" + folder + "/" + name, content);
     }
 
+    /** The version of every commit shown, soak, bench and fuzz, read in the monorepo at that commit. */
+    @Test
+    void theSnapshotCarriesTheVersionOfEachCommit() {
+        put("h1", "soak", "20261220-1000-aaaaaaaaaa-r.json", file("soak", "aaaaaaaaaa", "2026-12-20T10:00:00Z"));
+        put("h1", "bench", "20261228-0900-dddddddddd-w.json", file("bench", "dddddddddd", "2026-12-28T09:00:00Z"));
+        forge.files.put("Vidocq/vidocq@aaaaaaaaaa:pom.xml", "<project><version>0.6.0-SNAPSHOT</version></project>");
+        forge.files.put("Vidocq/vidocq@dddddddddd:pom.xml", "<project><version>1.0.0-SNAPSHOT</version></project>");
+
+        loop.tick();
+
+        assertEquals(java.util.Map.of("aaaaaaaaaa", "0.6.0-SNAPSHOT", "dddddddddd", "1.0.0-SNAPSHOT"),
+                state.snapshot().versions());
+    }
+
     @Test
     void waitingBeforeThePass() {
         assertEquals(LongTestsSnapshot.Status.WAITING, state.snapshot().status());

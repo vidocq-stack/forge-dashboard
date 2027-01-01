@@ -22,6 +22,7 @@ import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 
 /**
@@ -52,6 +53,7 @@ public class LongTestsPanel extends Div {
     private final Span benchesEmpty = Parts.muted("");
     private final List<Grid.Column<?>> wideOnly = new ArrayList<>();
     private String monorepo;
+    private Map<String, String> versions = Map.of();
 
     @Inject
     public LongTestsPanel(LongTestsState state, ChangeBus bus, ForgeLinks links) {
@@ -138,7 +140,7 @@ public class LongTestsPanel extends Div {
         return run.report() == null ? new Span() : Parts.link(messages.text("tests.report"), run.report());
     }
 
-    /** The commit, a link to its page in the monorepo once the snapshot names it. */
+    /** The commit, with the Vidocq version it holds when known, a link to its page in the monorepo once the snapshot names it. */
     Component commit(String sha) {
         if (sha == null) {
             return new Span("—");
@@ -146,7 +148,8 @@ public class LongTestsPanel extends Div {
         int slash = monorepo == null ? -1 : monorepo.indexOf('/');
         String url = slash < 0 ? null
                 : links.repo(monorepo.substring(0, slash), monorepo.substring(slash + 1)) + "/commit/" + sha;
-        String text = LongTestsModel.shortCommit(sha);
+        String version = versions.get(sha);
+        String text = (version == null ? "" : version + " · ") + LongTestsModel.shortCommit(sha);
         return url == null ? new Span(text) : Parts.link(text, url);
     }
 
@@ -182,6 +185,7 @@ public class LongTestsPanel extends Div {
     void refresh() {
         LongTestsSnapshot snapshot = state.snapshot();
         monorepo = snapshot.monorepo();
+        versions = snapshot.versions();
         switch (snapshot.status()) {
             case WAITING -> {
                 status.setText(messages.text("tests.waiting"));

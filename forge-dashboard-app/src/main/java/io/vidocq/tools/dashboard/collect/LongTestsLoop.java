@@ -18,6 +18,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -46,6 +47,7 @@ public class LongTestsLoop {
     private final LongTestsState state;
     private final Clock clock;
     private final Supplier<List<FuzzRun>> fuzzRuns;
+    private final VidocqVersions versions;
 
     @Inject
     @ConfigProperty(name = "DASHBOARD_LONGTESTS_REPO", defaultValue = "Vidocq/vidocq-benchmarks")
@@ -74,6 +76,7 @@ public class LongTestsLoop {
         this.forge = forge;
         this.state = state;
         this.clock = clock;
+        this.versions = new VidocqVersions(forge);
         // the monorepo is configuration, read when the supplier runs, after the injection
         this.fuzzRuns = () -> {
             Repo mono = Repo.of(this.monorepo);
@@ -88,6 +91,7 @@ public class LongTestsLoop {
         this.forge = forge;
         this.state = state;
         this.clock = clock;
+        this.versions = new VidocqVersions(forge);
         this.fuzzRuns = fuzzRuns;
         this.resultsRepo = resultsRepo;
         this.monorepo = monorepo;
@@ -104,7 +108,7 @@ public class LongTestsLoop {
         }
         if (latest.isEmpty()) {
             state.set(new LongTestsSnapshot(LongTestsSnapshot.Status.NO_ACCESS, resultsRepo, monorepo, List.of(),
-                    List.of(), fuzz, clock.instant()));
+                    List.of(), fuzz, versionsOf(List.of(), List.of(), fuzz), clock.instant()));
             return;
         }
         String sha = latest.get().sha();
@@ -116,7 +120,17 @@ public class LongTestsLoop {
             head = sha;
         }
         state.set(new LongTestsSnapshot(LongTestsSnapshot.Status.READY, resultsRepo, monorepo, soaks, benches, fuzz,
-                clock.instant()));
+                versionsOf(soaks, benches, fuzz), clock.instant()));
+    }
+
+    /** The Vidocq version of every commit shown, read in the monorepo; what cannot be read is left out. */
+    private Map<String, String> versionsOf(List<LongRun> soaks, List<LongRun> benches, List<FuzzRun> fuzz) {
+        Repo mono = Repo.of(monorepo);
+        List<String> commits = new ArrayList<>();
+        soaks.forEach(r -> commits.add(r.commit()));
+        benches.forEach(r -> commits.add(r.commit()));
+        fuzz.forEach(r -> commits.add(r.commit()));
+        return versions.of(mono.owner(), mono.name(), commits);
     }
 
     /** The newest {@link #KEPT} valid result files of {@code dashboard/<kind>/}; none if the folder does not exist. */
